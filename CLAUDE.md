@@ -77,6 +77,27 @@ is the operator guide). Host secrets arrive via `.devcontainer/fetch-secrets.sh`
 is derived for `--env-file`; both are gitignored and must stay so — SEC-001
 depends on those lines).
 
+## Fixing a bot PR
+
+Every pull request here is opened by a bot (Renovate, Dependabot) or a Claude
+session. A bot bumps the version and nothing else, and never runs the push hook,
+so a bump that some other file records fails CI until that file is regenerated.
+The failing test names the command. What each kind of bump owes:
+
+| The bump | Also run, and commit to the bot's branch |
+| --- | --- |
+| Any change to `controls.yaml`, including a Renovate tool bump | `uv run register-check publish` (`controls.published.yaml`) |
+| `uv` (Renovate) | Both digests: `tools.uv.sha256` and `checksums.also` in `controls.yaml`, and the two in `.devcontainer/setup.sh`, from the release's `uv-<arch>-unknown-linux-gnu.tar.gz.sha256`, checked against its `sha256.sum`. Then `register-check publish` |
+| `gitleaks` (Renovate) | The four digests the PR body lists, then `register-check publish` |
+| `ruff` (Dependabot, `uv.lock`) | `uv run python scripts/craft_publish.py`: the Craft manifest records the ruff version its profiles were read from |
+
+Then, on the bot's branch, merged with `main`: `uv run pytest` and
+`uv run register-check run --control SUP-004`. The second fetches each pinned
+release's published digest, so it is the check that a hand-copied checksum is
+right. CI runs every check after the installs even when one fails
+(`register-check.yml`, *Every tool installed*), so read the whole run: the
+first red step is not necessarily the only one.
+
 ## The core invariant
 
 A register entry in `controls.yaml` **is** the control, not documentation of
