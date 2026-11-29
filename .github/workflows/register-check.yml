@@ -92,6 +92,18 @@ jobs:
         # owns since ADR 0066 moved it out of the root.
         run: npm ci --prefix .devcontainer --no-audit --no-fund
 
+      # Every check below runs whatever the one before it found, so one red run
+      # names every failure rather than the first. On 2026-11-25 Renovate's uv
+      # bump failed at Tests, so Conformance never ran, and the stale checksums
+      # SUP-004 would have reported went unseen. This step runs only if every
+      # install above succeeded, and each check runs only if it did: a missing
+      # tool still stops the job at its install, which is then the one red step,
+      # rather than failing every check after it for the same reason. Nothing
+      # here makes a failure pass. The job fails if any step does.
+      - name: Every tool installed
+        id: installed
+        run: echo "tools installed; each check below runs regardless of the one before it"
+
       # ee-control: LNT-001  ee-skill: gate-quality@0.1.0  gate-contract: 6  register: v0.29.0  register-contract: 35
       #
       # Adopted, not deployed. The three steps below are one gate's ci locus:
@@ -100,6 +112,7 @@ jobs:
       # skills editing one file. Each is invoked through `uv run`, so the
       # version is uv.lock's at every locus rather than a literal here.
       - name: Lint
+        if: ${{ !cancelled() && steps.installed.outcome == 'success' }}
         run: uv run ruff check .
 
       # ee-control: TYP-001  ee-skill: gate-quality@0.1.0  gate-contract: 6  register: v0.29.0  register-contract: 35
@@ -110,17 +123,21 @@ jobs:
       # by name, finds no step there, and would add a second step and a second
       # uv install. So this step was kept and Step 4 skipped.
       - name: Lint YAML
+        if: ${{ !cancelled() && steps.installed.outcome == 'success' }}
         run: uv run yamllint .
 
       - name: Type check
+        if: ${{ !cancelled() && steps.installed.outcome == 'success' }}
         run: uv run mypy
 
       # ee-control: TST-001  ee-skill: gate-quality@0.1.0  gate-contract: 6  register: v0.29.0  register-contract: 35
       - name: Tests
+        if: ${{ !cancelled() && steps.installed.outcome == 'success' }}
         run: uv run pytest
 
       # ee-control: SEC-001  ee-skill: gate-secrets@0.1.0  gate-contract: 7  register: v0.29.0  register-contract: 35
       - name: Secret scan
+        if: ${{ !cancelled() && steps.installed.outcome == 'success' }}
         run: gitleaks detect --no-banner --redact
 
       # ee-control: SUP-003  ee-skill: gate-supply-chain@0.5.1  gate-contract: 7  register: v0.32.0  register-contract: 39
@@ -137,6 +154,7 @@ jobs:
       # of its own because this control's ci locus *is* this step, and a stamp
       # names the artefact that serves the control's locus.
       - name: Conformance
+        if: ${{ !cancelled() && steps.installed.outcome == 'success' }}
         # Actions does not put GITHUB_TOKEN in a step's environment; a workflow
         # has to hand it over. Without this the remote blocks would report
         # SKIPPED (no credentials) on a runner that had a usable token sitting

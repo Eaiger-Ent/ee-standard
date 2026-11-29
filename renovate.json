@@ -61,6 +61,13 @@
 
   "packageRules": [
     {
+      "description": "uv ships checksums this PR cannot update",
+      "matchPackageNames": ["uv"],
+      "prBodyNotes": [
+        "**This PR does not update the release checksums or the published register.** Update both digests in `controls.yaml` (`tools.uv.sha256` and the aarch64 entry under `checksums.also`) and both in `.devcontainer/setup.sh`, from the release's `.sha256` files, then run `uv run register-check publish`. `CLAUDE.md` § Fixing a bot PR has the checklist."
+      ]
+    },
+    {
       "description": "gitleaks ships a checksum this PR cannot update",
       "matchPackageNames": ["gitleaks/gitleaks"],
       "prBodyNotes": [
