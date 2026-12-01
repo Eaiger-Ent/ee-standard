@@ -106,7 +106,9 @@ case "$(uname -m)" in
   *)             UV_ARCH=x86_64  UV_SHA="{{UV_SHA256_X86_64}}" ;;
 esac
 UV_DIR="uv-${UV_ARCH}-unknown-linux-gnu"
-curl -sSfL -o /tmp/uv.tgz \
+# Four attempts: --retry alone does not cover the non-standard statuses GitHub
+# has answered release downloads with (a 618 on 2026-12-01).
+curl -sSfL --retry 3 --retry-all-errors -o /tmp/uv.tgz \
   "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/${UV_DIR}.tar.gz"
 echo "${UV_SHA}  /tmp/uv.tgz" | sha256sum -c --quiet -
 tar -xzf /tmp/uv.tgz -C /tmp --strip-components=1 "${UV_DIR}/uv" "${UV_DIR}/uvx"

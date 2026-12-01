@@ -12,13 +12,42 @@
 # when one drifts. The gate adds this workflow's path there itself (ADR 0045) —
 # it is not a step left to the reader, which is what it used to be and why an
 # adopter's pin went uncompared.
+#
+# The download retries, and offers the job token to github.com. On 2026-12-01
+# GitHub-hosted runners got a non-standard HTTP 618 for anonymous release
+# downloads, and a bare `curl -f` failed the job on the first one. `--retry`
+# alone covers 408, 429, 500, 502, 503 and 504 and not a 618, so it is paired
+# with `--retry-all-errors`. Three retries makes four attempts, the budget
+# `register-check` uses for the same downloads (v0.13.1); curl's own backoff
+# waits 1, 2 and 4 seconds between them.
+#
+# The token reaches curl on stdin (`-H @-`), so it is in no process's arguments,
+# and curl does not send a custom Authorization header to another host, so it
+# stays off the redirect to the signed asset URL. Never `--location-trusted`. A
+# token the host refuses (401, 403, 404) is dropped and the download asked again
+# anonymously; a step with no token asks anonymously from the start. Nothing
+# here turns a failed download into a pass: the step still fails, and the
+# `sha256sum -c` after it is unchanged.
 # --- the gating workflow: items of the gating job's `steps:` ---
 # ee-control: SEC-001  ee-skill: gate-secrets@<<SKILL_VERSION>>  gate-contract: <<GATE_CONTRACT>>  register: v<<REGISTER_VERSION>>  register-contract: <<REGISTER_CONTRACT>>
 - name: Install <<TOOL>>
+  # The job token, for the download only: read-only under the workflow's own
+  # `permissions:`, offered to github.com and never echoed.
+  env:
+    GITHUB_TOKEN: ${{ github.token }}
   run: |
     # renovate: datasource=github-releases depName=<<TOOL_REPO>>
     TOOL_VERSION=<<TOOL_VERSION>>
-    curl -sSfL -o <<TOOL>>.tgz "https://github.com/<<TOOL_REPO>>/releases/download/v${TOOL_VERSION}/<<TOOL>>_${TOOL_VERSION}_linux_x64.tar.gz"
+    url="https://github.com/<<TOOL_REPO>>/releases/download/v${TOOL_VERSION}/<<TOOL>>_${TOOL_VERSION}_linux_x64.tar.gz"
+    # Four attempts, as register-check makes: --retry alone skips a 618.
+    fetch() { curl -sSfL --retry 3 --retry-all-errors -w '%{http_code}' -o <<TOOL>>.tgz "$@" "$url"; }
+    status=""
+    if [ -z "${GITHUB_TOKEN:-}" ] || ! status=$(printf 'Authorization: Bearer %s\n' "$GITHUB_TOKEN" | fetch -H @-); then
+      case "$status" in
+        ""|401|403|404) fetch >/dev/null || exit 1 ;;
+        *) echo "<<TOOL>> download answered ${status} after 4 attempts" >&2; exit 1 ;;
+      esac
+    fi
     echo "<<TOOL_SHA256>>  <<TOOL>>.tgz" | sha256sum -c -
     tar -xzf <<TOOL>>.tgz <<TOOL>>
     sudo install <<TOOL>> /usr/local/bin/<<TOOL>>

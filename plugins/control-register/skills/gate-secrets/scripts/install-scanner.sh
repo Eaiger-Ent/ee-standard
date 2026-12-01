@@ -43,7 +43,8 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-curl -sSfL -o "$work/$tool.tgz" \
+# Four attempts, as register-check and the CI step make: --retry alone skips a 618.
+curl -sSfL --retry 3 --retry-all-errors -o "$work/$tool.tgz" \
   "https://github.com/$repo/releases/download/v$version/${tool}_${version}_linux_${arch}.tar.gz"
 
 # The one step where continuing is worse than failing: an unverified secret scanner is a
