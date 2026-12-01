@@ -52,8 +52,14 @@ def _run(tmp_path: Path, machine: str, x64_sha: str, arm64_sha: str) -> tuple[in
     requested = tmp_path / "requested"
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    # curl -sSfL -o <file> <url>: record the URL, hand back the archive.
-    _stub(bin_dir, "curl", f'echo "$4" > "{requested}"; cp "{archive}" "$3"')
+    # curl <flags> -o <file> <url>: record the URL, hand back the archive. Read
+    # by name rather than position, because the retry flags come first.
+    _stub(
+        bin_dir,
+        "curl",
+        'while [ "$#" -gt 1 ]; do [ "$1" = -o ] && out=$2; shift; done; '
+        f'echo "$1" > "{requested}"; cp "{archive}" "$out"',
+    )
     _stub(bin_dir, "uname", f"echo {machine}")
     _stub(bin_dir, "sudo", "exit 0")
     env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}

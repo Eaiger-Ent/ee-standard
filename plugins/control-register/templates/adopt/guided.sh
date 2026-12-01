@@ -283,7 +283,7 @@ else
       # controls.published.yaml, not controls.yaml: the register an adopter
       # takes is derived, with this repository's own entries removed
       # (ADR 0048). The tag it ships names that same tag.
-      curl -fsSL -o controls.yaml \
+      curl -fsSL --retry 3 --retry-all-errors -o controls.yaml \
         "https://raw.githubusercontent.com/Eaiger-Ent/ee-standard/${register_tag}/controls.published.yaml"
       git add controls.yaml
       echo "  fetched controls.yaml at ${register_tag}, and staged it"
@@ -418,7 +418,7 @@ elif confirm "Copy the devcontainer template and substitute it?"; then
   uv_block() { sed -n '/^  uv:/,/^  [a-z-]*:$/p' controls.yaml; }
   uv_version=$(uv_block | sed -n 's/^ *version: *"\{0,1\}\([0-9][^"]*\)"\{0,1\} *$/\1/p')
   uv_sha_x86=$(uv_block | sed -n 's/^ *sha256: *//p')
-  uv_sha_arm=$(curl -fsSL \
+  uv_sha_arm=$(curl -fsSL --retry 3 --retry-all-errors \
     "https://github.com/astral-sh/uv/releases/download/${uv_version}/uv-aarch64-unknown-linux-gnu.tar.gz.sha256" \
     | cut -d' ' -f1)
 
