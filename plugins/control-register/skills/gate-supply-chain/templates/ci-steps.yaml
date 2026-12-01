@@ -44,5 +44,20 @@
 # a repository whose gating workflow already runs <<TOOL_INVOCATION>> with
 # no `--control` needs no step here — check before writing one, and say
 # that you did not.
+#
+# Exit `3` passes here, as it does in the whole-register step `register-install`
+# writes, and for a reason of this step's own: **this step names violations, and
+# the whole-register step decides completeness.** SUP-004's remote block reads a
+# release manifest over the network, and on 2026-12-01 github.com refused one
+# twice and served it on a re-run. That is `3`, nothing failed and something
+# could not be verified. Failing on it here while the whole-register step passes
+# it would make one unanswered request fail a pull request through the narrower
+# of two steps. Once that step carries `--require-complete`, `3` fails there,
+# once, under the step that says what was not verified. `1` fails here as it
+# always did.
 - name: Supply chain
-  run: <<TOOL_INVOCATION>> run --control SUP-001 --control SUP-002 --control SUP-003 --control SUP-004
+  run: |
+    <<TOOL_INVOCATION>> run --control SUP-001 --control SUP-002 --control SUP-003 --control SUP-004 && status=0 || status=$?
+    if [ "$status" -ne 0 ] && [ "$status" -ne 3 ]; then
+      exit "$status"
+    fi
