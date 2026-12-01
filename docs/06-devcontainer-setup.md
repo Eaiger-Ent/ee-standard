@@ -270,6 +270,22 @@ on purpose, because a missing second PAT leaves the rest of the image correct.
 state lives in the `~/.claude` volume: a token that authenticates and a
 marketplace that is present are two different facts.
 
+**Refreshing it needs the same token, and nothing installs that.**
+`ee-skills-plugins` adds the marketplace once. `claude plugin marketplace update
+ee-skills`, which every re-mirror and re-record starts from, is another clone of
+the private repository, and the ambient PAT fails it the same way. Scope the read
+token to that one command:
+
+```bash
+env -u GITHUB_TOKEN GH_TOKEN="$EE_SKILLS_GITHUB_TOKEN" claude plugin marketplace update ee-skills
+```
+
+Not `ee-skills-submit`. Its PAT reaches the incubator and nothing else, and
+on 2026-12-01 it was refused on `ee-skills` with the same `403` the ambient one
+gets. A `claude plugin update <name>@ee-skills` afterwards prints *marketplace not
+refreshed*, because it retries the clone with the ambient token. It still
+installs from the clone the command above refreshed.
+
 `add-generic-password` will not overwrite. To rotate a value, delete first:
 
 ```bash
