@@ -51,7 +51,7 @@ npm ci --no-audit --no-fund
 # launcher's tests resolve it.
 npm ci --prefix .devcontainer --no-audit --no-fund
 
-# ee-control: SUP-001  ee-skill: gate-supply-chain@0.5.1  gate-contract: 7  register: v0.32.0  register-contract: 39
+# ee-control: SUP-001  ee-skill: gate-supply-chain@0.6.7  gate-contract: 8  register: v0.34.0  register-contract: 40
 #
 # `gate-build` owns this file; each gate writes and stamps its own region inside
 # it, exactly as three gates write their own hooks into one
@@ -130,11 +130,11 @@ if [ -f .pre-commit-config.yaml ]; then
   fi
 fi
 
-# ee-control: SEC-001  ee-skill: gate-secrets@0.1.0  gate-contract: 7  register: v0.29.0  register-contract: 35
+# ee-control: SEC-001  ee-skill: gate-secrets@0.6.7  gate-contract: 9  register: v0.34.0  register-contract: 40
 #
 # The third of SEC-001's three sites for this version, and the one the Phase 2
 # review recorded as belonging to no gate. `gate-secrets` writes and stamps it;
-# `gate-build`, which owns the file, leaves it alone. The gate was re-run 2026-08-31 at gate contract 7, which rewrote this stamp and found the block already correct.
+# `gate-build`, which owns the file, leaves it alone. The gate was re-run 2026-12-01 at gate contract 9, which rewrote this stamp and adopted the block as it stands.
 #
 # gitleaks at SEC-001's shared pin, verified by checksum (a pinned release
 # artefact — preference 3 in docs/03-devcontainer.md). Same version as CI.

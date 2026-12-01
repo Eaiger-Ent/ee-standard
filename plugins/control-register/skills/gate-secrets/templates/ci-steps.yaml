@@ -6,6 +6,12 @@
 # rather than a mistake the repository keeps.
 #
 # <<TOOL_VERSION>> and <<TOOL_SHA256>> come from the register's `tools:` table.
+# The variable holding the version is named after the tool, <<TOOL_ENV>>_VERSION
+# (GITLEAKS_VERSION), because `tool_versions_match_register` finds a pin only
+# where the tool's name and its version share a line, and Renovate's manager only
+# where an upper-case `NAME=version` follows the annotation. Until gate contract
+# 9 this wrote `TOOL_VERSION=`, which Renovate read and the checker did not, so
+# SUP-001 failed in any repository listing this workflow in `pinned_at`.
 # The version appears twice in the repository once this is written — here and in
 # the developer environment — which is why the register records those sites in
 # `tools.<<TOOL>>.pinned_at` and `tool_versions_match_register` fails the build
@@ -37,8 +43,8 @@
     GITHUB_TOKEN: ${{ github.token }}
   run: |
     # renovate: datasource=github-releases depName=<<TOOL_REPO>>
-    TOOL_VERSION=<<TOOL_VERSION>>
-    url="https://github.com/<<TOOL_REPO>>/releases/download/v${TOOL_VERSION}/<<TOOL>>_${TOOL_VERSION}_linux_x64.tar.gz"
+    <<TOOL_ENV>>_VERSION=<<TOOL_VERSION>>
+    url="https://github.com/<<TOOL_REPO>>/releases/download/v${<<TOOL_ENV>>_VERSION}/<<TOOL>>_${<<TOOL_ENV>>_VERSION}_linux_x64.tar.gz"
     # Four attempts, as register-check makes: --retry alone skips a 618.
     fetch() { curl -sSfL --retry 3 --retry-all-errors -w '%{http_code}' -o <<TOOL>>.tgz "$@" "$url"; }
     status=""

@@ -227,7 +227,7 @@ naming SEC-001 must not be credited for SEC-002's artefact.
 ## Step 3 — Wire the ci locus
 
 Read `${CLAUDE_SKILL_DIR}/templates/ci-steps.yaml` and substitute the same
-values plus `<<TOOL_VERSION>>`, `<<TOOL_SHA256>>` and `<<TOOL_REPO>>`.
+values plus `<<TOOL_VERSION>>`, `<<TOOL_SHA256>>`, `<<TOOL_REPO>>` and `<<TOOL_ENV>>`: `TOOL` upper-cased, any other character an underscore (`GITLEAKS`).
 
 Write the `Credentials` step only if `AUDIT_STATE` shows no gating step already
 running the checker with no `--control`: a full audit reaches SEC-002 already, a
@@ -277,7 +277,7 @@ into it; a stamp at the top would claim their blocks as SEC-001's.
 
 **Annotate the version, then record the site.** Write
 `# renovate: datasource=github-releases depName=<TOOL_REPO>` directly above an
-`UPPER_SNAKE_CASE` assignment, `TOOL_VERSION=<version>`, as `templates/ci-steps.yaml`
+`UPPER_SNAKE_CASE` assignment named for the tool, `<TOOL_ENV>_VERSION=<version>`, as `templates/ci-steps.yaml`
 does. No Dependabot manager reads a shell literal, so without the annotation the
 pin is unmanaged and never moves, and Renovate's custom manager matches only an
 annotation followed on the next line by that assignment. Then, if the file is not already in `tools.<tool>.pinned_at`, append its

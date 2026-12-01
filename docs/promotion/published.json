@@ -28,7 +28,7 @@
     },
     "skills/gate-secrets/SKILL.md": {
       "stance": "owed-upstream",
-      "why": "Phase 15 Run D: pre-flight reads TOOL_SHA256_ARM64 from the register's `checksums.also`, and Step 1 passes it to install-scanner.sh, so an Apple silicon container installs the arm64 build rather than an x64 one that cannot run there. Its skill-map link differs by design, as for every other SKILL.md. Not yet submitted: owed in an incubator amendment to control-register."
+      "why": "Phase 15 Run D: pre-flight reads TOOL_SHA256_ARM64 from the register's `checksums.also`, and Step 1 passes it to install-scanner.sh, so an Apple silicon container installs the arm64 build rather than an x64 one that cannot run there. Its skill-map link differs by design, as for every other SKILL.md. Not yet submitted: owed in an incubator amendment to control-register. Since then, Step 3 names the `<<TOOL_ENV>>` placeholder and Step 3.5 the tool-named variable, for the same SUP-001 defect. Not yet submitted."
     },
     "skills/gate-secrets/scripts/install-scanner.sh": {
       "stance": "owed-upstream",
@@ -96,11 +96,11 @@
     },
     "skills/gate-secrets/templates/ci-steps.yaml": {
       "stance": "owed-upstream",
-      "why": "ee-skills-pat#57: GitHub-hosted runners got a non-standard HTTP 618 for anonymous release downloads on 2026-12-01. Every release download the plugin ships retries four times with `--retry 3 --retry-all-errors`, the budget register-check uses since v0.13.1. gate-secrets' CI install step also offers the job token to github.com on stdin, which curl keeps off the redirect, and asks anonymously when the token is refused. The `sha256sum -c` is unchanged. Gate contract 7 to 8. Not yet submitted: owed in an incubator amendment to control-register."
+      "why": "ee-skills-pat#57: GitHub-hosted runners got a non-standard HTTP 618 for anonymous release downloads on 2026-12-01. Every release download the plugin ships retries four times with `--retry 3 --retry-all-errors`, the budget register-check uses since v0.13.1. gate-secrets' CI install step also offers the job token to github.com on stdin, which curl keeps off the redirect, and asks anonymously when the token is refused. The `sha256sum -c` is unchanged. Gate contract 7 to 8. Not yet submitted: owed in an incubator amendment to control-register. Since then, gate contract 8 to 9: the install step names its version variable after the tool, `<<TOOL_ENV>>_VERSION` (GITLEAKS_VERSION), because `tool_versions_match_register` reads a pin only where the tool's name and version share a line; `TOOL_VERSION=` failed SUP-001 in every repository listing the workflow in `pinned_at`. Not yet submitted."
     },
     "skills/gate-secrets/deploys.json": {
       "stance": "owed-upstream",
-      "why": "Gate contract 7 to 8, for the retrying, token-offering install step in templates/ci-steps.yaml (ee-skills-pat#57). Not yet submitted: owed in an incubator amendment to control-register."
+      "why": "Gate contract 7 to 8, for the retrying, token-offering install step in templates/ci-steps.yaml (ee-skills-pat#57). Not yet submitted: owed in an incubator amendment to control-register. Since then, gate contract 8 to 9: the install step names its version variable after the tool, `<<TOOL_ENV>>_VERSION` (GITLEAKS_VERSION), because `tool_versions_match_register` reads a pin only where the tool's name and version share a line; `TOOL_VERSION=` failed SUP-001 in every repository listing the workflow in `pinned_at`. Not yet submitted."
     },
     "templates/devcontainer/setup.sh": {
       "stance": "owed-upstream",

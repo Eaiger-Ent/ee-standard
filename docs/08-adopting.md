@@ -522,11 +522,14 @@ shipped file carries the three managers, and the patterns that go with them.
 **A pattern needs an annotation to match.** `gate-secrets` writes one above every
 literal it pins, and the devcontainer template ships one above `UV_VERSION`. If
 you pin a tool by hand, write the annotation yourself, in `UPPER_SNAKE_CASE`
-because the manager matches `[A-Z_]+=`:
+because the manager matches `[A-Z_]+=`, and name the variable after the tool:
+SUP-001's `tool_versions_match_register` finds a pin only where the tool's name
+and its version share a line, so `TOOL_VERSION=` is a pin Renovate moves and the
+checker never compares:
 
 ```bash
-# renovate: datasource=github-releases depName=owner/tool
-TOOL_VERSION="1.2.3"
+# renovate: datasource=github-releases depName=owner/mytool
+MYTOOL_VERSION="1.2.3"
 ```
 
 Four things about Renovate cost this repository time. They are cheap to avoid
