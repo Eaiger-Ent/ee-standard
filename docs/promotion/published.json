@@ -40,7 +40,7 @@
     },
     "templates/adopt/guided.sh": {
       "stance": "owed-upstream",
-      "why": "ADR 0065: guided.sh asks which container runtime to use and builds with it, and _lib.sh gains RUNTIME_APPLE and RUNTIME_DOCKER and recognises an Apple container. Not yet submitted: owed in an incubator amendment to control-register. Since then: \u00a7 1 updates an installed plugin rather than reporting it, \u00a7 4 copies no template that lacks the launcher, and the handover updates the container's plugins."
+      "why": "ADR 0065: guided.sh asks which container runtime to use and builds with it, and _lib.sh gains RUNTIME_APPLE and RUNTIME_DOCKER and recognises an Apple container. Not yet submitted: owed in an incubator amendment to control-register. Since then: § 1 updates an installed plugin rather than reporting it, § 4 copies no template that lacks the launcher, and the handover updates the container's plugins."
     },
     "templates/adopt/_lib.sh": {
       "stance": "owed-upstream",
@@ -84,11 +84,15 @@
     },
     "skills/gate-supply-chain/deploys.json": {
       "stance": "owed-upstream",
-      "why": "ADR 0066: gate-supply-chain writes one Dependabot entry per ecosystem and per directory holding a tracked lockfile, so `.devcontainer/package-lock.json`, the Apple `container` CLI pin, gets update proposals. Gate contract 6 to 7. Not yet submitted: owed in an incubator amendment to control-register."
+      "why": "ADR 0066: gate-supply-chain writes one Dependabot entry per ecosystem and per directory holding a tracked lockfile, so `.devcontainer/package-lock.json`, the Apple `container` CLI pin, gets update proposals. Gate contract 6 to 7. Not yet submitted: owed in an incubator amendment to control-register. Since then, gate contract 7 to 8: the `Supply chain` step passes exit 3 as the whole-register step does, because SUP-004's network read can go unanswered (github.com refused a release manifest twice on 2026-12-01) and completeness is that step's to decide. Not yet submitted: owed in an incubator amendment to control-register."
     },
     "skills/gate-supply-chain/templates/dependabot.yaml": {
       "stance": "owed-upstream",
       "why": "ADR 0066: gate-supply-chain writes one Dependabot entry per ecosystem and per directory holding a tracked lockfile, so `.devcontainer/package-lock.json`, the Apple `container` CLI pin, gets update proposals. Gate contract 6 to 7. Not yet submitted: owed in an incubator amendment to control-register."
+    },
+    "skills/gate-supply-chain/templates/ci-steps.yaml": {
+      "stance": "owed-upstream",
+      "why": "Gate contract 7 to 8: the `Supply chain` step passes exit 3 as the whole-register step does, because SUP-004's network read can go unanswered (github.com refused a release manifest twice on 2026-12-01) and completeness is that step's to decide. Not yet submitted: owed in an incubator amendment to control-register."
     }
   }
 }

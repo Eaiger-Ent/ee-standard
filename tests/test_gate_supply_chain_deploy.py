@@ -404,3 +404,24 @@ def test_stamping_one_control_and_forgetting_the_others_is_caught(
     assert code == 1
     assert "SUP-002  FAIL" in out
     assert "SUP-001  PASS" in out and "SUP-003  PASS" in out
+
+
+@pytest.mark.parametrize(("checker_exit", "step_exit"), [(0, 0), (3, 0), (1, 1), (2, 2)])
+def test_the_supply_chain_step_passes_an_unverified_run_and_fails_a_violation(
+    deployed: Path, checker_exit: int, step_exit: int
+) -> None:
+    """The deployed step's own script, with the checker replaced by its exit code.
+
+    `3` is SUP-004 unable to read a release manifest — github.com refused one
+    twice on 2026-12-01 — and the whole-register step decides what that costs.
+    `1` is a violation, and this step exists to name it.
+    """
+    import subprocess
+
+    doc = yaml.safe_load((deployed / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
+    (step,) = [s for s in doc["jobs"]["build"]["steps"] if s.get("name") == "Supply chain"]
+    invocation, rest = step["run"].split(" && ", 1)
+    assert "--control SUP-004" in invocation
+    script = f"(exit {checker_exit}) && {rest}"
+    result = subprocess.run(["bash", "-e", "-c", script], check=False)
+    assert result.returncode == step_exit

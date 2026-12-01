@@ -282,3 +282,140 @@ def test_the_fixture_urls_track_the_register() -> None:
     register = a_register()
     assert f"/{register.tools['uv'].version}/" in _uv_url()
     assert f"/v{register.tools['gitleaks'].version}/" in _gitleaks_url()
+
+
+# --- the transport ---------------------------------------------------------
+#
+# On 2026-12-01 github.com answered gitleaks' manifest with HTTP 618 on two
+# consecutive runs of an adopter's CI, and a re-run with no change passed. These
+# replace `urlopen` rather than `fetch_text`, because the retry and the token
+# are what is under test.
+
+
+class _Answer:
+    """A response `urlopen` hands back, enough of one for `fetch_text`."""
+
+    def __init__(self, body: str) -> None:
+        self._body = body.encode("utf-8")
+
+    def __enter__(self) -> _Answer:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        return None
+
+    def read(self) -> bytes:
+        return self._body
+
+
+def _refusal(url: str, status: int) -> Exception:
+    import urllib.error
+    from email.message import Message
+
+    return urllib.error.HTTPError(url, status, "refused", Message(), None)
+
+
+@pytest.fixture
+def network(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    """A scripted network: each request takes the next answer, and is recorded.
+
+    An answer is a body or an HTTP status. When the script runs out, the last
+    answer repeats — a server that never recovers is a script of one refusal.
+    """
+    state: dict[str, Any] = {"script": [], "requests": [], "slept": []}
+
+    def urlopen(request: Any, timeout: float) -> _Answer:
+        state["requests"].append(request)
+        script = state["script"]
+        answer = script.pop(0) if len(script) > 1 else script[0]
+        if isinstance(answer, int):
+            raise _refusal(request.full_url, answer)
+        return _Answer(answer)
+
+    monkeypatch.setattr("register_check.remote.urllib.request.urlopen", urlopen)
+    monkeypatch.setattr("register_check.remote.time.sleep", state["slept"].append)
+    return state
+
+
+def test_a_refused_manifest_recovers_on_retry(network: dict[str, Any]) -> None:
+    """The 2026-12-01 case: two non-standard refusals, then the manifest."""
+    from register_check.remote import fetch_text
+
+    network["script"] = [618, 618, "the manifest"]
+    assert fetch_text(_gitleaks_url(), environ={}) == "the manifest"
+    assert len(network["requests"]) == 3
+    assert len(network["slept"]) == 2
+    assert network["slept"] == sorted(network["slept"]), "the waits back off"
+
+
+def test_a_manifest_that_never_answers_stays_unverified(
+    network: dict[str, Any], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Retrying changes how hard the checker asks, never what no answer means.
+
+    Through the whole runner rather than the assert, so what is checked is the
+    verdict a CI step sees: exit 3 and UNCLASSIFIED, not a pass.
+    """
+    from register_check.cli import main
+    from register_check.remote import FETCH_RETRY_DELAYS
+
+    network["script"] = [618]
+    code = main(["--repo", str(REPO_ROOT), "run", "--control", "SUP-004"])
+    out = capsys.readouterr().out
+    assert code == 3, out
+    assert "UNCLASSIFIED" in out
+    assert "answered 618" in out
+    assert "SUP-004  PASS" not in out
+    assert len(network["slept"]) == len(FETCH_RETRY_DELAYS)
+
+
+def test_a_missing_manifest_is_not_asked_for_again(network: dict[str, Any]) -> None:
+    """A 404 is the release saying so, and asking again will not change it."""
+    from register_check.remote import Unreadable, fetch_text
+
+    network["script"] = [404]
+    with pytest.raises(Unreadable, match=r"answered 404$"):
+        fetch_text(_gitleaks_url(), environ={})
+    assert len(network["requests"]) == 1
+    assert network["slept"] == []
+
+
+def test_a_token_is_offered_to_github_and_kept_off_the_redirect(
+    network: dict[str, Any],
+) -> None:
+    """Sent to github.com, and only there.
+
+    Release downloads redirect to a signed URL on another host, and urllib copies
+    a request's ordinary headers onto the redirect. An unredirected header stays
+    behind.
+    """
+    from register_check.remote import fetch_text
+
+    network["script"] = ["the manifest"]
+    fetch_text(_gitleaks_url(), environ={"GITHUB_TOKEN": "t0ken"})
+    (request,) = network["requests"]
+    assert request.unredirected_hdrs.get("Authorization") == "Bearer t0ken"
+    assert "Authorization" not in request.headers
+
+
+def test_a_token_is_not_offered_to_any_other_host(network: dict[str, Any]) -> None:
+    from register_check.remote import fetch_text
+
+    network["script"] = ["the manifest"]
+    fetch_text("https://example.com/sha256.sum", environ={"GITHUB_TOKEN": "t0ken"})
+    (request,) = network["requests"]
+    assert not request.has_header("Authorization")
+
+
+def test_a_refused_token_is_dropped_rather_than_costing_the_answer(
+    network: dict[str, Any],
+) -> None:
+    """An expired or narrowly scoped token must not do worse than none."""
+    from register_check.remote import fetch_text
+
+    network["script"] = [401, "the manifest"]
+    assert fetch_text(_gitleaks_url(), environ={"GITHUB_TOKEN": "exp1red"}) == "the manifest"
+    first, second = network["requests"]
+    assert first.has_header("Authorization")
+    assert not second.has_header("Authorization")
+    assert network["slept"] == []

@@ -29,9 +29,11 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -190,30 +192,95 @@ class GitHub:
             raise Unreadable(f"{path} returned a body that is not JSON: {exc}") from exc
 
 
-def fetch_text(url: str) -> str:
+#: How many times a release manifest is asked for, and how long to wait between
+#: asks. On 2026-12-01 github.com answered gitleaks' manifest with a non-standard
+#: `618` on two consecutive CI runs of an adopter, and a re-run with no change
+#: passed. One unanswered request is not evidence about the repository, and
+#: neither is a second; four over fourteen seconds is the point where an outage
+#: is more likely than a blip, and the block reports UNCLASSIFIED as it always
+#: did. Never a pass: retrying changes how hard the checker asks, not what an
+#: unanswered question means.
+FETCH_RETRY_DELAYS = (2.0, 4.0, 8.0)
+
+#: Answers worth asking again. A `404` is the release saying the file is not
+#: there, which asking again will not change; a `403`, a `429` or anything at or
+#: above `500` is the server declining to answer just now, and so is a status no
+#: standard defines — the `618` that prompted the retry is one.
+_RETRYABLE_STATUS = frozenset({403, 429})
+
+#: The one host a token is offered to. Release downloads redirect to a signed
+#: URL on another host (`release-assets.githubusercontent.com`), and urllib
+#: copies a request's headers onto the redirect, so the token is attached with
+#: `add_unredirected_header`, which stays behind.
+_TOKEN_HOST = "github.com"
+
+#: Answers that may be about the **token** rather than the file: expired,
+#: revoked, or a fine-grained token scoped away from the project's repository.
+#: Any of them drops the token and asks anonymously, so offering one can never
+#: make the answer worse than not offering it.
+_TOKEN_REFUSED_STATUS = frozenset({401, 403, 404})
+
+
+def fetch_text(
+    url: str,
+    environ: Mapping[str, str] | None = None,
+    sleep: Callable[[float], None] | None = None,
+) -> str:
     """A public URL's body, or `Unreadable` if it does not answer.
 
-    No `Authorization` header, because the thing this reads is public: a
-    project's release checksum manifest (ADR 0041). Presenting a credential to
-    fetch it would make the answer depend on whether one was available, which is
-    exactly the distinction `NoCredentials` exists to keep — a check that *can*
-    answer without a token must not report SKIPPED for want of one.
+    What this reads is public: a project's release checksum manifest (ADR
+    0041), and the block that reads it answers without a credential, so it is
+    never SKIPPED for want of one. **A token is offered when there is one**, to
+    github.com only, because an anonymous request shares the runner's address
+    with every other job on it and is the first to be refused. The answer does
+    not depend on it: the same manifest comes back either way, and a token the
+    host refuses is dropped and the question asked anonymously.
 
-    Failure is `Unreadable` rather than an empty string for the reason every
-    other reader here uses it: not reaching the network teaches nothing about
-    the repository, and a verdict from it would be invented.
+    A request that does not answer is asked again, `FETCH_RETRY_DELAYS` apart.
+    Failure after the last is `Unreadable` rather than an empty string for the
+    reason every other reader here uses it: not reaching the network teaches
+    nothing about the repository, and a verdict from it would be invented.
     """
-    request = urllib.request.Request(url, headers={"User-Agent": "register-check"})
-    try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
-            body: str = response.read().decode("utf-8")
-    except urllib.error.HTTPError as exc:
-        raise Unreadable(f"{url} answered {exc.code}") from exc
-    except urllib.error.URLError as exc:
-        raise Unreadable(f"could not reach {url}: {exc.reason}") from exc
-    except TimeoutError as exc:
-        raise Unreadable(f"{url} did not answer within {TIMEOUT_SECONDS}s") from exc
-    return body
+    environ = os.environ if environ is None else environ
+    sleep = time.sleep if sleep is None else sleep
+    token = _offered_token(url, environ)
+    failure, attempts = "", 0
+    for delay in (*FETCH_RETRY_DELAYS, None):
+        attempts += 1
+        request = urllib.request.Request(url, headers={"User-Agent": "register-check"})
+        if token:
+            request.add_unredirected_header("Authorization", f"Bearer {token}")
+        try:
+            with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+                body: str = response.read().decode("utf-8")
+            return body
+        except urllib.error.HTTPError as exc:
+            failure = f"{url} answered {exc.code}"
+            if token and exc.code in _TOKEN_REFUSED_STATUS:
+                token = ""  # ask as anyone would, at once: no outage to wait out
+                continue
+            if exc.code not in _RETRYABLE_STATUS and exc.code < 500:
+                break
+        except urllib.error.URLError as exc:
+            failure = f"could not reach {url}: {exc.reason}"
+        except TimeoutError:
+            failure = f"{url} did not answer within {TIMEOUT_SECONDS}s"
+        if delay is not None:
+            sleep(delay)
+    tries = f" (after {attempts} attempts)" if attempts > 1 else ""
+    raise Unreadable(f"{failure}{tries}")
+
+
+def _offered_token(url: str, environ: Mapping[str, str]) -> str:
+    """The ambient token, if `url` is on github.com over https; otherwise empty."""
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme != "https" or parsed.hostname != _TOKEN_HOST:
+        return ""
+    for name in TOKEN_VARIABLES:
+        value = environ.get(name, "").strip()
+        if value:
+            return value
+    return ""
 
 
 #: Enough of an error body to carry GitHub's sentence, and not enough for a
