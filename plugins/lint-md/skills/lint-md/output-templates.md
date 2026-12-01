@@ -4,7 +4,7 @@
 
 ```text
 ✅ lint-md setup complete
-  Config:      .markdownlint.yaml (MD013: 250 chars, MD024: siblings_only, MD050: asterisk, MD060: compact)
+  Config:      .markdownlint.yaml (MD013: 250 chars, MD024: siblings_only, MD025: front_matter_title "", MD050: asterisk, MD060: compact)
                .markdownlint-cli2.yaml (ignores: <CLI2_IGNORES>)
   Hook:        .claude/hooks/md-lint.py — PostToolUse auto-fix wired
   Pre-commit:  .pre-commit-config.yaml — local `<CLI2_INVOCATION>` hook added
@@ -20,7 +20,7 @@ value that `.claude/skill-config.yaml` pinned — see `local-config.md`.
 
 ```text
 ⚠️ lint-md setup complete
-  Config:      .markdownlint.yaml (MD013: 250 chars, MD024: siblings_only, MD050: asterisk, MD060: compact)
+  Config:      .markdownlint.yaml (MD013: 250 chars, MD024: siblings_only, MD025: front_matter_title "", MD050: asterisk, MD060: compact)
                .markdownlint-cli2.yaml (ignores: <CLI2_IGNORES>)
   Hook:        .claude/hooks/md-lint.py — PostToolUse auto-fix wired
   Pre-commit:  .pre-commit-config.yaml — local `<CLI2_INVOCATION>` hook added
@@ -34,7 +34,7 @@ value that `.claude/skill-config.yaml` pinned — see `local-config.md`.
 ```text
 ✅ lint-md setup complete (migrated from pymarkdownlnt)
   Removed:     .pymarkdown.json
-  Config:      .markdownlint.yaml (MD013: 250 chars, MD024: siblings_only, MD050: asterisk, MD060: compact)
+  Config:      .markdownlint.yaml (MD013: 250 chars, MD024: siblings_only, MD025: front_matter_title "", MD050: asterisk, MD060: compact)
                .markdownlint-cli2.yaml (ignores: <CLI2_IGNORES>)
   Hook:        .claude/hooks/md-lint.py — PostToolUse auto-fix wired
   Pre-commit:  .pre-commit-config.yaml — pymarkdown hook replaced with local `<CLI2_INVOCATION>` hook

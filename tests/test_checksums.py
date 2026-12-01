@@ -365,7 +365,9 @@ def test_a_manifest_that_never_answers_stays_unverified(
     assert code == 3, out
     assert "UNCLASSIFIED" in out
     assert "answered 618" in out
+    assert f"after {len(FETCH_RETRY_DELAYS) + 1} attempts" in out, "the report names the count"
     assert "SUP-004  PASS" not in out
+    assert "SUP-004  FAIL" not in out, "an unanswered question is not a violation"
     assert len(network["slept"]) == len(FETCH_RETRY_DELAYS)
 
 
@@ -419,3 +421,61 @@ def test_a_refused_token_is_dropped_rather_than_costing_the_answer(
     assert first.has_header("Authorization")
     assert not second.has_header("Authorization")
     assert network["slept"] == []
+
+
+def test_a_control_whose_manifest_recovers_on_retry_verifies(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """ee-skills-pat#57: one 618 per manifest, then the manifest, and SUP-004 passes.
+
+    Keyed by URL rather than scripted in order, because the control reads two
+    manifests and each must be refused once before it is served.
+    """
+    from register_check.cli import main
+
+    register = a_register()
+    served: dict[str, str] = {}
+    _serve_both(served, register)
+    refused: set[str] = set()
+
+    def urlopen(request: Any, timeout: float) -> _Answer:
+        url = request.full_url
+        if url not in refused:
+            refused.add(url)
+            raise _refusal(url, 618)
+        return _Answer(served[url])
+
+    monkeypatch.setattr("register_check.remote.urllib.request.urlopen", urlopen)
+    monkeypatch.setattr("register_check.remote.time.sleep", lambda _: None)
+    code = main(["--repo", str(REPO_ROOT), "run", "--control", "SUP-004"])
+    out = capsys.readouterr().out
+    assert code == 0, out
+    assert "SUP-004  PASS" in out
+    assert refused == set(served), "every manifest was refused once and asked again"
+
+
+def test_the_token_appears_in_no_report_or_error(
+    network: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A token offered on every attempt, and refused on every one, is never echoed.
+
+    The value is a made-up marker, not a credential: what is checked is that the
+    string handed in never comes back out, in the exception or in the report.
+    """
+    from register_check.cli import main
+    from register_check.remote import Unreadable, fetch_text
+
+    marker = "not-a-real-token-marker"
+    network["script"] = [618]
+    with pytest.raises(Unreadable) as raised:
+        fetch_text(_gitleaks_url(), environ={"GITHUB_TOKEN": marker})
+    assert marker not in str(raised.value)
+    assert network["requests"][0].unredirected_hdrs["Authorization"] == f"Bearer {marker}"
+
+    monkeypatch.setenv("GITHUB_TOKEN", marker)
+    main(["--repo", str(REPO_ROOT), "run", "--control", "SUP-004"])
+    captured = capsys.readouterr()
+    assert marker not in captured.out
+    assert marker not in captured.err

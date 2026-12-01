@@ -9,7 +9,8 @@ All seven artefacts produced; smoke-test runs cleanly:
   locus resolves through via `<CLI2_INVOCATION>`
 
 - `.markdownlint.yaml` written with `MD013` capped at 250 chars, `MD024` scoped to
-  `siblings_only`, `MD050` set to `asterisk`, and `MD060` set to `compact`
+  `siblings_only`, `MD025` ignoring a front-matter `title:`, `MD050` set to `asterisk`, and
+  `MD060` set to `compact`
 - `.markdownlint-cli2.yaml` written with `ignores` set to `<CLI2_IGNORES>` verbatim
 - `.claude/hooks/md-lint.py` written and registered in `.claude/settings.json` as a
   `PostToolUse` hook on `Write|Edit`

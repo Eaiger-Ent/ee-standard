@@ -579,8 +579,10 @@ uv run python scripts/record_published.py --check   # does the record still hold
 uv run python scripts/record_published.py           # re-record, after a take-back
 ```
 
-Re-record after `claude plugin marketplace update ee-skills`, with the token
-scoped as § The submitting shell does. The script writes everything except
+Re-record after `claude plugin marketplace update ee-skills`, run with the
+**read** token as [`06-devcontainer-setup.md`](06-devcontainer-setup.md)
+§ The ee-skills marketplace gives it. The submitting shell's token cannot read
+`ee-skills`. The script writes everything except
 `differences`, which is the part a person decides. What is `owed-upstream` is
 outstanding work, so `04-build-plan.md` § Phase 6 carries it, not this
 document.
@@ -665,5 +667,6 @@ uv run python scripts/mirror_plugin.py           # re-mirror both, after a relea
 `--check` exits `0` over a mirror that is behind. CI cannot run it, since
 `ee-skills` is private, so a mirror that falls behind is reported, never
 enforced, as ADR 0038 treats a stale gate. Re-mirror after
-`claude plugin marketplace update ee-skills`, with the token scoped as
-§ The submitting shell does.
+`claude plugin marketplace update ee-skills`, run with the **read** token as
+[`06-devcontainer-setup.md`](06-devcontainer-setup.md) § The ee-skills
+marketplace gives it.
