@@ -2,8 +2,8 @@
   "marketplace": "EqualExperts/ee-skills",
   "plugins": {
     "lint-md": {
-      "version": "1.0.26",
-      "commit": "ff8f89f9293742a13a9d38c6a88522b83830fdcd",
+      "version": "1.0.27",
+      "commit": "3c141f90dce638ebcc10f490e8851d6a91f6040f",
       "differences": {
         ".claude-plugin/plugin.json": {
           "stance": "by-design",
@@ -16,8 +16,8 @@
       "files": [
         {
           "path": ".claude-plugin/plugin.json",
-          "sha256": "f191674944b25420fa787348011fa620ac08481fefed0ba1404418d77529821e",
-          "mirrored_sha256": "842d99dacc025d015d61c9e0e6141977ae7e7c04981d9bdf03a78607ec77affc"
+          "sha256": "1f957510c840622fa1a32fd725ebe31a9da678411a06d26fc7f37585d096b07d",
+          "mirrored_sha256": "63ad46050c8005a3a660a58f1e0cc7d6990ce2206a6ddf78b6933c49f8682792"
         },
         {
           "path": "LICENSE",
@@ -33,7 +33,7 @@
         },
         {
           "path": "skills/lint-md/SKILL.md",
-          "sha256": "a64c1263d941fb044d233b445b6bcf3078997a81fcd65e88713a7f745e14dc62"
+          "sha256": "68de7bc07cc426ba4167ac60f608b4b42472e71440df57503d17ab90c76f5813"
         },
         {
           "path": "skills/lint-md/audit.md",
@@ -41,7 +41,7 @@
         },
         {
           "path": "skills/lint-md/examples.md",
-          "sha256": "2dd39bcb2f46e0dc96127715dbe8fdd7672639aaae39ce6a783e91f8474ed801"
+          "sha256": "dfcccc60b7af4d204824a2f45901429f06544c582cadd5a63ea3e281aa08ee3d"
         },
         {
           "path": "skills/lint-md/local-config.md",
@@ -53,7 +53,7 @@
         },
         {
           "path": "skills/lint-md/output-templates.md",
-          "sha256": "7eccd2e7272d331ddaef8e550ef0a67afe2ac240478aeea85caceaf8ab408d06"
+          "sha256": "419e4c36c2ee189d6d091cea3b6f14eb301dedb08cb9ca2cc6dbee5a7d9c4142"
         },
         {
           "path": "skills/lint-md/scripts/check-hook-freshness.py",
@@ -91,7 +91,7 @@
     },
     "lint-yaml": {
       "version": "0.1.22",
-      "commit": "ff8f89f9293742a13a9d38c6a88522b83830fdcd",
+      "commit": "3c141f90dce638ebcc10f490e8851d6a91f6040f",
       "differences": {
         ".claude-plugin/plugin.json": {
           "stance": "by-design",
