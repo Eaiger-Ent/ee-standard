@@ -28,7 +28,7 @@
     },
     "skills/gate-secrets/SKILL.md": {
       "stance": "owed-upstream",
-      "why": "Phase 15 Run D: pre-flight reads TOOL_SHA256_ARM64 from the register's `checksums.also`, and Step 1 passes it to install-scanner.sh, so an Apple silicon container installs the arm64 build rather than an x64 one that cannot run there. Its skill-map link differs by design, as for every other SKILL.md. Not yet submitted: owed in an incubator amendment to control-register. Since then, Step 3 names the `<<TOOL_ENV>>` placeholder and Step 3.5 the tool-named variable, for the same SUP-001 defect. Not yet submitted."
+      "why": "Phase 15 Run D: pre-flight reads TOOL_SHA256_ARM64 from the register's `checksums.also`, and Step 1 passes it to install-scanner.sh, so an Apple silicon container installs the arm64 build rather than an x64 one that cannot run there. Its skill-map link differs by design, as for every other SKILL.md. Not yet submitted: owed in an incubator amendment to control-register. Since then, pre-flight defines the `<<TOOL_ENV>>` placeholder, Step 3 substitutes it, and Step 3.5 names the variable after the tool and forbids a literal `TOOL_VERSION=`, for the same SUP-001 defect. Not yet submitted."
     },
     "skills/gate-secrets/scripts/install-scanner.sh": {
       "stance": "owed-upstream",
