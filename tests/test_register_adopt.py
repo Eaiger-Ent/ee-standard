@@ -309,6 +309,7 @@ def _deploy_all(root: Path, register: Register) -> None:
     secrets = _gate("gate-secrets")
     scanner = {
         "<<TOOL>>": "gitleaks",
+        "<<TOOL_ENV>>": "GITLEAKS",
         "<<TOOL_VERSION>>": "0.0.0",
         "<<TOOL_SHA256>>": "0" * 64,
         "<<TOOL_REPO>>": "example/gitleaks",

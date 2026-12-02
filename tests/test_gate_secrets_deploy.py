@@ -21,16 +21,27 @@ gate writes is deleted in turn below and the verdict checked.
 
 from __future__ import annotations
 
+import re
 import subprocess
 from pathlib import Path
 
 import pytest
 import yaml
 
-from conftest import REPO_ROOT, UNFILLED, gate_contract, make_repo, requires_tool, template_payload
+from conftest import (
+    REPO_ROOT,
+    UNFILLED,
+    gate_contract,
+    make_repo,
+    register_with,
+    requires_tool,
+    template_payload,
+)
+from register_check.asserts_file import tool_versions_match_register
 from register_check.cli import main
 from register_check.provenance import Stamp, stamps_in
 from register_check.register import Register, load_register
+from register_check.repo import Repo
 
 SKILL = REPO_ROOT / "plugins/control-register/skills/gate-secrets"
 REGISTER_PATH = REPO_ROOT / "controls.yaml"
@@ -70,6 +81,7 @@ def _render(template: str, register: Register, tool: str) -> str:
         "<<TOOL_VERSION>>": pinned.version or "",
         "<<TOOL_SHA256>>": pinned.sha256 or "",
         "<<TOOL_REPO>>": pinned.release_repo or "",
+        "<<TOOL_ENV>>": re.sub(r"[^A-Z0-9]", "_", tool.upper()),
         # The checker, not the scanner. SEC-002's locus assert names it, and the
         # gate reaches it by `invocation` rather than by name — a bare name
         # resolves from PATH, and what answered would be auditing the repository
@@ -417,3 +429,34 @@ def test_a_credential_file_already_in_git_is_reported_as_tracked(
     code, out = _verdict(deployed, capsys)
     assert code == 1
     assert "is tracked" in out
+
+
+def test_the_deployed_workflow_is_a_pin_the_checker_can_read(
+    deployed: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """SUP-001 reads the version the gate wrote, at the site Step 3 records.
+
+    Step 3 adds the workflow to `tools.<tool>.pinned_at`, so
+    `tool_versions_match_register` must find the scanner's pin in it. Until gate
+    contract 9 the template wrote `TOOL_VERSION=`, which names no tool, and the
+    check failed with *no gitleaks version pin found* in every repository that
+    recorded the site, this one included.
+
+    gitleaks is recorded as pinned in the deployed workflow alone. The other
+    tools keep this repository's sites, which the fixture does not have, so the
+    assert fails overall; what is checked is that nothing it says is about the
+    workflow the gate wrote.
+    """
+    workflow = ".github/workflows/ci.yml"
+
+    def only_the_workflow(document: dict[str, object]) -> None:
+        tools = document["tools"]
+        assert isinstance(tools, dict)
+        tools["gitleaks"]["pinned_at"] = [workflow]
+
+    register = register_with(tmp_path_factory.mktemp("register"), only_the_workflow)
+    result = tool_versions_match_register(Repo(deployed), register, {})
+    assert workflow not in result.message, result.message
+    assert "gitleaks" not in result.message, result.message
+    written = (deployed / workflow).read_text(encoding="utf-8")
+    assert "GITLEAKS_VERSION=" in written

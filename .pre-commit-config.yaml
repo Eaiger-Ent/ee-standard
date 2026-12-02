@@ -42,13 +42,13 @@ repos:
         entry: uv run yamllint
         language: system
         types: [yaml]
-      # ee-control: SEC-001  ee-skill: gate-secrets@0.1.0  gate-contract: 7  register: v0.29.0  register-contract: 35
+      # ee-control: SEC-001  ee-skill: gate-secrets@0.6.7  gate-contract: 9  register: v0.34.0  register-contract: 40
       #
       # Adopted rather than deployed from nothing: this hook was hand-wired in
       # Phase 0.5, before there was a gate to write it, and the stamp records
       # that rather than claiming a deployment that never happened. Its content
       # is byte-identical to what templates/precommit-hook.yaml renders, and the
-      # gate was re-run 2026-08-31 at gate contract 7, which rewrote this stamp and found the block already correct.
+      # gate was re-run 2026-12-01 at gate contract 9, which rewrote this stamp and found the block already correct.
       #
       # SEC-001 — same pinned binary as .devcontainer/setup.sh and CI.
       - id: gitleaks
@@ -84,7 +84,7 @@ repos:
         language: system
         pass_filenames: false
         types: [python]
-      # ee-control: SUP-003  ee-skill: gate-supply-chain@0.5.1  gate-contract: 7  register: v0.32.0  register-contract: 39
+      # ee-control: SUP-003  ee-skill: gate-supply-chain@0.6.7  gate-contract: 8  register: v0.34.0  register-contract: 40
       #
       # SUP-003's pre-commit locus, which was declared from Phase 0 and wired by
       # nothing until contract 14. The gate is the checker itself: no
@@ -155,10 +155,10 @@ repos:
         always_run: true
         stages: [pre-push]
 
-      # ee-control: SEC-002  ee-skill: gate-secrets@0.1.0  gate-contract: 7  register: v0.29.0  register-contract: 35
+      # ee-control: SEC-002  ee-skill: gate-secrets@0.6.7  gate-contract: 9  register: v0.34.0  register-contract: 40
       #
       # Hand-written first, then confirmed: the gate's template carries this
-      # block, and the gate was re-run 2026-08-31 at gate contract 7, which rewrote this stamp and found the block already correct.
+      # block, and the gate was re-run 2026-12-01 at gate contract 9, which rewrote this stamp and found the block already correct.
       #
       # SEC-002's pre-push locus, and a hook of its own rather than a control
       # added to the one below: `gate-secrets` owns this control and
@@ -176,12 +176,12 @@ repos:
         always_run: true
         stages: [pre-push]
 
-      # ee-control: SUP-001  ee-skill: gate-supply-chain@0.5.1  gate-contract: 7  register: v0.32.0  register-contract: 39
-      # ee-control: SUP-002  ee-skill: gate-supply-chain@0.5.1  gate-contract: 7  register: v0.32.0  register-contract: 39
+      # ee-control: SUP-001  ee-skill: gate-supply-chain@0.6.7  gate-contract: 8  register: v0.34.0  register-contract: 40
+      # ee-control: SUP-002  ee-skill: gate-supply-chain@0.6.7  gate-contract: 8  register: v0.34.0  register-contract: 40
       #
-      # Hand-written, not deployed, as the hook above it is and for the same
-      # reason: the gate's template carries this block and the gate was not
-      # re-run.
+      # Hand-written first, as the hook above it was: the gate's template
+      # carries this block, and the gate was re-run 2026-12-01 at gate contract
+      # 8, which rewrote these stamps and found the block already correct.
       #
       # One hook, two controls, two stamps — the shape the build gate's hook
       # already uses, and for the same two reasons: the same command answers
