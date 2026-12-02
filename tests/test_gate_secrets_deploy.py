@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -33,7 +34,6 @@ from conftest import (
     UNFILLED,
     gate_contract,
     make_repo,
-    register_with,
     requires_tool,
     template_payload,
 )
@@ -431,32 +431,55 @@ def test_a_credential_file_already_in_git_is_reported_as_tracked(
     assert "is tracked" in out
 
 
-def test_the_deployed_workflow_is_a_pin_the_checker_can_read(
-    deployed: Path, tmp_path_factory: pytest.TempPathFactory
+@pytest.mark.parametrize(
+    ("version_variable", "passes"),
+    [
+        # What `<<TOOL_ENV>>` renders to: the variable names the tool.
+        (None, True),
+        # The spelling gate contract 8 shipped. Renovate reads it, the checker
+        # cannot, and SUP-001 failed in ee-skills-pat#57 and here.
+        ("TOOL", False),
+    ],
+    ids=["named-for-the-tool", "nameless"],
+)
+def test_the_rendered_ci_step_is_a_pin_the_checker_can_read(
+    tmp_path: Path, version_variable: str | None, passes: bool
 ) -> None:
     """SUP-001 reads the version the gate wrote, at the site Step 3 records.
 
     Step 3 adds the workflow to `tools.<tool>.pinned_at`, so
-    `tool_versions_match_register` must find the scanner's pin in it. Until gate
-    contract 9 the template wrote `TOOL_VERSION=`, which names no tool, and the
-    check failed with *no gitleaks version pin found* in every repository that
-    recorded the site, this one included.
+    `tool_versions_match_register` must find the scanner's pin in it, and it
+    finds one only where the tool's name and its version share a line. Until
+    gate contract 9 the template wrote `TOOL_VERSION=`, which names no tool, and
+    the check failed with *no gitleaks version pin found* in every repository
+    that recorded the site. Nothing in this suite rendered the template and
+    asked SUP-001's assert, which is why it shipped.
 
-    gitleaks is recorded as pinned in the deployed workflow alone. The other
-    tools keep this repository's sites, which the fixture does not have, so the
-    assert fails overall; what is checked is that nothing it says is about the
-    workflow the gate wrote.
+    The register is this repository's, narrowed to gitleaks pinned in the
+    workflow alone: every other tool's sites are this repository's files, which
+    a throwaway repository does not have, and their failures would hide the one
+    under test. The nameless case is the same render with the placeholder
+    filled the way contract 8 spelled it, so the two differ in that line only.
+    The assert is not loosened to read a nameless variable: a pin that does not
+    name its tool is what it exists to catch.
     """
+    register = _register()
     workflow = ".github/workflows/ci.yml"
+    gitleaks = replace(register.tools["gitleaks"], pinned_at=(workflow,))
+    narrowed = replace(register, tools={"gitleaks": gitleaks})
 
-    def only_the_workflow(document: dict[str, object]) -> None:
-        tools = document["tools"]
-        assert isinstance(tools, dict)
-        tools["gitleaks"]["pinned_at"] = [workflow]
+    template = template_payload((SKILL / "templates/ci-steps.yaml").read_text(), 6)
+    if version_variable is not None:
+        template = template.replace("<<TOOL_ENV>>", version_variable)
+    steps = _render(template, register, "gitleaks")
+    make_repo(tmp_path, {workflow: _ADOPTER[workflow] + steps})
 
-    register = register_with(tmp_path_factory.mktemp("register"), only_the_workflow)
-    result = tool_versions_match_register(Repo(deployed), register, {})
-    assert workflow not in result.message, result.message
-    assert "gitleaks" not in result.message, result.message
-    written = (deployed / workflow).read_text(encoding="utf-8")
-    assert "GITLEAKS_VERSION=" in written
+    result = tool_versions_match_register(Repo(tmp_path), narrowed, {})
+    assert result.passed is passes, result.message
+    if passes:
+        assert "GITLEAKS_VERSION=" in steps
+        assert "1 version pin(s)" in result.message, result.message
+    else:
+        assert result.message == (
+            f"{workflow}: no gitleaks version pin found, though the register records one here"
+        )

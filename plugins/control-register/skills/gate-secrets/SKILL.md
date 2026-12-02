@@ -88,6 +88,7 @@ verify block names in `args.tool`:
 | `TOOL_VERSION` | `tools.<TOOL>.version` |
 | `TOOL_SHA256`, `TOOL_SHA256_ARM64` | `tools.<TOOL>.sha256` (the x64 build); the `checksums.also` entry for the `linux_arm64` asset, which an Apple silicon container runs |
 | `TOOL_REPO` | `tools.<TOOL>.release_repo` — `owner/name`, where the release is fetched from |
+| `TOOL_ENV` | `TOOL` upper-cased, any other character an underscore (`GITLEAKS`): the pin's variable is `<TOOL_ENV>_VERSION`, because SUP-001 reads a pin only where the tool's name and version share a line |
 | `PINNED_AT` | `tools.<TOOL>.pinned_at` — the paths that must repeat the version |
 | `CHECKER` | SEC-002's `gate_wired_at_declared_loci` block, `args.tool` — the checker, not the scanner |
 | `CHECKER_INVOCATION` | `tools.<CHECKER>.invocation` — how a locus reaches it; a bare name resolves from `PATH` (ADR 0020) |
@@ -227,7 +228,7 @@ naming SEC-001 must not be credited for SEC-002's artefact.
 ## Step 3 — Wire the ci locus
 
 Read `${CLAUDE_SKILL_DIR}/templates/ci-steps.yaml` and substitute the same
-values plus `<<TOOL_VERSION>>`, `<<TOOL_SHA256>>`, `<<TOOL_REPO>>` and `<<TOOL_ENV>>`: `TOOL` upper-cased, any other character an underscore (`GITLEAKS`).
+values plus `<<TOOL_VERSION>>`, `<<TOOL_SHA256>>`, `<<TOOL_REPO>>` and `<<TOOL_ENV>>`.
 
 Write the `Credentials` step only if `AUDIT_STATE` shows no gating step already
 running the checker with no `--control`: a full audit reaches SEC-002 already, a
@@ -276,11 +277,10 @@ Do not stamp the whole file. `gate-build` created it and other gates install
 into it; a stamp at the top would claim their blocks as SEC-001's.
 
 **Annotate the version, then record the site.** Write
-`# renovate: datasource=github-releases depName=<TOOL_REPO>` directly above an
-`UPPER_SNAKE_CASE` assignment named for the tool, `<TOOL_ENV>_VERSION=<version>`, as `templates/ci-steps.yaml`
-does. No Dependabot manager reads a shell literal, so without the annotation the
-pin is unmanaged and never moves, and Renovate's custom manager matches only an
-annotation followed on the next line by that assignment. Then, if the file is not already in `tools.<tool>.pinned_at`, append its
+`# renovate: datasource=github-releases depName=<TOOL_REPO>` directly above
+`<TOOL_ENV>_VERSION=<version>`, as `templates/ci-steps.yaml` does: `GITLEAKS_VERSION=`, never a literal `TOOL_VERSION=`, which names no tool and fails SUP-001.
+No Dependabot manager reads a shell literal, and Renovate's custom manager reads only an annotation with that `UPPER_SNAKE_CASE` assignment on the next line.
+Then, if the file is not already in `tools.<tool>.pinned_at`, append its
 path: that one field of `controls.yaml`, never a removal, and no stamp (ADR 0045,
 in the `ee-standard` repository). If the register cannot be written, name the
 path you would have added.
