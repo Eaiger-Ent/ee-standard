@@ -94,8 +94,8 @@ npm ci --prefix .devcontainer --no-audit --no-fund
 # renovate: datasource=pypi depName=uv
 UV_VERSION=0.13.13
 case "$(uname -m)" in
-  aarch64|arm64) UV_ARCH=aarch64 UV_SHA=14590f644805a6234ffe071154340669e38137f38e60aa9629690119704107d2 ;;
-  *)             UV_ARCH=x86_64  UV_SHA=bf65ac1a0af10f92c522d91ac096c7c0a39657647b155577e7836c2cbbb4526c ;;
+  aarch64|arm64) UV_ARCH=aarch64 UV_SHA=0fde2c32458c8679c6abfd391a99a3c313527d777859ac2331aa9882bff0aa9e ;;
+  *)             UV_ARCH=x86_64  UV_SHA=f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9 ;;
 esac
 UV_DIR="uv-${UV_ARCH}-unknown-linux-gnu"
 curl -sSfL -o /tmp/uv.tgz \
