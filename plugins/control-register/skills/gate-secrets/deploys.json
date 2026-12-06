@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "contractVersion": 9,
+  "contractVersion": 10,
   "controls": [
     "SEC-001",
     "SEC-002",

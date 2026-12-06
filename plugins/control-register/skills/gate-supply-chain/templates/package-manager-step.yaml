@@ -1,0 +1,39 @@
+# Written into the gating job (`reference/gating-job.md`) directly above the
+# frozen install, when the frozen install's package manager is a `literal`
+# tool in the register: `uv sync --frozen` needs a uv the runner does not
+# ship, and `tools.uv.pinned_at` records this workflow as a pin site. Without
+# this step the install fails on the runner and SUP-001 fails on a pin site
+# that holds no pin.
+#
+# Every value is the register's `tools.<PM>`: `release_repo`, `version`,
+# `sha256`, and `checksums.tag` and `checksums.asset` with `{version}` written
+# as `${<<PM_ENV>>_VERSION}`, so the version is stated once, on the line
+# SUP-001 reads and Renovate's annotation names.
+#
+# The archive's layout is the project's: gitleaks ships the binary at the top,
+# uv inside a directory. `tar -O --no-anchored` extracts the member named
+# <<PM>> from either, and nothing else.
+# --- the gating workflow: items of the gating job's `steps:` ---
+# ee-control: SUP-001  ee-skill: gate-supply-chain@<<SKILL_VERSION>>  gate-contract: <<GATE_CONTRACT>>  register: v<<REGISTER_VERSION>>  register-contract: <<REGISTER_CONTRACT>>
+- name: Install <<PM>>
+  # The job token, for the download only: read-only under the workflow's own
+  # `permissions:`, offered to github.com and never echoed.
+  env:
+    GITHUB_TOKEN: ${{ github.token }}
+  run: |
+    # renovate: datasource=github-releases depName=<<PM_REPO>>
+    <<PM_ENV>>_VERSION=<<PM_VERSION>>
+    url="https://github.com/<<PM_REPO>>/releases/download/<<PM_TAG>>/<<PM_ASSET>>"
+    # Four attempts, as register-check makes: --retry alone skips a 618.
+    fetch() { curl -sSfL --retry 3 --retry-all-errors -w '%{http_code}' -o <<PM>>.tgz "$@" "$url"; }
+    status=""
+    if [ -z "${GITHUB_TOKEN:-}" ] || ! status=$(printf 'Authorization: Bearer %s\n' "$GITHUB_TOKEN" | fetch -H @-); then
+      case "$status" in
+        ""|401|403|404) fetch >/dev/null || exit 1 ;;
+        *) echo "<<PM>> download answered ${status} after 4 attempts" >&2; exit 1 ;;
+      esac
+    fi
+    echo "<<PM_SHA256>>  <<PM>>.tgz" | sha256sum -c -
+    tar -xzOf <<PM>>.tgz --wildcards --no-anchored '<<PM>>' > <<PM>>
+    sudo install -m 0755 <<PM>> /usr/local/bin/<<PM>>
+    rm <<PM>> <<PM>>.tgz

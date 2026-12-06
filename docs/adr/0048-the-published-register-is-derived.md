@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-09-01
-**Revision:** 1
+**Revision:** 2
 
 ## Background
 
@@ -192,3 +192,39 @@ marker sits on a field § 3.7 names, every published `pinned_at` path is one the
 template or a gate creates — and, last, that this repository still pins uv at
 all four of its own sites. That final test is the cost this ADR refused to pay,
 made into something that fails rather than something remembered.
+
+## Applied — pass 2
+
+Amended 2026-12-06. Rule 3 rested on a premise that the gates did not keep:
+that `.github/workflows/register-check.yml` exists in every adopter "because
+four gates write it", and that its job is the `register-check` the published
+`required_checks` names. Every gate's `deploys.json` declared that path. Their
+prose said something else: add the steps to *any* job that runs on `push` or
+`pull_request`, and create `register-check.yml` only when the repository has no
+workflow at all.
+
+`START-HERE.md` has an adopter run `/lint-md` before `/register-adopt`, and
+`lint-md` writes `.github/workflows/lint.yml` with a job `lint-md` into a
+repository with no workflow. So on the documented route the gates found a
+gating workflow, wrote into `lint-md`, and the published register then failed
+the repository on a pin site it never had and a required check no job reports.
+The first adoption to follow `START-HERE.md` from scratch stopped to ask which
+of the two was right.
+
+The decision stands, and the premise is now made true rather than assumed.
+`plugins/control-register/reference/gating-job.md` gives every gate one rule:
+its CI steps go in the job CI-001's `required_checks` names, in
+`.github/workflows/<job>.yml`, created from a skeleton when it does not exist,
+and never in another job. `register-install` defers rather than stopping when
+that job is missing, because the gates create it. `gate-supply-chain` installs
+the package manager when it is a `literal` tool, because `uv` is the other tool
+whose published `pinned_at` names the workflow and no gate wrote its install.
+`tests/test_gating_job.py` holds the three together: the job the register
+requires, the workflow it records, and the path every gate declares.
+
+## Revision History
+
+| Rev | Date | What changed | Ratified by |
+| --- | --- | --- | --- |
+| 1 | 2026-09-01 | Original decision: the published register is `controls.yaml` less its `# local-only` entries. | Nathan Carney |
+| 2 | 2026-12-06 | Rule 3's premise made true: the gates write CI steps only into the job `required_checks` names, at `.github/workflows/<job>.yml`, creating it, rather than into whichever gating workflow exists. The decision is unchanged. | Nathan Carney |

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "contractVersion": 8,
+  "contractVersion": 9,
   "controls": [
     "SUP-001",
     "SUP-002",
@@ -8,6 +8,7 @@
     "SUP-004"
   ],
   "artifacts": [
+    ".github/workflows/register-check.yml#package-manager-install",
     ".github/workflows/register-check.yml#frozen-install",
     ".github/dependabot.yml",
     ".pre-commit-config.yaml#supply-chain",

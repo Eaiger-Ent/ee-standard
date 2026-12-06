@@ -83,9 +83,9 @@ The step runs the checker over the whole register as the **last** step of the
 job a merge waits for, so that verdict blocks the merge (ADR 0057).
 
 It goes in the job CI-001 names, not a new one, because a check no merge waits
-for blocks nothing. Where no gating workflow exists yet the step is deferred
-rather than written into a new workflow, because the workflow's setup belongs to
-the gates. `register-adopt` re-runs this skill after the gates for that case.
+for blocks nothing. Where that job does not exist yet the step is deferred
+rather than written into a new workflow, because the gates create the job and
+its setup. `register-adopt` re-runs this skill after the gates for that case.
 The step lets exit `3` (nothing failed, something unverifiable) through and
 nothing else. It never uses `continue-on-error` or `|| true`, which would let a
 verified violation through as well.

@@ -36,6 +36,7 @@ SKILLS = sorted(p for p in (PLUGIN / "skills").iterdir() if p.is_dir())
 #: whose SKILL.md carries one of these as a section body rather than a pointer
 #: has taken the copy back.
 SHARED_HEADINGS = {
+    "gating-job.md": "Every gate's CI steps go in the job the register requires",
     "plan-limits.md": "When the platform refuses on the plan, not the token",
     "pre-answered.md": "A question the adoption plan showed is answered by the plan",
     "pre-commit-runner.md": "Before you write a pre-commit hook, make sure something runs it",

@@ -158,11 +158,10 @@ pins. This is the failure ADR 0020 measured for DOC-001. Offer via
 | `PIN_STATE` | which of `LINT_PACKAGE` and `TYPECHECK_PACKAGE` a tracked `STACK_ECOSYSTEM` lockfile pins, and which lockfile it is |
 | `LEGACY_STATE` | configuration for a superseded linter or formatter the register does not name |
 
-For each workflow found, establish whether it **gates**: a workflow is the ci
-locus only if it runs on `push` or `pull_request`. Record the gating workflows
-and their job ids, and which of them installs dependencies from the lockfile —
-the three CI steps belong in that job, after that install, or they run against
-nothing.
+Find `GATING_JOB`, the job CI-001's `required_checks:` names, as
+`${CLAUDE_PLUGIN_ROOT}/reference/gating-job.md` says, and whether it installs
+dependencies from the lockfile — the three CI steps go after that install, or
+they run against nothing.
 
 ### 3. Report the plan before writing
 
@@ -339,18 +338,17 @@ The stamps go at the hooks, never at the top of the file.
 Read `${CLAUDE_SKILL_DIR}/templates/ci-steps.yaml` and substitute the same
 values plus `<<TEST_COMMAND>>`.
 
-- **A gating workflow exists with a frozen-install step:** add the three steps
-  to that job, after the install. They run the tools the lockfile just placed,
-  and a lint step before the install lints against nothing.
-- **A gating workflow exists without one:** say plainly that the repository's CI
-  does not install from its lockfile, which is SUP-001's property rather than
-  this gate's, and that the steps below will not run until it does. Add the
+**Write the steps into `GATING_JOB`, as
+`${CLAUDE_PLUGIN_ROOT}/reference/gating-job.md` says**, creating its workflow if
+it does not exist, and into no other job.
+
+- **It has a frozen-install step:** add the three steps after the install. They
+  run the tools the lockfile just placed, and a lint step before the install
+  lints against nothing.
+- **It has none:** say plainly that the repository's CI does not install from
+  its lockfile, which is SUP-001's property rather than this gate's, and that
+  the steps below will not run until `/gate-supply-chain` writes it. Add the
   steps; report the control as **not deployed** at the ci locus.
-- **Only non-gating workflows exist:** do not add steps to one. Say that the
-  repository has CI which cannot gate a merge, and create a new workflow that
-  runs on `push` and `pull_request`.
-- **No workflows exist:** create `.github/workflows/register-check.yml` with a
-  single job holding a checkout, a frozen install and the steps.
 
 Nothing written here may carry `continue-on-error`, and no `run:` may contain an
 idiom from `SUPPRESSION`. LNT-001 and TST-001 both verify through
@@ -446,7 +444,7 @@ gate-quality stopped at <phase>: <reason>. Nothing was written.
 | An `invocation` is a bare tool name | Stop. The register names a locus that resolves from `PATH` (ADR 0020) — fix it there |
 | A stack's gate names no `pre_commit` or `editor_extension` its control's loci need | Stop. The register declares a locus it gives no way to wire |
 | Turning strictness on surfaces existing type errors | Report the count and stop. `baseline: null` means there is nowhere to put them |
-| No gating workflow, and the user declines to create one | Write the editor and pre-commit artefacts, then report the ci locus as **not deployed** — a partial deployment is reported as one |
+| `GATING_JOB` is in a workflow that does not run on `push` or `pull_request` | Write the editor and pre-commit artefacts, then report the ci locus as **not deployed** — a partial deployment is reported as one |
 | Verify exits `1` | Report a failed deployment. Do not retry with a narrower check |
 
 ## Idempotency
@@ -490,6 +488,7 @@ Registered in `docs/02-skill-family.md`.
   with every gate that writes a pre-commit hook: all of them but `gate-repo`.
 - **Template layout** (`reference/template-layout.md`) — shared with every
   skill that writes a YAML template: all the gates but `gate-repo`, and `register-install`.
+- **Gating job** (`reference/gating-job.md`) — shared with every skill that writes a CI step: all the gates but `gate-repo`, and `register-install`. Which job and file they write into is stated there once; change it there, never here.
 - **Provenance stamp and verify contract** — every skill here stamps what it
   writes and verifies through `register-check`. The stamp fields and the
   checker's exit codes are the register's contract, not any one skill's;

@@ -37,9 +37,9 @@ compute itself without the instrument it is computed with.
 
 **It runs once more, at row 5a below.** `register-install` also writes the
 Conformance step — the CI step that runs the whole register in the job a merge
-waits for (ADR 0057). At Step 0 there is no gating workflow yet, so it defers
-that step; the gates write the workflow, and the second run writes the step into
-it, before `gate-repo` protects the branch.
+waits for (ADR 0057). At Step 0 that job does not exist yet, so it defers the
+step; the gates create the job, and the second run writes the step into it,
+before `gate-repo` protects the branch.
 
 ### `--yes`, for a re-run
 
@@ -61,7 +61,7 @@ Not alphabetical, and not the order the gates were built.
 | 3 | `gate-secrets` | Writes into `setup.sh` and the gating workflow, both of which now exist |
 | 4 | `gate-quality` | The same two files, plus the editor locus |
 | 5 | `gate-iac` | Independent; last of the file-writing gates |
-| 5a | `register-install`, again | Not a gate. Writes the Conformance step it deferred at Step 0, now that the gates have written a workflow for it |
+| 5a | `register-install`, again | Not a gate. Writes the Conformance step it deferred at Step 0, now that the gates have created the job it goes in |
 | 6 | `gate-repo` | Last, because its effect is not a file and cannot be reviewed before it takes effect |
 
 The first two positions are load-bearing. Everything else is preference.

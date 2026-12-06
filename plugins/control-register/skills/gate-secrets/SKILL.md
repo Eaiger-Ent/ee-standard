@@ -126,11 +126,9 @@ register to fix there, not to paper over here.
 | `IGNORED_STATE` | for each `SECRET_PATHS` entry: `git check-ignore --no-index -v -- "$p"` — record the matching rule's **source file**, or `UNIGNORED` |
 | `LEGACY_STATE` | `test -f .git/hooks/pre-commit && ! test -f .pre-commit-config.yaml && echo LEGACY \|\| echo ABSENT` |
 
-For each workflow found, establish whether it **gates**: a workflow is the ci
-locus only if it runs on `push` or `pull_request`. Record the gating workflows
-and their job ids. If there are none, note it — Step 3 has to create one, and a
-repository whose only workflow runs on `workflow_dispatch` has a CI file that
-gates nothing.
+Find `GATING_JOB`, the job CI-001's `required_checks:` names, as
+`${CLAUDE_PLUGIN_ROOT}/reference/gating-job.md` says, and note whether it exists
+yet — Step 3 writes into it or creates it, and into no other job.
 
 ### 3. Report the plan before writing
 
@@ -234,15 +232,10 @@ Write the `Credentials` step only if `AUDIT_STATE` shows no gating step already
 running the checker with no `--control`: a full audit reaches SEC-002 already, a
 second step is the same check twice, and **say that you did not add one**.
 
-- **A gating workflow exists:** add the steps to a job that already runs on
-  `push` or `pull_request`, after any checkout step. The checkout must fetch
-  full history — `fetch-depth: 0` — because the scanner reads commits, and a
-  shallow clone scans a fraction of them while reporting success.
-- **Only non-gating workflows exist:** do not add steps to one. Say plainly that
-  the repository has CI which cannot gate a merge, and create a new workflow
-  that runs on `push` and `pull_request`.
-- **No workflows exist:** create `.github/workflows/register-check.yml` with a
-  single job holding the steps.
+**Write the steps into `GATING_JOB`, as
+`${CLAUDE_PLUGIN_ROOT}/reference/gating-job.md` says**, creating its workflow if
+it does not exist. Its checkout must fetch full history — `fetch-depth: 0` —
+because the scanner reads commits; add it if the checkout there lacks it.
 
 Then check `PINNED_AT`: the register lists every file that repeats this tool's
 version. If the workflow you just wrote is not among them, the register and the
@@ -440,7 +433,7 @@ gate-secrets stopped at <phase>: <reason>. Nothing was written.
 | No register found or it fails to load | Stop. Emit **Aborted**; there is nothing to derive pins from |
 | `args.tool` names a tool `tools:` does not pin | Stop. The register mandates a scanner it does not pin — fix it there |
 | Checksum mismatch on the downloaded release | Stop. Do not run the binary or write any artefact |
-| No gating workflow, and the user declines to create one | Write the pre-commit hook, then report SEC-001 as **not deployed** — one locus of two is a partial deployment and is reported as one |
+| `GATING_JOB` is in a workflow that does not run on `push` or `pull_request` | Write the pre-commit hook, then report SEC-001 as **not deployed** — one locus of two is a partial deployment and is reported as one |
 | Verify exits `1` | Report a failed deployment. Do not retry with a narrower check |
 | Verify exits `3` | Report success at the local loci, naming the skipped block |
 | Push protection refused, and `reference/plan-limits.md` classifies it as the plan | Emit **Deployed, remote unavailable on the plan**. Never offer making the repository public |
@@ -491,6 +484,7 @@ and it disagree.
   `gate-iac`, `gate-quality`, `gate-secrets` and `gate-supply-chain`.
 - **Template layout** (`reference/template-layout.md`) — shared with every
   skill that writes a YAML template: all the gates but `gate-repo`, and `register-install`.
+- **Gating job** (`reference/gating-job.md`) — shared with every skill that writes a CI step: all the gates but `gate-repo`, and `register-install`. Which job and file they write into is stated there once; change it there, never here.
 - **Provenance stamp and verify contract** — every skill here stamps what it
   writes and verifies through `register-check`. The stamp fields and the
   checker's exit codes are the register's contract, not any one skill's;
