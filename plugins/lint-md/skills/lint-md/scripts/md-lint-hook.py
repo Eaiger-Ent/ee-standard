@@ -83,11 +83,13 @@ def main() -> int:
     if result.returncode != 0:
         # Exit 2 with the text on stderr: for a PostToolUse hook that is the only
         # combination Claude Code shows the model. stdout with exit 1 reached the
-        # transcript and nobody else, so this STOP was never read (#1275).
+        # transcript and nobody else, so the message was never read (#1275). Exit 2
+        # already guarantees delivery, so the text states the fix without "STOP":
+        # pressure wording made agents halt unrelated work (#1423).
         print(
-            f"\n\n⚠ STOP: markdownlint [{target.name}] has unfixable errors — "
-            f"do not proceed until resolved.\n"
-            f"Fix each issue listed below by editing {target}, then re-save:\n\n"
+            f"\n\nmarkdownlint [{target.name}] found errors it cannot fix "
+            f"automatically. Fix each one in {target}, then save the file "
+            f"again:\n\n"
             f"{findings}\n",
             file=sys.stderr,
         )

@@ -2,8 +2,8 @@
   "marketplace": "EqualExperts/ee-skills",
   "plugins": {
     "lint-md": {
-      "version": "1.0.27",
-      "commit": "3c141f90dce638ebcc10f490e8851d6a91f6040f",
+      "version": "1.0.28",
+      "commit": "f9018ced254e6a6f4fea9de1e09cc395be1ef983",
       "differences": {
         ".claude-plugin/plugin.json": {
           "stance": "by-design",
@@ -16,8 +16,8 @@
       "files": [
         {
           "path": ".claude-plugin/plugin.json",
-          "sha256": "1f957510c840622fa1a32fd725ebe31a9da678411a06d26fc7f37585d096b07d",
-          "mirrored_sha256": "63ad46050c8005a3a660a58f1e0cc7d6990ce2206a6ddf78b6933c49f8682792"
+          "sha256": "9852cda8193f3528b857ba31d3ff4b84a2f8f840fe236ac028bbd6a7e067944e",
+          "mirrored_sha256": "b6549a39303371606a0afcdff4493c81a5d50305f5b62c277d77b7f6cd255a61"
         },
         {
           "path": "LICENSE",
@@ -69,7 +69,7 @@
         },
         {
           "path": "skills/lint-md/scripts/md-lint-hook.py",
-          "sha256": "707cf43085ed50f3deb3f59d3e838d80fb87514c040d09f6b097620b65b62334"
+          "sha256": "c349630d04641c16216391b32f3b184a160a3bc545b3ac80c71e16dbcb9f905c"
         },
         {
           "path": "skills/lint-md/scripts/md-precommit-state.sh",
