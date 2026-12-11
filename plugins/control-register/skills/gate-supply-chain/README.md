@@ -18,7 +18,7 @@ through `register-check`. It is run as `/gate-supply-chain`, or dispatched by
 
 | Locus | Artefact | Contents |
 | --- | --- | --- |
-| ci | the gating workflow | A frozen install step, stamped for SUP-001, placed **above** every other gate's steps |
+| ci | the gating workflow | The package manager, pinned to the register's version where it is a `literal` tool (uv), then a frozen install step, both stamped for SUP-001 and placed **above** every other gate's steps |
 | ci | `.github/dependabot.yml` | One `updates:` entry per ecosystem present, stamped for SUP-002 |
 | pre-commit | `.pre-commit-config.yaml` | A hook running the checker for SUP-003, stamped at the hook |
 | ci | the gating workflow, or nothing | A SUP-003 step — omitted where a full audit already reaches it |

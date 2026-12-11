@@ -113,9 +113,8 @@ there.
 | `AUDIT_STATE` | whether a gating step already runs `TOOL_INVOCATION` with no `--control` |
 | `LEGACY_STATE` | an existing `terraform validate`, `tfsec` or `terrascan` step the register does not name |
 
-For each workflow found, establish whether it **gates**: a workflow is the ci
-locus only if it runs on `push` or `pull_request`. Record the gating workflows
-and their job ids.
+Find `GATING_JOB`, the job CI-001's `required_checks:` names, as
+`${CLAUDE_PLUGIN_ROOT}/reference/gating-job.md` says. `AUDIT_STATE` reads it.
 
 **If `TF_FILES` is empty**, stop and say so. The predicate is not satisfied,
 IAC-001 skips, and deploying a gate for infrastructure the repository does not
@@ -210,7 +209,8 @@ checker with no `--control`, that step audits every applicable control and
 reaches this one. Write no second step; stamp the one that is there and **say
 that you did not add one**. Otherwise read
 `${CLAUDE_SKILL_DIR}/templates/ci-steps.yaml`, substitute the same values, and
-add its step to a job that runs on `push` or `pull_request`.
+add its step to `GATING_JOB` as `${CLAUDE_PLUGIN_ROOT}/reference/gating-job.md`
+says, creating its workflow if it does not exist — never to another job.
 
 **Nothing this gate writes may carry a suppression.** No `continue-on-error`,
 and no idiom from `SUPPRESSION` after the invocation. IAC-001 is
@@ -366,6 +366,7 @@ Canonical source for the shared standards below:
   `gate-iac`, `gate-quality`, `gate-secrets` and `gate-supply-chain`.
 - **Template layout** (`reference/template-layout.md`) — shared with every
   skill that writes a YAML template: all the gates but `gate-repo`, and `register-install`.
+- **Gating job** (`reference/gating-job.md`) — shared with every skill that writes a CI step: all the gates but `gate-repo`, and `register-install`. Which job and file they write into is stated there once; change it there, never here.
 - **Provenance stamp and verify contract** — every skill here stamps what it
   writes and verifies through `register-check`. The stamp fields and the
   checker's exit codes are the register's contract, not any one skill's;

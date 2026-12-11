@@ -1038,6 +1038,12 @@ pushes — `main` takes that commit while it can still take a push. Then
 `gate-repo`'s record of the ruleset — is committed and **not** pushed. It ends
 with a numbered **Next** list, which is the rest of this step.
 
+**Two workflows is the expected result.** `/lint-md` wrote
+`.github/workflows/lint.yml`, and the gates leave it alone. They write their
+steps into `.github/workflows/register-check.yml`, creating it, because its job
+`register-check` is the check your register requires before a merge. Leave
+both as they are.
+
 ### Then: land the last commit
 
 **If `/register-adopt` applied the ruleset** — it does on a public repository, or

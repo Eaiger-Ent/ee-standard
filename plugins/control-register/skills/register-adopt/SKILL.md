@@ -334,7 +334,7 @@ not write then.
 | 3 | `gate-secrets` | Writes into `setup.sh` and the gating workflow, both of which now exist |
 | 4 | `gate-quality` | Same two files, plus the editor locus |
 | 5 | `gate-iac` | Independent; last of the file-writing gates |
-| 5a | `register-install`, again | Not a gate, and not optional. At Step 0 there was no gating workflow, so it deferred the step that runs the whole register (ADR 0057); the gates above have written one, so it writes the step now. Before `gate-repo`, so the step is in the commit that lands before the branch is protected |
+| 5a | `register-install`, again | Not a gate, and not optional. At Step 0 the job CI-001 requires did not exist, so it deferred the step that runs the whole register (ADR 0057); the gates above created it (`reference/gating-job.md`), so it writes the step now. Before `gate-repo`, so the step is in the commit that lands before the branch is protected |
 | 6 | `gate-repo` | Last, because it is the only one whose effect is not a file and cannot be reviewed before it takes effect |
 
 **`gate-repo` runs at Step 4 and the commit is at Step 6, and that order is a

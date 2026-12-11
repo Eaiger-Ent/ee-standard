@@ -279,7 +279,8 @@ checker with no `--control`, that step audits every applicable control and
 reaches both of these. Write no second step; stamp the one that is there and
 **say that you did not add one**. Otherwise read
 `${CLAUDE_SKILL_DIR}/templates/ci-steps.yaml`, substitute the same values, and
-add its step to a job that runs on `push` or `pull_request`.
+add its step to `GATING_JOB` as `${CLAUDE_PLUGIN_ROOT}/reference/gating-job.md`
+says, creating its workflow if it does not exist — never to another job.
 
 **Running the checker is not the same as auditing with it.** A hook or step
 invoking `register-check schema`, `meta`, `assert` or `explain` reaches no
@@ -407,6 +408,7 @@ Canonical source for the shared standards below:
   `gate-iac`, `gate-quality`, `gate-secrets` and `gate-supply-chain`.
 - **Template layout** (`reference/template-layout.md`) — shared with every
   skill that writes a YAML template: all the gates but `gate-repo`, and `register-install`.
+- **Gating job** (`reference/gating-job.md`) — shared with every skill that writes a CI step: all the gates but `gate-repo`, and `register-install`. Which job and file they write into is stated there once; change it there, never here.
 - **Provenance stamp and verify contract** — every skill here stamps what it
   writes and verifies through `register-check`. The stamp fields and the
   checker's exit codes are the register's contract, not any one skill's;

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "contractVersion": 3,
+  "contractVersion": 4,
   "controls": [
     "IAC-001"
   ],

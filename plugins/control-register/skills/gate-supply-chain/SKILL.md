@@ -121,6 +121,11 @@ this repository. If the repository has more than one of `LOCKFILES`, ask via
 **AskUserQuestion** which package manager governs — two lockfiles is a fact to
 establish, not to guess. *Answerable from the plan: `choice`, subject `package manager`.*
 
+**`PM` is the package manager the frozen install runs**: the first word of
+`FROZEN_INSTALL` (`uv`), when `tools.<PM>` is `source: literal`. No runner ships
+it, so the job has to install it, at the register's version. When the first
+word is not a literal tool (`npm`, which the runner has), there is no `PM`.
+
 **If `tools.<TOOL>` has no `invocation`**, stop. SUP-003's pre-commit gate would
 have to run a bare tool name, which resolves from `PATH` — and what answered
 would be auditing the repository (ADR 0020). That is a defect in the register to
@@ -132,16 +137,17 @@ fix there.
 | --- | --- |
 | `LOCK_STATE` | every tracked file named in `LOCKFILES`, at any depth, per ecosystem, with its directory: `git ls-files` filtered by basename. `/` is the root, and `/.devcontainer` holds the devcontainer template's CLI pin |
 | `WORKFLOWS` | `ls .github/workflows/ 2>/dev/null \|\| echo NONE` |
-| `INSTALL_STATE` | whether a gating job already installs from the lockfile, and which step it is |
+| `INSTALL_STATE` | whether `GATING_JOB` already installs from the lockfile, and which step it is |
+| `PM_STATE` | whether `GATING_JOB` already installs `PM`, and at which version |
 | `UPDATE_STATE` | `.github/dependabot.yml`, `renovate.json` or another Renovate config — which exists, and which ecosystems it covers |
 | `PRECOMMIT_STATE` | `test -f .pre-commit-config.yaml && echo EXISTS \|\| echo ABSENT` |
 | `HOOK_STATE` | whether a hook's `entry` runs `TOOL_INVOCATION` for SUP-003, and whether one staged `pre-push` runs it for SUP-001 and SUP-002 |
 | `AUDIT_STATE` | whether a gating step already runs `TOOL_INVOCATION` with no `--control` — a full audit reaches SUP-003 and needs no step of its own |
 | `UNPINNED` | every `uses:` in every workflow that is not a 40-character SHA, excluding those owned by this repository's owner |
 
-For each workflow found, establish whether it **gates**: a workflow is the ci
-locus only if it runs on `push` or `pull_request`. Record the gating workflows,
-their job ids, and the position of any existing install step.
+Find `GATING_JOB`, the job CI-001's `required_checks:` names, as
+`${CLAUDE_PLUGIN_ROOT}/reference/gating-job.md` says, and the position of any
+install step in it. `INSTALL_STATE` and `PM_STATE` read that job, not others.
 
 ### 3. Report the plan before writing
 
@@ -194,17 +200,28 @@ Read `${CLAUDE_SKILL_DIR}/templates/ci-steps.yaml` and substitute
 Write every YAML template as `${CLAUDE_PLUGIN_ROOT}/reference/template-layout.md`
 says: the payload below its `# ---` marker, indented to the list it joins.
 
+Write into `GATING_JOB`, as `${CLAUDE_PLUGIN_ROOT}/reference/gating-job.md`
+says, creating its workflow if it does not exist, and into no other job.
+
+**Install `PM` first, if there is one.** Read
+`${CLAUDE_SKILL_DIR}/templates/package-manager-step.yaml` and substitute it from
+`tools.<PM>`: `<<PM_TAG>>` and `<<PM_ASSET>>` are `checksums.tag` and
+`checksums.asset` with `{version}` written as `${<<PM_ENV>>_VERSION}`, and
+`<<PM_ENV>>` is `PM` upper-cased with any other character an underscore. It
+goes directly above the frozen install. If `PM_STATE` shows a step installing
+`PM` at the register's version, stamp it and say it was adopted; at another
+version, replace it. Then append the workflow's path to `tools.<PM>.pinned_at`
+if it is not there, as gate-secrets does for its scanner (ADR 0045).
+
 - **`INSTALL_STATE` shows a frozen install already:** write nothing, stamp the
   step that is there for SUP-001, and say it was adopted.
 - **`INSTALL_STATE` shows an install that re-resolves** — `uv sync` without
   `--frozen`, `npm install` where `npm ci` belongs — replace only that step's
   `run:`, and say what changed. An install that re-resolves is why a lockfile
   can be committed and ignored.
-- **No install step:** add one at the **top** of the gating job's steps, after
-  any checkout. Every other gate's steps run tools this one places.
-- **No gating workflow:** do not add steps to a non-gating one. Say plainly that
-  the repository has CI which cannot gate a merge, and create a workflow that
-  runs on `push` and `pull_request`.
+- **No install step:** add one at the **top** of `GATING_JOB`'s steps, after
+  the checkout and `PM`'s install. Every other gate's steps run tools this one
+  places.
 
 **If the repository has no tracked lockfile for an ecosystem it is in**, stop
 before writing. SUP-001 fails on that and it is not this gate's to fix: a
@@ -443,6 +460,7 @@ decides whether it lands (`docs/00-concepts.md` § Notify, never redeploy).
 - Human-readable overview, and why this gate takes no opinions of its own:
   `${CLAUDE_SKILL_DIR}/README.md`
 - The artefacts it writes: `${CLAUDE_SKILL_DIR}/templates/ci-steps.yaml`,
+  `${CLAUDE_SKILL_DIR}/templates/package-manager-step.yaml`,
   `${CLAUDE_SKILL_DIR}/templates/dependabot.yaml` and
   `${CLAUDE_SKILL_DIR}/templates/precommit-hook.yaml`
 
@@ -471,6 +489,7 @@ Canonical source for the shared standards below:
   `gate-iac`, `gate-quality`, `gate-secrets` and `gate-supply-chain`.
 - **Template layout** (`reference/template-layout.md`) — shared with every
   skill that writes a YAML template: all the gates but `gate-repo`, and `register-install`.
+- **Gating job** (`reference/gating-job.md`) — shared with every skill that writes a CI step: all the gates but `gate-repo`, and `register-install`. Which job and file they write into is stated there once; change it there, never here.
 - **Provenance stamp and verify contract** — every skill here stamps what it
   writes and verifies through `register-check`. The stamp fields and the
   checker's exit codes are the register's contract, not any one skill's;

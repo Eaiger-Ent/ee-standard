@@ -64,7 +64,7 @@ and the step deploys no control.
 3. `register-check --version` runs in the repository afterwards, through the
    package manager rather than off `PATH`.
 4. The job CI-001's `required_checks:` names carries a step that runs the whole
-   register — or, where no gating workflow exists yet, the report says the step
+   register — or, where that job does not exist yet, the report says the step
    was deferred and why.
 5. Nothing was written before the plan was shown and confirmed.
 
@@ -210,7 +210,7 @@ register-install will add to <repo>:
   replacing:   <the ref currently pinned, or "nothing — this is a new install">
 
   Conformance step → <workflow path>, job <the required check's job id>
-                     (or: deferred — no gating workflow yet; see Step 5)
+                     (or: deferred — no job <id> yet; see Step 5)
 ```
 
 **Without `--yes`:** one **AskUserQuestion**. Options: **Install** / **Cancel**.
@@ -292,8 +292,8 @@ that runs on `push` or `pull_request`:
 | --- | --- |
 | The job exists | Add the step as its **last** step, after every gate's own. Say so in the plan |
 | The job carries a step that already runs the checker with no `--control` | Write nothing. Say which step already does it — a second full run is the same verdict twice |
-| A gating workflow exists, without that job | Stop this step, emit **Partial**, and report it: the register requires a check no job produces, which CI-001 already reports, and choosing a job for it is the team's decision |
-| No gating workflow exists | **Defer**, write nothing to CI, and say so: the workflow, its frozen install and its pinned uv are the gates' to write, and a workflow written here would be a second copy of their setup. `register-adopt` re-runs this skill after the gates for exactly this case |
+| The job exists, in a workflow that runs on neither | Stop this step, emit **Partial**, and report it: CI-001 rejects a required check that never runs, and changing that workflow's triggers is the team's decision |
+| No such job, whatever other workflows exist | **Defer**, write nothing to CI, and say so: the gates create that job (`${CLAUDE_PLUGIN_ROOT}/reference/gating-job.md`) with its frozen install and pinned uv, and a workflow written here would be a second copy of their setup. Another job, such as `lint-md`'s, is not a home for this step. `register-adopt` re-runs this skill after the gates for exactly this case |
 
 **Nothing written here may carry `continue-on-error`**, and the script is the
 template's: it lets exit `3` through and nothing else. Do not shorten it to
@@ -317,7 +317,7 @@ register-install added register-check @ git+<repository>@<ref> to <repo>.
   locked in:   <lockfile>
   verified:    <runner> register-check --version → <version>
   conformance: <workflow>, job <id> — the whole register, last step
-               (or: deferred — no gating workflow yet)
+               (or: deferred — no job <id> yet)
 Not committed.
 ```
 
@@ -335,12 +335,12 @@ register-install moved register-check from <old ref> to <new ref> in <repo>.
 ```
 
 **Partial** — Step 3 wrote the pin, then Step 4 found it `NOT LOCKED` or Step 5
-found a gating workflow without the required check's job:
+found the required check's job in a workflow that does not gate:
 
 ```text
 register-install wrote register-check @ git+<repository>@<ref> to <manifest>, then stopped.
-  not done:    <locking — the lockfile does not record the pin | the Conformance step — <workflow> has no job <id>>
-  next:        <run the ecosystem's lock command | add the required check's job, then re-run /register-install>
+  not done:    <locking — the lockfile does not record the pin | the Conformance step — <workflow> runs job <id> on neither push nor pull_request>
+  next:        <run the ecosystem's lock command | make <workflow> run on push and pull_request, then re-run /register-install>
 Not committed. Revert <manifest> to undo, or fix the above and re-run.
 ```
 
@@ -367,8 +367,8 @@ register-install wrote nothing: <the reason, verbatim>.
 
 Re-running is safe and is how the pin is moved: the plan names the ref being
 replaced, and installing the ref already present writes nothing. It is also how a
-deferred Conformance step lands: a re-run after the gates finds the gating
-workflow, writes the step, and writes nothing on the run after that. There is no
+deferred Conformance step lands: a re-run after the gates finds the required
+job, writes the step, and writes nothing on the run after that. There is no
 provenance stamp to refresh, because nothing here deploys a control.
 
 ## Standards
@@ -408,6 +408,7 @@ and it disagree.
   `gate-iac`, `gate-quality`, `gate-secrets` and `gate-supply-chain`.
 - **Template layout** (`reference/template-layout.md`) — shared with every
   skill that writes a YAML template: all the gates but `gate-repo`, and `register-install`.
+- **Gating job** (`reference/gating-job.md`) — shared with every skill that writes a CI step: all the gates but `gate-repo`, and `register-install`. Which job and file they write into is stated there once; change it there, never here.
 - **Provenance stamp and verify contract** — every gate here stamps what it
   writes and verifies through `register-check`; this skill writes no stamp, but
   its Conformance step runs that checker. The stamp fields and the
