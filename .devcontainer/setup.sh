@@ -92,7 +92,7 @@ npm ci --prefix .devcontainer --no-audit --no-fund
 # Where the artefact is fetched from is recorded in `controls.yaml` as
 # `tools.uv.release_repo`.
 # renovate: datasource=pypi depName=uv
-UV_VERSION=0.13.14
+UV_VERSION=0.13.15
 case "$(uname -m)" in
   aarch64|arm64) UV_ARCH=aarch64 UV_SHA=491d65a789c851fd4c05d7bcd053086bcfd0c949f4bacf80dff267da2d2b16bc ;;
   *)             UV_ARCH=x86_64  UV_SHA=7102a7a85acbd33cd847451ead0b1e955ce28029e17ddb6bcc2bbc35f8fa2595 ;;
