@@ -42,7 +42,7 @@ repos:
         entry: uv run yamllint
         language: system
         types: [yaml]
-      # ee-control: SEC-001  ee-skill: gate-secrets@0.6.7  gate-contract: 9  register: v0.34.0  register-contract: 40
+      # ee-control: SEC-001  ee-skill: gate-secrets@0.6.9  gate-contract: 10  register: v0.34.0  register-contract: 40
       #
       # Adopted rather than deployed from nothing: this hook was hand-wired in
       # Phase 0.5, before there was a gate to write it, and the stamp records
@@ -56,7 +56,7 @@ repos:
         entry: gitleaks protect --staged --no-banner --redact
         language: system
         pass_filenames: false
-      # ee-control: LNT-001  ee-skill: gate-quality@0.1.0  gate-contract: 6  register: v0.29.0  register-contract: 35
+      # ee-control: LNT-001  ee-skill: gate-quality@0.6.9  gate-contract: 7  register: v0.34.0  register-contract: 40
       #
       # Adopted rather than deployed from nothing, as SEC-001's hook above was:
       # hand-wired in Phase 0.5, before there was a gate to write it. The entry
@@ -69,8 +69,10 @@ repos:
         name: ruff check (LNT-001)
         entry: uv run ruff check --force-exclude
         language: system
-        types: [python]
-      # ee-control: TYP-001  ee-skill: gate-quality@0.1.0  gate-contract: 6  register: v0.29.0  register-contract: 35
+        # Derived from the register's `stacks.python.source_globs`, the set of
+        # tracked files this stack's gates are claimed to cover.
+        files: '\.pyi?$'
+      # ee-control: TYP-001  ee-skill: gate-quality@0.6.9  gate-contract: 7  register: v0.34.0  register-contract: 40
       #
       # Adopted, not deployed. `pass_filenames: false` is deliberate: mypy is
       # given the roots [tool.mypy] files names, so that one list is the
@@ -83,8 +85,10 @@ repos:
         entry: uv run mypy
         language: system
         pass_filenames: false
-        types: [python]
-      # ee-control: SUP-003  ee-skill: gate-supply-chain@0.6.7  gate-contract: 8  register: v0.34.0  register-contract: 40
+        # Derived from the register's `stacks.python.source_globs`, the set of
+        # tracked files this stack's gates are claimed to cover.
+        files: '\.pyi?$'
+      # ee-control: SUP-003  ee-skill: gate-supply-chain@0.6.9  gate-contract: 9  register: v0.34.0  register-contract: 40
       #
       # SUP-003's pre-commit locus, which was declared from Phase 0 and wired by
       # nothing until contract 14. The gate is the checker itself: no
@@ -104,8 +108,8 @@ repos:
         pass_filenames: false
         files: ^\.github/workflows/.*\.ya?ml$
 
-      # ee-control: BLD-001  ee-skill: gate-build@0.1.0  gate-contract: 3  register: v0.29.0  register-contract: 35
-      # ee-control: DEV-001  ee-skill: gate-build@0.1.0  gate-contract: 3  register: v0.29.0  register-contract: 35
+      # ee-control: BLD-001  ee-skill: gate-build@0.6.9  gate-contract: 4  register: v0.34.0  register-contract: 40
+      # ee-control: DEV-001  ee-skill: gate-build@0.6.9  gate-contract: 4  register: v0.34.0  register-contract: 40
       #
       # One hook, two controls, two stamps. BLD-001 and DEV-001 declare the same
       # two loci and are enforced by the same command, so a second hook would run
@@ -134,7 +138,7 @@ repos:
       # `.git/hooks/pre-push` is what makes them run, and `setup.sh` installs it
       # — a wired locus is not an installed hook, here as at the locus above.
 
-      # ee-control: TST-001  ee-skill: gate-quality@0.1.0  gate-contract: 6  register: v0.29.0  register-contract: 35
+      # ee-control: TST-001  ee-skill: gate-quality@0.6.9  gate-contract: 7  register: v0.34.0  register-contract: 40
       #
       # Hand-written first, then confirmed: a person wrote this block from the
       # gate's template, and `gate-quality` was re-run 2026-08-31 at gate
@@ -155,7 +159,7 @@ repos:
         always_run: true
         stages: [pre-push]
 
-      # ee-control: SEC-002  ee-skill: gate-secrets@0.6.7  gate-contract: 9  register: v0.34.0  register-contract: 40
+      # ee-control: SEC-002  ee-skill: gate-secrets@0.6.9  gate-contract: 10  register: v0.34.0  register-contract: 40
       #
       # Hand-written first, then confirmed: the gate's template carries this
       # block, and the gate was re-run 2026-12-01 at gate contract 9, which rewrote this stamp and found the block already correct.
@@ -176,8 +180,8 @@ repos:
         always_run: true
         stages: [pre-push]
 
-      # ee-control: SUP-001  ee-skill: gate-supply-chain@0.6.7  gate-contract: 8  register: v0.34.0  register-contract: 40
-      # ee-control: SUP-002  ee-skill: gate-supply-chain@0.6.7  gate-contract: 8  register: v0.34.0  register-contract: 40
+      # ee-control: SUP-001  ee-skill: gate-supply-chain@0.6.9  gate-contract: 9  register: v0.34.0  register-contract: 40
+      # ee-control: SUP-002  ee-skill: gate-supply-chain@0.6.9  gate-contract: 9  register: v0.34.0  register-contract: 40
       #
       # Hand-written first, as the hook above it was: the gate's template
       # carries this block, and the gate was re-run 2026-12-01 at gate contract
