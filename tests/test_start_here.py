@@ -102,12 +102,15 @@ def test_every_prerequisite_row_has_an_install_and_a_check() -> None:
         [c.strip() for c in row.split("|")]
         for row in _TABLE_ROW.findall(section)
     ]
-    body = [r for r in rows if r and r[0] not in ("Tool", "")]
+    header = rows[0]
+    body = [r for r in rows[1:] if r and r[0]]
     assert len(body) >= 5, f"the prerequisites table has only {len(body)} rows"
+    columns = {name: header.index(name) for name in ("Needed for", "Install", "You have it when")}
     for row in body:
-        tool, install, check = row[0], row[1], row[2]
-        assert install, f"{tool} has no install cell"
-        assert check, f"{tool} has no verification cell"
+        tool = row[0]
+        assert row[columns["Needed for"]], f"{tool} does not say which runtime needs it"
+        assert row[columns["Install"]], f"{tool} has no install cell"
+        assert row[columns["You have it when"]], f"{tool} has no verification cell"
 
 
 @pytest.mark.parametrize(
