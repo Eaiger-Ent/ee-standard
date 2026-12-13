@@ -903,6 +903,17 @@ On Apple `container`:
 node .devcontainer/bin/container-session.mjs shell
 ```
 
+For a `claude` session rather than a shell, the template ships
+`.devcontainer/bin/devcon-start`. It starts the `container` services if they are
+down, offers to install the pinned CLI if it is missing, names the session after
+your checkout, and opens `claude` inside. `--rebuild` rebuilds first; anything
+else goes to `claude`. To type it as `devcon-start` from any repository root,
+add this line to `~/.zshrc`:
+
+```bash
+alias devcon-start='.devcontainer/bin/devcon-start'
+```
+
 **Either shell is fine.** `bash` is the container user's login shell and what the
 command above gives you; VS Code's terminal opens `zsh`, which the template
 configures. Both are installed, nothing here depends on which, and the scripts
