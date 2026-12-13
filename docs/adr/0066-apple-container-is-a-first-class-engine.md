@@ -3,7 +3,7 @@
 **Status:** Accepted
 **Date:** 2026-11-23
 **Supersedes:** [ADR 0065: Ship the Apple `container` Route to Adopters Now](archive/0065-the-adopt-route-accepts-either-runtime-now.md)
-**Revision:** 1
+**Revision:** 2
 
 ## Background
 
@@ -110,6 +110,14 @@ which engine the repository runs on, because Docker keeps working, and no tool
 writes into the adopter's `.devcontainer/`. The adopter copies the files. This
 replaces the "optional" in ADR 0065 point 4.
 
+**Amended 2026-12-13 by [ADR 0069](0069-upgrade-with-one-command.md) rule 5.**
+"No tool writes into the adopter's `.devcontainer/`" now reads: no tool writes
+there unasked, and none overwrites a file the adopter edited.
+`/register-upgrade` may replace `bin/container-session.mjs` and
+`bin/devcon-start` when the adopter's copy is byte-identical to the release it
+came from, as one change in a plan the person answers and a pull request they
+review.
+
 **5. The template states a resource floor:** `--cpus 4 --memory 4g` in
 `runArgs`. On Apple `container` it sizes the container. On Docker it bounds the
 container inside Docker Desktop's VM. Four of each, not this repository's
@@ -170,6 +178,8 @@ stays on Docker.
   enforced.
 - [ADR 0026](0026-an-adr-stands-on-its-own.md): why a change to ADR 0065's
   decision is a new ADR.
+- **Is amended by** [ADR 0069](0069-upgrade-with-one-command.md): point 4,
+  so an upgrade may replace a launcher file the adopter never edited.
 
 ## References
 
@@ -178,3 +188,10 @@ stays on Docker.
 - [`06-devcontainer-setup.md`](../06-devcontainer-setup.md) § 1: both engines.
 - [`UPGRADING.md`](../../UPGRADING.md): the step contract 39 requires.
 - [apple/container](https://github.com/apple/container).
+
+## Revision History
+
+| Rev | Date | What changed | Ratified by |
+| --- | --- | --- | --- |
+| 1 | 2026-11-23 | Original decision: Apple `container` is a first-class container engine, its CLI pinned in the register and its launcher reported by `register-check deployments`. | Nathan Carney |
+| 2 | 2026-12-13 | Point 4 amended by ADR 0069 rule 5: an upgrade may replace a launcher file the adopter never edited, in place of "no tool writes into the adopter's `.devcontainer/`". | WhoMe192 |
