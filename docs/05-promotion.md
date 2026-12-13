@@ -397,6 +397,7 @@ all nine skills. (`skills/promote-config.json` has three top-level keys —
 "control-register": {
   "skills": [
     "register-adopt",
+    "register-upgrade",
     "gate-secrets",
     "gate-quality",
     "gate-supply-chain",
@@ -417,8 +418,8 @@ as nine plugins nobody asked for. **It is not a second copy.**
 `tests/test_promote_entry.py` derives both fields from the plugin — the skill
 list from `plugins/control-register/skills/`, the description from
 `.claude-plugin/plugin.json` — so a tenth skill, or a description reworded in
-the plugin and not here, fails the build. The order is the dispatcher first,
-then the six gates it dispatches, then the two skills that are on nobody's
+the plugin and not here, fails the build. The order is the two dispatchers
+first, adoption then upgrade, then the six gates they dispatch, then the two skills that are on nobody's
 route; the test compares the set, because ordering is presentation and a rule
 about it would fail a build over a preference.
 

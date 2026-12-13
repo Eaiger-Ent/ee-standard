@@ -2104,22 +2104,30 @@ harness measures it.
       `plugins/control-register/.claude-plugin/plugin.json` at the newest
       release tag, and names the command that updates it. An `ee-skills` copy,
       which it cannot match to a release, makes it say so and ask (rule 1).
-- [ ] The register is merged by a script the skill ships, using
+- [x] The register is merged by a script the skill ships, using
       `git merge-file` against `controls.published.yaml` at the old and new
       refs. A test holds three cases: a hunk only the release changed applies,
       a hunk both sides changed is returned with both versions and nothing
-      chosen, and every comment survives (rule 2).
-- [ ] A script rewrites a moved tool's version and digests at every path in
+      chosen, and every comment survives (rule 2). Closed 2026-12-13:
+      `register-upgrade/scripts/upgrade.py`, held by
+      `tests/test_register_upgrade.py` on the real `v0.13.3` and `v0.13.5`
+      tags. An adopter edit on the line next to a moved one is a conflict, as
+      in `git merge`, and a test holds that too.
+- [x] A script rewrites a moved tool's version and digests at every path in
       `tools.<tool>.pinned_at`, only where the old value appears exactly. A
       test holds that it lists a site without the old value and leaves it
       alone, changes no provenance stamp, and keeps each file's mode (rule 3).
+      Closed 2026-12-13: the same script and test file. A version matches only
+      as a whole token, so `1.2.3` never rewrites inside `1.2.34`.
 - [ ] The checker moves by `/register-install`, dispatched unchanged, and no
       other step writes the checker's pin (rule 4).
-- [ ] `bin/container-session.mjs` and `bin/devcon-start` are replaced only when
+- [x] `bin/container-session.mjs` and `bin/devcon-start` are replaced only when
       the adopter's copy is byte-identical to the old release's, with
       `devcon-start` recorded as `100755`. An edited copy is listed with its
       diff and kept. A test holds all three cases, and afterwards
-      `register-check deployments` reads `CURRENT` for both (rule 5).
+      `register-check deployments` reads `CURRENT` for both (rule 5). Closed
+      2026-12-13: the same script and test file, which also holds the script's
+      list of files to the one `deployments` compares.
 - [ ] One plan lists every change from the four criteria above, every owed
       gate's `--plan` and every lint skill owed a run, in plain English, with
       **Upgrade all**, **Change an answer** and **Cancel**, before anything is
