@@ -262,7 +262,9 @@ def test_setup_installs_only_from_a_lockfile_the_repo_commits() -> None:
     assert not re.search(r"^\s*pip3? install\b", body, re.MULTILINE)
 
 
-@pytest.mark.parametrize("script", ["setup.sh", "fetch-secrets.sh", "check-auth.sh"])
+@pytest.mark.parametrize(
+    "script", ["setup.sh", "fetch-secrets.sh", "check-auth.sh", "bin/devcon-start"]
+)
 def test_every_shipped_script_parses(script: str) -> None:
     """A template whose scripts do not parse fails at container-create time.
 
@@ -275,7 +277,9 @@ def test_every_shipped_script_parses(script: str) -> None:
     assert result.returncode == 0, result.stderr
 
 
-@pytest.mark.parametrize("script", ["setup.sh", "fetch-secrets.sh", "check-auth.sh"])
+@pytest.mark.parametrize(
+    "script", ["setup.sh", "fetch-secrets.sh", "check-auth.sh", "bin/devcon-start"]
+)
 def test_every_shipped_script_is_executable(script: str) -> None:
     assert (TEMPLATE / script).stat().st_mode & 0o111, script
 
