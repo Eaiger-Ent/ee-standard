@@ -1,11 +1,14 @@
 # .markdownlint.yaml
-# ee-control: DOC-001  ee-skill: lint-md@1.0.26  register: v0.32.0  register-contract: 38
+# ee-control: DOC-001  ee-skill: lint-md@1.0.28  register: v0.34.0  register-contract: 40
 #
-# Deployed artefact, rewritten by `lint-md` 1.0.26 on 2026-11-23 — the rule set
-# below is that release's Step 2 output unedited, and it is byte-identical to
-# what 1.0.6, 1.0.8 and 1.0.9 wrote. DOC-001 is `narrowing-only`, so rules may be
-# added or tightened here but not removed or loosened — `markdown_gate_wired_at_all_loci`
-# verifies that the MD013 ceiling below is at or under the register's.
+# Deployed artefact, rewritten by `lint-md` 1.0.28 on 2026-12-13 — the rule set
+# below is that release's Step 2 output unedited. It differs from what 1.0.6 to
+# 1.0.26 wrote by one rule, `MD025: front_matter_title: ""`, added upstream in
+# 1.0.27: a front matter `title:` (OKF metadata, which ADRs carry) no longer
+# counts as a heading, and two `#` headings in a body still fail. DOC-001 is
+# `narrowing-only`, so rules may be added or tightened here but not removed or
+# loosened — `markdown_gate_wired_at_all_loci` verifies that the MD013 ceiling
+# below is at or under the register's.
 # See docs/00-concepts.md § The provenance stamp.
 default: true
 MD013:
@@ -14,6 +17,8 @@ MD013:
   tables: false
 MD024:
   siblings_only: true
+MD025:
+  front_matter_title: ""
 MD050:
   style: asterisk
 MD060:
