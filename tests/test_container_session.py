@@ -284,7 +284,7 @@ def test_a_workspace_not_directly_under_workspaces_is_refused(tmp_path: Path) ->
     """F5: the launcher mounts the checkout's parent at /workspaces."""
     config = _config()
     config["workspace"]["workspaceFolder"] = "/src/probe"
-    _refused(_check(tmp_path, config), "/workspaces/<name>")
+    _refused(_check(tmp_path, config), "one level below /workspaces")
 
 
 @pytest.mark.parametrize("key", ["entrypoint", "privileged", "init", "capAdd", "securityOpt"])

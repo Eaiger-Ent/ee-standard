@@ -211,7 +211,7 @@ export function validateConfig(output) {
   // folder must be exactly one level below /workspaces.
   const folder = output.workspace?.workspaceFolder ?? "";
   if (!/^\/workspaces\/[^/]+$/.test(folder)) {
-    errors.push(`workspace: workspaceFolder ${JSON.stringify(folder)} is not /workspaces/<name>`);
+    errors.push(`workspace: workspaceFolder ${JSON.stringify(folder)} is not one level below /workspaces`);
   }
   return errors;
 }
