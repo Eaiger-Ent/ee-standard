@@ -1,0 +1,10 @@
+# The ADR format adr-toolkit works to here, read by its `adr-format.py` resolver
+# on top of the `ee` preset. Every key not set below is the preset's.
+#
+# Four-digit numbering: every ADR in docs/adr/ and docs/adr/archive/ has been
+# numbered `NNNN-` since ADR 0001, and tests/test_adr_revisions.py globs four
+# digits. Without this, the preset's three digits make `/adr-check 67` and
+# `/adr-review 67` find nothing, and `/adr-new` would name the next ADR `068-`.
+layout:
+  location:
+    number_digits: 4
