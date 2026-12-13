@@ -2076,6 +2076,68 @@ needs, and are written now so that the first case is built to them.
       criterion above finds an adopter-facing step after all, it is written
       there with how you know it worked.
 
+## Phase 17 — An upgrade is one command
+
+Opened 2026-12-13 by [ADR 0069](adr/0069-upgrade-with-one-command.md), which
+accepts `/register-upgrade`: one skill that merges the register, moves every
+pinned tool and the checker, takes the launcher files the adopter never edited,
+and runs every owed gate from one plan, ending in one pull request. The trigger
+was a `v0.13.3` → `v0.13.5` upgrade that needed five files edited by hand, with
+no document saying which.
+
+**No control changes.** No control's `rung`, `verify` or `applies_to` moves, and
+the checker stays read-only: the skill writes, `register-check` judges. If a
+criterion below finds a control change, that finding is the result.
+
+**The first criterion is the trigger.** ADR 0069 makes the `v0.13.3` →
+`v0.13.5` upgrade the first criterion. It is also the skill's first
+[ADR 0067](adr/0067-measure-a-skill-by-running-it.md) eval case, so Phase 16's
+harness measures it.
+
+- [ ] `/register-upgrade` takes a fixture repository adopted at `v0.13.3` to
+      `v0.13.5` with no edit by hand. It ends in a pull request whose
+      `register-check` run exits `3`, and
+      `register-check run --control SUP-001 --control SUP-004` exits `0`. The
+      fixture and the run are recorded as an eval case under
+      `plugins/control-register/evals/` (ADR 0069, first criterion).
+- [ ] The skill stops before writing anything when its version differs from
+      `plugins/control-register/.claude-plugin/plugin.json` at the newest
+      release tag, and names the command that updates it. An `ee-skills` copy,
+      which it cannot match to a release, makes it say so and ask (rule 1).
+- [ ] The register is merged by a script the skill ships, using
+      `git merge-file` against `controls.published.yaml` at the old and new
+      refs. A test holds three cases: a hunk only the release changed applies,
+      a hunk both sides changed is returned with both versions and nothing
+      chosen, and every comment survives (rule 2).
+- [ ] A script rewrites a moved tool's version and digests at every path in
+      `tools.<tool>.pinned_at`, only where the old value appears exactly. A
+      test holds that it lists a site without the old value and leaves it
+      alone, changes no provenance stamp, and keeps each file's mode (rule 3).
+- [ ] The checker moves by `/register-install`, dispatched unchanged, and no
+      other step writes the checker's pin (rule 4).
+- [ ] `bin/container-session.mjs` and `bin/devcon-start` are replaced only when
+      the adopter's copy is byte-identical to the old release's, with
+      `devcon-start` recorded as `100755`. An edited copy is listed with its
+      diff and kept. A test holds all three cases, and afterwards
+      `register-check deployments` reads `CURRENT` for both (rule 5).
+- [ ] One plan lists every change from the four criteria above, every owed
+      gate's `--plan` and every lint skill owed a run, in plain English, with
+      **Upgrade all**, **Change an answer** and **Cancel**, before anything is
+      written. A question the plan did not show is still asked (rule 6,
+      ADR 0062).
+- [ ] The skill works on a new branch, runs the whole register, commits, and
+      opens the pull request. Nothing in it merges (rule 7).
+- [ ] `UPGRADING.md` is one page: update the plugin, run `/register-upgrade`,
+      review the pull request, with a table of each question and each stop.
+      The manual route is an appendix of `08-adopting.md`, with how you know
+      each step worked. "What an upgrade does not touch" says "an upgrade
+      replaces only the launcher files you never edited" (rule 8, and the
+      standing requirement).
+- [ ] The skill reaches adopters through both marketplaces:
+      `docs/promotion/published.json` records it `owed-upstream` until an
+      incubator amendment ships it, and the entry is removed once the
+      `ee-skills` copy matches.
+
 ## What is deliberately not in scope
 
 | Excluded | Why |
