@@ -167,6 +167,10 @@ node .devcontainer/bin/container-session.mjs up
 node .devcontainer/bin/container-session.mjs shell
 ```
 
+`bin/devcon-start` opens a `claude` session instead of a shell. It starts the
+`container` services if they are down, offers the `npm ci` above if the CLI is
+missing, and names the session after the checkout.
+
 If the CLI is not installed, the launcher offers to run that `npm ci` for
 you, with `--ignore-scripts`, when it is started from a terminal.
 `--install-cli` before the command installs it without asking; with neither,

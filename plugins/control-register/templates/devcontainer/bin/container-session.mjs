@@ -2,7 +2,7 @@
 // Claude CLI session. ADR 0063 is the decision; docs/20-apple-container-spike.md
 // is the evidence for every step below.
 //
-//   node .devcontainer/bin/container-session.mjs claude     # up, then claude
+//   node .devcontainer/bin/container-session.mjs claude [--rebuild] [args]  # up, then claude
 //   node .devcontainer/bin/container-session.mjs shell      # up, then bash -l
 //   node .devcontainer/bin/container-session.mjs up [--rebuild]
 //   node .devcontainer/bin/container-session.mjs exec -- <cmd...>
@@ -12,6 +12,10 @@
 //
 // `--install-cli` before the command installs a missing pinned CLI without
 // asking. Without it, a terminal is asked and anything else is refused.
+// `container` services that are not running are started when a terminal can
+// answer the kernel download the first start offers, and refused otherwise.
+// `claude` names its session `<parent>: <repository>` unless given -n/--name.
+// `bin/devcon-start` is `claude` by a short name.
 //
 // It never reads devcontainer.json. Its inputs are the `devcontainer` CLI's own
 // output: `read-configuration`, the `devcontainer.metadata` label the CLI
@@ -437,8 +441,19 @@ function arch() {
 async function preflight({ installCli = false } = {}) {
   if (process.platform !== "darwin") throw new Refusal("Apple `container` runs on macOS; use Docker elsewhere");
   CLI = await ensureCli(ROOT, { install: installCli });
-  const status = capture("container", ["system", "status"]);
-  if (status.status !== 0) throw new Refusal("`container` services are not running; run `container system start`");
+  if (capture("container", ["system", "status"]).status === 0) return;
+  // The first start offers to download a kernel, which needs someone to answer.
+  if (!process.stdin.isTTY) throw new Refusal("`container` services are not running; run `container system start`");
+  process.stderr.write("container-session: `container` services are not running; starting them\n");
+  must("container", ["system", "start"]);
+}
+
+// The session name START-HERE.md gives `claude`, from the checkout rather than
+// the current directory, so it is the same from any folder in the repository.
+// A name the caller gives wins.
+export function claudeArgs(root, args) {
+  const named = args.some((arg) => arg === "-n" || arg === "--name" || arg.startsWith("--name="));
+  return named ? args : ["-n", `${basename(dirname(root))}: ${basename(root)}`, ...args];
 }
 
 function makeStub() {
@@ -734,14 +749,18 @@ async function main(argv) {
   const options = { installCli };
   switch (command) {
     case "up": await up({ ...options, rebuild: rest.includes("--rebuild") }); return 0;
-    case "claude": return attach(["claude", ...rest], options);
+    case "claude": {
+      const rebuild = rest.includes("--rebuild");
+      const args = claudeArgs(ROOT, rest.filter((arg) => arg !== "--rebuild"));
+      return attach(["claude", ...args], { ...options, rebuild });
+    }
     case "shell": return attach(["bash", "-l"], options);
     case "exec": return attach(rest[0] === "--" ? rest.slice(1) : rest, options);
     case "stop": run("container", ["stop", CONTAINER]); return 0;
     case "down": down(); return 0;
     case "check": return check(rest);
     default:
-      process.stderr.write("usage: container-session.mjs [--install-cli] up [--rebuild] | claude [args] | shell | exec -- <cmd> | stop | down | check --config <f> [--label <f>] [--calls <f>] [--container-env <f>]\n");
+      process.stderr.write("usage: container-session.mjs [--install-cli] up [--rebuild] | claude [--rebuild] [args] | shell | exec -- <cmd> | stop | down | check --config <f> [--label <f>] [--calls <f>] [--container-env <f>]\n");
       return 2;
   }
 }

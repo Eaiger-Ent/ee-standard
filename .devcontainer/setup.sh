@@ -51,7 +51,7 @@ npm ci --no-audit --no-fund
 # launcher's tests resolve it.
 npm ci --prefix .devcontainer --no-audit --no-fund
 
-# ee-control: SUP-001  ee-skill: gate-supply-chain@0.6.7  gate-contract: 8  register: v0.34.0  register-contract: 40
+# ee-control: SUP-001  ee-skill: gate-supply-chain@0.6.9  gate-contract: 9  register: v0.34.0  register-contract: 40
 #
 # `gate-build` owns this file; each gate writes and stamps its own region inside
 # it, exactly as three gates write their own hooks into one
@@ -130,7 +130,7 @@ if [ -f .pre-commit-config.yaml ]; then
   fi
 fi
 
-# ee-control: SEC-001  ee-skill: gate-secrets@0.6.7  gate-contract: 9  register: v0.34.0  register-contract: 40
+# ee-control: SEC-001  ee-skill: gate-secrets@0.6.9  gate-contract: 10  register: v0.34.0  register-contract: 40
 #
 # The third of SEC-001's three sites for this version, and the one the Phase 2
 # review recorded as belonging to no gate. `gate-secrets` writes and stamps it;
