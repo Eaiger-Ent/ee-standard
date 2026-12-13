@@ -57,18 +57,25 @@ first, and everything below then applies.
 
 ### 0.a — What must already be on the machine
 
-Nothing here is installed by any step below, and the first failure without it is
-`claude: command not found` before this document's first command.
+Nothing here is installed by any step below, except the pinned `devcontainer`
+CLI, which needs the repository first (§ 2.0a). The first failure without the
+rest is `claude: command not found` before this document's first command.
 
-| Tool | Install | You have it when |
-| --- | --- | --- |
-| Homebrew | <https://brew.sh> | `brew --version` |
-| A container runtime: Apple `container` or Docker Desktop | [`START-HERE.md`](../START-HERE.md) § A says which is for whom | `container system status` or `docker info` succeeds |
-| Claude Code | <https://docs.claude.com/en/docs/claude-code/setup> | `claude --version` |
-| node and npm | `brew install node` | `npm --version` |
-| `devcontainer` CLI, for Docker only | `npm i -g @devcontainers/cli` | `devcontainer --version` |
-| GitHub CLI | `brew install gh`, then `gh auth login` | `gh auth status` |
-| VS Code | `brew install --cask visual-studio-code` | `code --version` |
+Rows marked **Both** are needed whichever runtime you use; the others only for
+the runtime they name. [`START-HERE.md`](../START-HERE.md) § A says which
+runtime is for whom.
+
+| Tool | Needed for | Install | You have it when |
+| --- | --- | --- | --- |
+| Homebrew | Both | <https://brew.sh> | `brew --version` |
+| Claude Code | Both | <https://docs.claude.com/en/docs/claude-code/setup> | `claude --version` |
+| node and npm | Both | `brew install node` | `npm --version` |
+| GitHub CLI | Both | `brew install gh`, then `gh auth login` | `gh auth status` |
+| Apple `container` | Apple `container` | Apple's signed installer from <https://github.com/apple/container/releases>, then `container system start` | `container system status` succeeds |
+| The pinned `devcontainer` CLI | Apple `container` | `npm ci --prefix .devcontainer` in the repository, once it has the template's `.devcontainer/` (§ 2.0a). The launcher offers to run it when it is missing | `.devcontainer/node_modules/.bin/devcontainer --version` prints the version `.devcontainer/package.json` pins |
+| Docker Desktop | Docker | <https://www.docker.com/products/docker-desktop/> | `docker info` succeeds |
+| The global `devcontainer` CLI | Docker | `npm i -g @devcontainers/cli` | `devcontainer --version` |
+| VS Code | Docker, and only for **Reopen in Container** | `brew install --cask visual-studio-code` | `code --version` |
 
 `git` and `curl` ship with macOS. On Docker, give Docker Desktop **8 GB** of memory
 (Settings → Resources → Memory); the default is tight once a Python and a node

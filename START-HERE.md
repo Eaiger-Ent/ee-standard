@@ -120,16 +120,22 @@ replacement owes.
 
 ### B — Install these tools
 
-| Tool | Install | You have it when |
-| --- | --- | --- |
-| Homebrew | <https://brew.sh> | `brew --version` |
-| uv | `brew install uv` | `uv --version` |
-| A container runtime, one of the two in § A | Apple `container`: Apple's signed installer from <https://github.com/apple/container/releases>, then `container system start`. Docker: <https://www.docker.com/products/docker-desktop/> | `container system status` or `docker info` succeeds |
-| Claude Code | <https://docs.claude.com/en/docs/claude-code/setup> | `claude --version` |
-| node and npm | `brew install node` | `npm --version` |
-| `devcontainer` CLI, for Docker only | `npm i -g @devcontainers/cli` | `devcontainer --version`. The Apple route runs the CLI that `.devcontainer/package.json` pins |
-| GitHub CLI | `brew install gh`, then `gh auth login` — **choose HTTPS** | `gh auth status` |
-| VS Code | `brew install --cask visual-studio-code` | `code --version` |
+Install every row marked **Both**, then the rows for the runtime you chose in
+§ A. Nothing marked for the other runtime is needed: Apple `container` needs no
+Docker and no global `devcontainer` CLI, and Docker needs no Apple `container`.
+
+| Tool | Needed for | Install | You have it when |
+| --- | --- | --- | --- |
+| Homebrew | Both | <https://brew.sh> | `brew --version` |
+| uv | Both | `brew install uv` | `uv --version` |
+| Claude Code | Both | <https://docs.claude.com/en/docs/claude-code/setup> | `claude --version` |
+| node and npm | Both | `brew install node` | `npm --version` |
+| GitHub CLI | Both | `brew install gh`, then `gh auth login` — **choose HTTPS** | `gh auth status` |
+| Apple `container` | Apple `container` | Apple's signed installer from <https://github.com/apple/container/releases>, then `container system start` | `container system status` succeeds |
+| The pinned `devcontainer` CLI | Apple `container` | `npm ci --prefix .devcontainer --no-audit --no-fund` in your repository, once it has the template's `.devcontainer/` (§ 4). The launcher offers to run it when it is missing | `.devcontainer/node_modules/.bin/devcontainer --version` prints the version `.devcontainer/package.json` pins |
+| Docker Desktop | Docker | <https://www.docker.com/products/docker-desktop/> | `docker info` succeeds |
+| The global `devcontainer` CLI | Docker | `npm i -g @devcontainers/cli` | `devcontainer --version` |
+| VS Code | Docker, and only for **Reopen in Container** | `brew install --cask visual-studio-code` | `code --version` |
 
 On Docker, give Docker Desktop 8 GB of memory (Settings → Resources → Memory).
 Apple `container` has no VM to size: each container gets what its
