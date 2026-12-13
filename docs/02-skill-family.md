@@ -50,6 +50,7 @@ plugins/control-register/
   LICENSE                required by CI on every plugin
   skills/
     register-adopt/      dispatcher — the front door
+    register-upgrade/    moves an adopted repository to a new release (ADR 0069)
     register-install/    puts the checker in the repository, pinned to a tag
     register-variance/   classifies and reports local deltas
     gate-secrets/        SEC-001, SEC-002
@@ -100,6 +101,21 @@ The only entry point a user needs.
 
 Step 5 is the step most such tools omit. Writing the config and confirming the
 config works are different claims, and only the second one is worth anything.
+
+## The upgrader: `register-upgrade`
+
+The second entry point, for a repository that has already adopted
+([ADR 0069](adr/0069-upgrade-with-one-command.md)). It merges the register three
+ways against the published copies, rewrites every `pinned_at` site of a moved
+tool, takes the launcher files the adopter never edited, moves the checker by
+`register-install`, re-runs owed gates from one plan as `register-adopt` does,
+and opens one pull request that it never merges.
+
+The first three are decided by a script the skill ships,
+`register-upgrade/scripts/upgrade.py`, with its own tests in
+`tests/test_register_upgrade.py`, because a computer can settle them and a model
+reading prose can get them wrong. Like `register-adopt`, it writes no gate
+configuration itself.
 
 ## The gates
 

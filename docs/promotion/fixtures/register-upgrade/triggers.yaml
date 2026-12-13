@@ -1,0 +1,8 @@
+should_activate:
+  - "/register-upgrade"
+  - "/register-upgrade --repo ."
+  - "/register-upgrade --repo . --to v0.13.5"
+should_not_activate:
+  - "/register-adopt"
+  - "/register-install"
+  - "explain what changed in the last release"

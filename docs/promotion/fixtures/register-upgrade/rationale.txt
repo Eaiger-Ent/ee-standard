@@ -1,0 +1,6 @@
+One command moves an adopted repository to a new release: it merges the register
+three ways, rewrites every file that repeats a moved tool version, moves the checker,
+takes the launcher files the adopter never edited and re-runs owed gates from one plan.
+Without it an adopter applies a register diff by hand and has to find every file a
+version repeats in, which a real upgrade on 2026-12-13 needed the standard's author to
+answer.
