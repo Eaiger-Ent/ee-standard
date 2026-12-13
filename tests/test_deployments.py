@@ -16,6 +16,7 @@ in exactly the field that is supposed to decide it.
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -640,3 +641,84 @@ def test_a_launcher_that_differs_does_not_change_the_exit_code(
     report = _launcher_report(tmp_path, files, _LAUNCHER)
     assert _cli(Repo(tmp_path / "repo"), report.plugin) == 0
     assert "DIFFERS" in capsys.readouterr().out
+
+
+# --- bin/devcon-start, beside the launcher (v0.13.5) --------------------------
+
+_DEVCON_START = '#!/bin/sh\nexec node "$(dirname "$0")/container-session.mjs" claude "$@"\n'
+_DEVCON_PATH = ".devcontainer/bin/devcon-start"
+_WITH_LAUNCHER = {**_DEVCONTAINER, ".devcontainer/bin/container-session.mjs": _LAUNCHER}
+
+
+def _devcon_report(
+    tmp_path: Path, files: dict[str, str], *, executable: bool, shipped: bool = True
+) -> Report:
+    plugin = _plugin(tmp_path)
+    bin_dir = plugin / "templates" / "devcontainer" / "bin"
+    bin_dir.mkdir(parents=True)
+    (bin_dir / "container-session.mjs").write_text(_LAUNCHER, encoding="utf-8")
+    if shipped:
+        (bin_dir / "devcon-start").write_text(_DEVCON_START, encoding="utf-8")
+    repo = make_repo(tmp_path / "repo", files)
+    if executable and _DEVCON_PATH in files:
+        subprocess.run(
+            ["git", "-C", str(repo.root), "update-index", "--chmod=+x", _DEVCON_PATH],
+            check=True,
+        )
+    return build(Repo(repo.root), plugin, REGISTER)
+
+
+@pytest.mark.parametrize(
+    ("files", "executable", "state"),
+    [
+        ({**_WITH_LAUNCHER, _DEVCON_PATH: _DEVCON_START}, True, "CURRENT"),
+        ({**_WITH_LAUNCHER, _DEVCON_PATH: "#!/bin/sh\n"}, True, "DIFFERS"),
+        (_WITH_LAUNCHER, False, "ABSENT"),
+        ({**_WITH_LAUNCHER, _DEVCON_PATH: _DEVCON_START}, False, "NOT EXECUTABLE"),
+    ],
+    ids=["current", "differs", "absent", "recorded without its exec bit"],
+)
+def test_devcon_start_is_compared_with_the_plugins_copy(
+    tmp_path: Path, files: dict[str, str], executable: bool, state: str
+) -> None:
+    report = _devcon_report(tmp_path, files, executable=executable)
+    assert report.devcon_start is not None
+    assert report.devcon_start.state.value == state
+    assert f"{_DEVCON_PATH}  {state}" in render(report, REGISTER)
+
+
+def test_a_devcon_start_git_cannot_run_names_the_fix(tmp_path: Path) -> None:
+    """The mode a clone gets is git's, not the working tree's: `curl -o` writes
+    the file without its exec bit, and it then runs only where it was copied."""
+    files = {**_WITH_LAUNCHER, _DEVCON_PATH: _DEVCON_START}
+    report = _devcon_report(tmp_path, files, executable=False)
+    assert f"git update-index --chmod=+x {_DEVCON_PATH}" in render(report, REGISTER)
+
+
+@pytest.mark.parametrize(
+    ("files", "shipped"),
+    [
+        (_DEVCONTAINER, True),
+        ({**_WITH_LAUNCHER, _DEVCON_PATH: _DEVCON_START}, False),
+    ],
+    ids=["no launcher, so Docker only", "a plugin from before devcon-start"],
+)
+def test_nothing_is_said_of_devcon_start_without_both_sides(
+    tmp_path: Path, files: dict[str, str], shipped: bool
+) -> None:
+    report = _devcon_report(tmp_path, files, executable=True, shipped=shipped)
+    assert report.devcon_start is None
+    assert "devcon-start" not in render(report, REGISTER)
+
+
+def test_devcon_start_out_of_date_owes_nothing_and_exits_zero(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Reported, never enforced, as the launcher is (ADR 0066 point 3)."""
+    files = {**_WITH_LAUNCHER, _DEVCON_PATH: _DEVCON_START}
+    report = _devcon_report(tmp_path, files, executable=False)
+    quiet = _devcon_report(tmp_path / "quiet", _WITH_LAUNCHER, executable=False, shipped=False)
+    assert [g.gate.name for g in report.owed] == [g.gate.name for g in quiet.owed]
+    assert report.defective == []
+    assert _cli(Repo(tmp_path / "repo"), report.plugin) == 0
+    assert "NOT EXECUTABLE" in capsys.readouterr().out

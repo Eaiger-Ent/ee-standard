@@ -243,6 +243,43 @@ the full route, including what each skill leaves for you.
 deploy. A release whose notes say no contract moved should already read that
 after step 4. If it does not, the gate was already owed before this upgrade.
 
+### Taking the release's launcher and `devcon-start`
+
+The same report ends with *The Apple container launcher*, if your repository has
+one. It compares `.devcontainer/bin/container-session.mjs` and
+`.devcontainer/bin/devcon-start` with the plugin's copies. Neither sets an exit
+code, and a release can change them without moving a register contract, so do
+this whenever either reads `DIFFERS`, `ABSENT` or `NOT EXECUTABLE`.
+
+`devcon-start` arrived in `v0.13.5`. It opens a `claude` session in one command,
+and it runs the launcher's `claude`, so take both files together. Copy them from
+the tag you are moving to, in the shell where step 2 set `$base` and `$new`:
+
+```bash
+tmpl="$base/$new/plugins/control-register/templates/devcontainer"
+mkdir -p .devcontainer/bin
+curl -fsSL "$tmpl/bin/container-session.mjs" -o .devcontainer/bin/container-session.mjs
+curl -fsSL "$tmpl/bin/devcon-start" -o .devcontainer/bin/devcon-start
+chmod +x .devcontainer/bin/devcon-start
+git add .devcontainer/bin/container-session.mjs .devcontainer/bin/devcon-start
+git update-index --chmod=+x .devcontainer/bin/devcon-start
+```
+
+The last line is the one that is easy to lose. `curl` writes a file without its
+exec bit, and git records the mode it is given. Without that line `devcon-start`
+runs on your machine and fails with `permission denied` in every fresh clone.
+The report says `NOT EXECUTABLE` when that has happened.
+
+If you edited the launcher, the copy overwrites your edit. Compare first with
+`git diff --no-index` against the tag's copy, and carry your change across by
+hand.
+
+**Done when** `uv run register-check deployments --plugin "$plugin"` reads
+`CURRENT` for both files. On the Mac, `.devcontainer/bin/devcon-start` from the
+repository root then opens `claude`, and `/status` names the session after your
+checkout. To type it as `devcon-start`, add the alias `START-HERE.md` § 4 gives
+to your own `~/.zshrc`.
+
 ## 6 — Run the whole register, and land it
 
 ```bash
@@ -262,8 +299,9 @@ again with the credential your laptop does not hold. That run is the verdict.
 - **Your devcontainer.** The template was copied once, at adoption, and is yours
   now; `gate-build` pins it but never re-copies it. The one exception is the
   Apple `container` files in step 3, which register contract 39 requires and you
-  copy by hand. `register-check deployments` says whether your launcher is
-  still the plugin's copy. To take a template change,
+  copy by hand. `register-check deployments` says whether your launcher and
+  `devcon-start` are still the plugin's copies, and step 5 says how to take
+  them. To take any other template change,
   compare `plugins/control-register/templates/devcontainer/` between the two
   tags and apply it by hand.
 - **Decisions you recorded.** Your `deployment-decisions.yaml` entries stay as

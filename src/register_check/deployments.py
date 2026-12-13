@@ -34,7 +34,7 @@ import yaml
 from register_check.predicates import compile_predicate
 from register_check.provenance import Stamp, stamps_by_file, stamps_in
 from register_check.register import Control, Register
-from register_check.repo import Repo
+from register_check.repo import Repo, git
 from register_check.runner import applies
 
 #: The declaration's shape this code understands. A file declaring anything else
@@ -62,6 +62,11 @@ _DECLARATIONS = "skills/*/deploys.json"
 #: register's `devcontainer` predicate looks. ADR 0018 records the reason.
 _LAUNCHER_IN_PLUGIN = "templates/devcontainer/bin/container-session.mjs"
 _LAUNCHER_IN_REPO = ".devcontainer/bin/container-session.mjs"
+#: The launcher's `claude` by a short name, shipped beside it from v0.13.5. Same
+#: layout argument as the launcher's two paths, and one more property: a host
+#: shell runs it directly, so git must record it executable.
+_DEVCON_START_IN_PLUGIN = "templates/devcontainer/bin/devcon-start"
+_DEVCON_START_IN_REPO = ".devcontainer/bin/devcon-start"
 _DEVCONTAINER = ".devcontainer/devcontainer.json"
 
 #: Where the declaration lived before ADR 0058. It is never read: the
@@ -455,6 +460,10 @@ class LauncherState(Enum):
     DIFFERS = "DIFFERS"
     #: A devcontainer and no launcher. The repository runs on Docker only.
     ABSENT = "ABSENT"
+    #: Identical to the plugin's copy, and recorded without its exec bit, so a
+    #: fresh clone cannot run it. `curl -o` writes files that way. Only
+    #: `devcon-start` is run directly; the launcher is run by `node`.
+    NOT_EXECUTABLE = "NOT EXECUTABLE"
 
 
 @dataclass(frozen=True)
@@ -480,6 +489,41 @@ def launcher(repo: Repo, plugin: Path) -> Launcher | None:
     same = (repo.root / _LAUNCHER_IN_REPO).read_bytes() == template.read_bytes()
     state = LauncherState.CURRENT if same else LauncherState.DIFFERS
     return Launcher(state, _LAUNCHER_IN_REPO, template)
+
+
+def devcon_start(repo: Repo, plugin: Path) -> Launcher | None:
+    """This repository's `bin/devcon-start` against the plugin's.
+
+    `None` when there is nothing to say: no launcher in the repository, which
+    `launcher` already reports, or a plugin from before the template shipped
+    `devcon-start`. It runs the launcher's `claude`, so it is only worth having
+    beside a launcher.
+    """
+    template = plugin / _DEVCON_START_IN_PLUGIN
+    if not template.is_file() or not repo.exists(_DEVCONTAINER):
+        return None
+    if not repo.exists(_LAUNCHER_IN_REPO):
+        return None
+    if not repo.exists(_DEVCON_START_IN_REPO):
+        return Launcher(LauncherState.ABSENT, _DEVCON_START_IN_REPO, template)
+    if (repo.root / _DEVCON_START_IN_REPO).read_bytes() != template.read_bytes():
+        return Launcher(LauncherState.DIFFERS, _DEVCON_START_IN_REPO, template)
+    if not _executable(repo, _DEVCON_START_IN_REPO):
+        return Launcher(LauncherState.NOT_EXECUTABLE, _DEVCON_START_IN_REPO, template)
+    return Launcher(LauncherState.CURRENT, _DEVCON_START_IN_REPO, template)
+
+
+def _executable(repo: Repo, rel: str) -> bool:
+    """Whether a clone gets this file executable.
+
+    For a tracked file that is the mode git records, not the working tree's,
+    which is how a file can run on the machine that copied it and nowhere
+    else. An untracked file has only the working tree's.
+    """
+    if rel in repo.tracked:
+        staged = git(repo.root, "ls-files", "-s", "--", rel).stdout
+        return staged.startswith("100755")
+    return os.access(repo.root / rel, os.X_OK)
 
 
 @dataclass(frozen=True)
@@ -516,6 +560,9 @@ class Report:
     #: The Apple `container` launcher, or `None` when there is none to compare.
     #: Never part of `owed` or `defective`: it sets no exit code.
     launcher: Launcher | None = None
+    #: `bin/devcon-start`, or `None` when there is none to compare. Reported
+    #: like the launcher, and for the same reason sets no exit code.
+    devcon_start: Launcher | None = None
 
     @property
     def owed(self) -> list[GateReport]:
@@ -835,6 +882,7 @@ def build(
         unmanaged_pins=unmanaged,
         inventory_note=inventory.unreadable,
         launcher=launcher(repo, plugin),
+        devcon_start=devcon_start(repo, plugin),
     )
 
 
@@ -970,6 +1018,9 @@ def render(report: Report, register: Register) -> str:
         lines.append("")
         lines.append("  The Apple container launcher (ADR 0066):")
         lines.append(f"    {report.launcher.path}  {_launcher_line(report.launcher)}")
+        if report.devcon_start is not None:
+            short = report.devcon_start
+            lines.append(f"    {short.path}  {_launcher_line(short)}")
     owed, defective = report.owed, report.defective
     lines += [
         "",
@@ -1017,10 +1068,20 @@ def _launcher_line(entry: Launcher) -> str:
                 f"DIFFERS from {entry.template} — copy it from the release you "
                 "upgraded to (UPGRADING.md). Reported, not enforced."
             )
+        case LauncherState.ABSENT if entry.path == _DEVCON_START_IN_REPO:
+            return (
+                "ABSENT — the launcher's `claude` by a short name. UPGRADING.md "
+                "step 5 copies it. Reported, not enforced."
+            )
         case LauncherState.ABSENT:
             return (
                 "ABSENT — this repository runs on Docker only. UPGRADING.md's Apple "
                 "container step adds it."
+            )
+        case LauncherState.NOT_EXECUTABLE:
+            return (
+                "NOT EXECUTABLE — git records it without the exec bit, so a clone "
+                f"cannot run it: git update-index --chmod=+x {entry.path}"
             )
 
 
