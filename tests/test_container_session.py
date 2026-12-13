@@ -596,3 +596,49 @@ def test_the_launcher_invokes_the_cli_the_lock_file_pins() -> None:
     assert pinned[0].isdigit(), f"@devcontainers/cli is {pinned!r}, not an exact version"
     major, minor = (int(part) for part in pinned.split(".")[:2])
     assert (major, minor) >= (0, 90), f"@devcontainers/cli {pinned} is below 0.90.0 (ADR 0063 F1)"
+
+
+def _claude_args(root: Path, *args: str) -> list[str]:
+    assert NODE, "node is required"
+    script = (
+        f"import {{ claudeArgs }} from {json.dumps(LAUNCHER.as_uri())};"
+        "console.log(JSON.stringify(claudeArgs(process.argv[1], process.argv.slice(2))));"
+    )
+    result = subprocess.run(
+        [NODE, "--input-type=module", "-e", script, str(root), *args],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    parsed: list[str] = json.loads(result.stdout)
+    return parsed
+
+
+def test_a_claude_session_is_named_after_the_checkout() -> None:
+    """The name START-HERE.md gives, from the checkout rather than the current
+    folder, so it is the same from anywhere in the repository."""
+    root = Path("/Users/someone/git/my-app")
+    assert _claude_args(root, "--resume") == ["-n", "git: my-app", "--resume"]
+
+
+@pytest.mark.parametrize("given", [["-n", "mine"], ["--name", "mine"], ["--name=mine"]])
+def test_a_name_the_caller_gives_wins(given: list[str]) -> None:
+    assert _claude_args(Path("/a/b"), *given) == given
+
+
+def test_devcon_start_is_the_launchers_claude_by_a_short_name(tmp_path: Path) -> None:
+    """`bin/devcon-start` passes everything to `claude`, from wherever it is run."""
+    bin_dir = tmp_path / "fake-bin"
+    bin_dir.mkdir()
+    node = bin_dir / "node"
+    node.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\n")
+    node.chmod(0o755)
+    result = subprocess.run(
+        [str(LAUNCHER.parent / "devcon-start"), "--rebuild", "--resume"],
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=tmp_path,
+        env={"PATH": f"{bin_dir}:/usr/bin:/bin"},
+    )
+    assert result.stdout.splitlines() == [str(LAUNCHER), "claude", "--rebuild", "--resume"]

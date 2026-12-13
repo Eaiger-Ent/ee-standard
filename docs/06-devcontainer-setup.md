@@ -77,26 +77,30 @@ evidence for each step is in
 | The pinned `devcontainer` CLI | `.devcontainer/node_modules/.bin/devcontainer --version` reports the version `.devcontainer/package.json` pins | `npm ci --prefix .devcontainer` in the checkout, on the host. `.devcontainer/package-lock.json` pins it, and the launcher never uses a global install. |
 | The Keychain values | § 2 | The same values Docker uses. `fetch-secrets.sh` runs on the host either way. |
 
-Start the services once per login (the first start offers to download a
-kernel; accept it), install the pinned CLI, and open a session:
+Open a session from the repository root:
 
 ```bash
-container system start
-npm ci --prefix .devcontainer --no-audit --no-fund
-node .devcontainer/bin/container-session.mjs claude -n "${PWD:h:t}: ${PWD:t}"
+.devcontainer/bin/devcon-start
 ```
 
-If the CLI is not installed, the launcher offers to run that `npm ci` for
-you, with `--ignore-scripts`, when it is started from a terminal.
-`--install-cli` before the command installs it without asking; with neither,
-it refuses and names the command.
+`devcon-start` is the launcher's `claude` subcommand by a short name. On the way
+it does what used to be three commands:
 
-`-n` names the `claude` session after the checkout's parent folder and the
-checkout itself, for example `git: ee-standard`, so sessions from different
-checkouts are told apart by name. `/status` shows it. `:h` and `:t` are **zsh**
-modifiers, and zsh is macOS's default shell. In bash they do not fail: they
-produce a wrong name. Anything after `claude` is passed to `claude` unchanged,
-so the name is optional.
+- **Starts the `container` services** if they are not running. The first start
+  offers to download a kernel; accept it. Started without a terminal, the
+  launcher refuses instead and names `container system start`.
+- **Offers to install the pinned CLI** if it is missing, as
+  `npm ci --ignore-scripts`. `--install-cli` before the subcommand installs it
+  without asking; with neither, it refuses and names the command. To install it
+  yourself: `npm ci --prefix .devcontainer --no-audit --no-fund`.
+- **Names the session** after the checkout's parent folder and the checkout
+  itself, for example `git: ee-standard`, so sessions from different checkouts
+  are told apart. `/status` shows it. A `-n` or `--name` you pass wins.
+
+`--rebuild` anywhere in its arguments rebuilds first, as `up --rebuild` does.
+Everything else is passed to `claude` unchanged, so
+`.devcontainer/bin/devcon-start --resume` resumes. [`START-HERE.md`](../START-HERE.md)
+§ 4 gives a one-line alias that runs it as `devcon-start`.
 
 The first run builds the image and runs `setup.sh`, which takes a few minutes.
 After that, `claude` opens in seconds. The other subcommands:
@@ -104,7 +108,7 @@ After that, `claude` opens in seconds. The other subcommands:
 | Subcommand | Does |
 | --- | --- |
 | `up` | Builds if there is no image, runs `initializeCommand`, starts the container, and runs `postCreateCommand` on creation and `postStartCommand` on every start. A second `up` while running does nothing. |
-| `claude`, `shell` | `up`, then `claude` or a login `bash` as `vscode` |
+| `claude`, `shell` | `up`, then `claude` or a login `bash` as `vscode`. `claude` takes `--rebuild` and names the session, as `devcon-start` does |
 | `exec -- <cmd…>` | `up`, then one command as `vscode` |
 | `up --rebuild` | Deletes the container (not its volume) and rebuilds. Needed after `devcontainer.json` changes; `up` refuses a stale image and says so. |
 | `stop` | Stops the container and returns its memory to macOS |

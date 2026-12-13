@@ -1,5 +1,5 @@
 {
-  // ee-control: LNT-001  ee-skill: gate-quality@0.1.0  gate-contract: 6  register: v0.29.0  register-contract: 35
+  // ee-control: LNT-001  ee-skill: gate-quality@0.6.9  gate-contract: 7  register: v0.34.0  register-contract: 40
   //
   // Adopted, not deployed: hand-written when ADR 0029 point 1 landed, and
   // stamped at contract 21 when points 3 and 4 made it an artefact the gate
