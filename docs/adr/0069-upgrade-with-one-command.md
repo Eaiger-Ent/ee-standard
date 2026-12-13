@@ -1,6 +1,6 @@
 # ADR 0069: Upgrade an Adopted Repository With One Command
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-13
 **Revision:** 1
 
@@ -169,6 +169,9 @@ Its rules:
 The first build-plan criterion is the `v0.13.3` → `v0.13.5` upgrade that
 triggered this ADR, run by the skill on a fixture repository, ending with
 `register-check` at exit `3` and no by-hand edit.
+
+Ratified on 2026-12-13 by WhoMe192, choosing Option 4 over Options 1 to 3 as
+set out above.
 
 ## Consequences
 
