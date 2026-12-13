@@ -28,12 +28,13 @@ off until this ADR decides it. The owner asked for OKF front matter to be used.
 Four constraints shape the answer:
 
 - **DOC-001 is `narrowing-only`.** `.markdownlint.yaml` is `lint-md`'s deployed
-  artefact, stamped at `lint-md@1.0.26`, and may be tightened here but not
-  loosened. `lint-md` 1.0.27, mirrored on 2026-12-01 under
-  [ADR 0060](0060-this-marketplace-mirrors-the-lint-skills.md), already writes
-  `MD025: front_matter_title: ""`. Its rationale: a front matter `title:` is OKF
-  metadata, which ADRs carry, and two `#` headings in a body still fail. Nobody
-  has re-run `/lint-md` here since.
+  artefact, and may be tightened here but not loosened. When 0067 was blocked
+  it was stamped at `lint-md@1.0.26`. `lint-md` 1.0.27, mirrored on 2026-12-01
+  under [ADR 0060](0060-this-marketplace-mirrors-the-lint-skills.md), already
+  wrote `MD025: front_matter_title: ""`. Its rationale: a front matter `title:`
+  is OKF metadata, which ADRs carry, and two `#` headings in a body still fail.
+  [PR #393](https://github.com/Eaiger-Ent/ee-standard/pull/393) re-ran
+  `/lint-md` at 1.0.28 later the same day, and that rule set is now on `main`.
 - **ADR 0026 rejected a hand-kept index.** Its Option 4 lost because a list of
   files kept beside the files "is wrong the first time someone adds an ADR
   without updating it". The same ADR accepted a second encoding of "is this
@@ -123,7 +124,9 @@ makes the copies safe the same way ADR 0026 made the archive safe. Its rules:
    `MD025: front_matter_title: ""`, restamping `.markdownlint.yaml`. This ADR
    records the judgement that this is not a loosening: MD025 still fails two
    `#` headings in a body, and only a front matter title stops counting as a
-   heading. No front matter lands before the restamped rule set does.
+   heading. No front matter lands before the restamped rule set does. This
+   step is done: [PR #393](https://github.com/Eaiger-Ent/ee-standard/pull/393)
+   deployed `lint-md` 1.0.28 to `main` on 2026-12-13.
 2. **The front matter is derived, never authored.** `type` is
    `Architecture Decision Record`. `title` is the heading without its `#`.
    `status` follows `adr-toolkit`'s mapping from `**Status:**`. `description`
@@ -166,8 +169,8 @@ makes the copies safe the same way ADR 0026 made the archive safe. Its rules:
 - `/adr-check`, `/adr-review` and `/adr-consistency` stop reporting OKF gaps
   for this corpus, and the toolkit runs at its default with nothing
   overridden but the number of digits.
-- DOC-001's rule set catches up with the `lint-md` release this repository
-  already mirrors, so the deployed config and the mirrored skill agree again.
+- DOC-001's rule set has caught up with the `lint-md` release this repository
+  mirrors (PR #393), so the deployed config and the mirrored skill agree again.
 
 **Trade-offs and risks:**
 
@@ -188,8 +191,8 @@ makes the copies safe the same way ADR 0026 made the archive safe. Its rules:
   using `/okf-consume` sees them as unverified. That is accurate about the
   record, and will surprise someone who knows they were ratified.
 - **The gate re-run is a deployment.** `/lint-md` writes into this repository
-  and restamps DOC-001's artefacts. It is run deliberately, once, as rule 1's
-  step, not casually.
+  and restamps DOC-001's artefacts. It was run deliberately, once, as rule 1's
+  step (PR #393), not casually.
 
 ## Related ADRs
 
@@ -217,4 +220,4 @@ makes the copies safe the same way ADR 0026 made the archive safe. Its rules:
 - [`docs/adr-config.yaml`](../adr-config.yaml): where OKF is switched off
   today, and where rule 7 switches it back on.
 - [`.markdownlint.yaml`](../../.markdownlint.yaml): DOC-001's deployed rule set,
-  stamped at `lint-md@1.0.26`.
+  stamped at `lint-md@1.0.28` on `main`.
