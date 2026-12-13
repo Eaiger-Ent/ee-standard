@@ -465,6 +465,119 @@ def test_no_pin_at_all_is_refused(tmp_path: Path) -> None:
     assert "pins @devcontainers/cli" in result.stderr
 
 
+def _lock(directory: Path, *, install_script: bool = False) -> None:
+    entry: dict[str, Any] = {"version": "0.90.0"}
+    if install_script:
+        entry["hasInstallScript"] = True
+    (directory / "package-lock.json").write_text(
+        json.dumps({"packages": {"": {}, "node_modules/@devcontainers/cli": entry}})
+    )
+
+
+def _fake_npm(tmp_path: Path) -> tuple[Path, Path]:
+    """An `npm` that records its arguments and installs the CLI where `--prefix`
+    says, so the offer is exercised without a network."""
+    bin_dir = tmp_path / "fake-bin"
+    bin_dir.mkdir()
+    log = tmp_path / "npm-args"
+    npm = bin_dir / "npm"
+    npm.write_text(
+        "#!/bin/sh\n"
+        f"printf '%s\\n' \"$@\" > '{log}'\n"
+        'while [ "$1" != --prefix ]; do shift; done\n'
+        'mkdir -p "$2/node_modules/.bin" && : > "$2/node_modules/.bin/devcontainer"\n'
+    )
+    npm.chmod(0o755)
+    return bin_dir, log
+
+
+def _ensure_cli(
+    root: Path, bin_dir: Path, *, install: bool
+) -> subprocess.CompletedProcess[str]:
+    """Runs ensureCli with no terminal on stdin, so only `install` can say yes."""
+    assert NODE, "node is required"
+    script = (
+        f"import {{ ensureCli }} from {json.dumps(LAUNCHER.as_uri())};"
+        f"const options = {{ install: {json.dumps(install)} }};"
+        "try { console.log(await ensureCli(process.argv[1], options)); }"
+        " catch (e) { console.error(e.message); process.exitCode = 2; }"
+    )
+    return subprocess.run(
+        [NODE, "--input-type=module", "-e", script, str(root)],
+        capture_output=True,
+        text=True,
+        check=False,
+        stdin=subprocess.DEVNULL,
+        env={"PATH": f"{bin_dir}:/usr/bin:/bin"},
+    )
+
+
+def test_a_missing_cli_is_installed_frozen_and_without_scripts(tmp_path: Path) -> None:
+    """`--install-cli` runs the install the refusal names, as `npm ci` with
+    install scripts off: it runs on the host, from a checkout just cloned."""
+    root = tmp_path / "repo"
+    cli = _pin(root, ".devcontainer", installed=False)
+    _lock(root / ".devcontainer")
+    bin_dir, log = _fake_npm(tmp_path)
+    result = _ensure_cli(root, bin_dir, install=True)
+    assert result.returncode == 0, result.stderr
+    assert Path(result.stdout.strip().splitlines()[-1]) == cli
+    args = log.read_text().split()
+    assert args[0] == "ci" and "--ignore-scripts" in args
+    assert args[args.index("--prefix") + 1] == str(root / ".devcontainer")
+
+
+def test_a_missing_cli_with_no_terminal_and_no_flag_is_still_refused(tmp_path: Path) -> None:
+    root = tmp_path / "repo"
+    _pin(root, ".devcontainer", installed=False)
+    _lock(root / ".devcontainer")
+    bin_dir, log = _fake_npm(tmp_path)
+    result = _ensure_cli(root, bin_dir, install=False)
+    assert result.returncode == 2
+    assert "npm ci" in result.stderr
+    assert not log.exists()
+
+
+def test_an_install_script_in_the_lock_file_withholds_the_offer(tmp_path: Path) -> None:
+    """With an install script recorded, `--ignore-scripts` might leave a CLI
+    that does not work, so the install is left to the developer."""
+    root = tmp_path / "repo"
+    _pin(root, ".devcontainer", installed=False)
+    _lock(root / ".devcontainer", install_script=True)
+    bin_dir, log = _fake_npm(tmp_path)
+    result = _ensure_cli(root, bin_dir, install=True)
+    assert result.returncode == 2
+    assert "node_modules/@devcontainers/cli" in result.stderr
+    assert not log.exists()
+
+
+def test_two_uninstalled_pins_are_not_installed(tmp_path: Path) -> None:
+    root = tmp_path / "repo"
+    for home in (".devcontainer", "."):
+        _pin(root, home, installed=False)
+        _lock(root / home)
+    bin_dir, log = _fake_npm(tmp_path)
+    result = _ensure_cli(root, bin_dir, install=True)
+    assert result.returncode == 2
+    assert not log.exists()
+
+
+@pytest.mark.parametrize(
+    "directory",
+    [
+        REPO_ROOT / ".devcontainer",
+        REPO_ROOT / "plugins/control-register/templates/devcontainer",
+    ],
+)
+def test_the_pinned_cli_installs_no_scripts(directory: Path) -> None:
+    """The launcher installs the CLI with `--ignore-scripts`, which is only the
+    same install while the lock file records no install script. A new pin that
+    records one fails here, rather than being installed incomplete."""
+    lock = json.loads((directory / "package-lock.json").read_text())
+    scripted = [path for path, entry in lock["packages"].items() if entry.get("hasInstallScript")]
+    assert scripted == [], f"{directory}/package-lock.json records install scripts: {scripted}"
+
+
 def test_this_repository_resolves_its_devcontainer_pin() -> None:
     """ADR 0066 moved this repository's pin from the root to `.devcontainer/`,
     the layout the adopter template ships. A second pin here would be refused."""

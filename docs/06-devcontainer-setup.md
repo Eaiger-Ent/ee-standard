@@ -86,6 +86,11 @@ npm ci --prefix .devcontainer --no-audit --no-fund
 node .devcontainer/bin/container-session.mjs claude -n "${PWD:h:t}: ${PWD:t}"
 ```
 
+If the CLI is not installed, the launcher offers to run that `npm ci` for
+you, with `--ignore-scripts`, when it is started from a terminal.
+`--install-cli` before the command installs it without asking; with neither,
+it refuses and names the command.
+
 `-n` names the `claude` session after the checkout's parent folder and the
 checkout itself, for example `git: ee-standard`, so sessions from different
 checkouts are told apart by name. `/status` shows it. `:h` and `:t` are **zsh**
