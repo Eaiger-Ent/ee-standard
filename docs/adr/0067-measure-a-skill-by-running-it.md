@@ -1,6 +1,6 @@
 # ADR 0067: Measure Skills by Running Them, Outside Any Gate
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-13
 **Revision:** 1
 
@@ -181,6 +181,9 @@ The first case is `gate-secrets`, the reference gate, on `1e21364` with the
 current register in place of its own. It is the whole of the first build-plan
 criterion. More cases follow once that one has run, failed for a known reason
 and passed.
+
+Ratified on 2026-12-13 by WhoMe192, choosing Option 4 over Options 1 to 3 as
+set out above.
 
 ## Consequences
 

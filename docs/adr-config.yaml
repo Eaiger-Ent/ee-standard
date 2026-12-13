@@ -8,3 +8,11 @@
 layout:
   location:
     number_digits: 4
+
+# OKF front matter and docs/adr/index.md are off until ADR 0068 decides them.
+# The front matter's `title:` counts as a second top-level heading under
+# markdownlint MD025, which DOC-001 (narrowing-only) blocks.
+features:
+  okf:
+    front_matter: false
+    index: false
