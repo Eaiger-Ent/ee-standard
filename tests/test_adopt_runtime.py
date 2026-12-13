@@ -260,12 +260,13 @@ def test_guided_builds_with_the_runtime_it_was_given() -> None:
     assert "devcontainer up --workspace-folder . --remove-existing-container" in guided
 
 
-def test_the_template_launcher_is_the_tested_one() -> None:
+@pytest.mark.parametrize("name", ["container-session.mjs", "devcon-start"])
+def test_the_template_launcher_is_the_tested_one(name: str) -> None:
     """ADR 0065: the adopter's copy is held to the tested launcher by being identical."""
-    shipped = (TEMPLATE / "bin" / "container-session.mjs").read_bytes()
-    tested = (REPO_ROOT / ".devcontainer" / "bin" / "container-session.mjs").read_bytes()
+    shipped = (TEMPLATE / "bin" / name).read_bytes()
+    tested = (REPO_ROOT / ".devcontainer" / "bin" / name).read_bytes()
     assert shipped == tested, (
-        "the template's container-session.mjs differs from .devcontainer/bin/, which "
+        f"the template's {name} differs from .devcontainer/bin/, which "
         "tests/test_container_session.py tests. Copy the tested one into the template."
     )
 
