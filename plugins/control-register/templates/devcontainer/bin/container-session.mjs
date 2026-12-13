@@ -10,6 +10,9 @@
 //   node .devcontainer/bin/container-session.mjs down       # stop and delete (volumes kept)
 //   node .devcontainer/bin/container-session.mjs check --config <f> [--label <f>] [--calls <f>] [--container-env <f>]
 //
+// `--install-cli` before the command installs a missing pinned CLI without
+// asking. Without it, a terminal is asked and anything else is refused.
+//
 // It never reads devcontainer.json. Its inputs are the `devcontainer` CLI's own
 // output: `read-configuration`, the `devcontainer.metadata` label the CLI
 // writes into the image, and the runtime calls the CLI makes against a stub.
@@ -23,6 +26,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { createInterface } from "node:readline/promises";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -79,6 +83,15 @@ const BASE_IMAGE_ARG = "_DEV_CONTAINERS_BASE_IMAGE=";
 
 class Refusal extends Error {}
 
+// A pin that is declared but not installed: the one refusal the launcher can
+// offer to fix, so it carries the directories that need `npm ci`.
+class MissingCli extends Refusal {
+  constructor(message, homes) {
+    super(message);
+    this.homes = homes;
+  }
+}
+
 // The installed CLI, from whichever of the two pins is installed. Both is a
 // refusal rather than an order of precedence: two pins can name two versions,
 // and a rule that picked one would decide silently which the developer meant.
@@ -97,7 +110,53 @@ export function resolveCli(root) {
   if (pinned.length === 0) {
     throw new Refusal(`no package.json in ${CLI_HOMES.map((home) => join(root, home)).join(" or ")} pins @devcontainers/cli`);
   }
-  throw new Refusal(`the pinned devcontainer CLI is not installed; run \`npm ci\` in ${pinned.join(" and ")} on the host`);
+  throw new MissingCli(`the pinned devcontainer CLI is not installed; run \`npm ci\` in ${pinned.join(" and ")} on the host`, pinned);
+}
+
+// The packages a lock file records as running install scripts, by lock path.
+export function installScriptPackages(dir) {
+  const lock = JSON.parse(readFileSync(join(dir, "package-lock.json"), "utf8"));
+  return Object.entries(lock.packages ?? {})
+    .filter(([, entry]) => entry?.hasInstallScript)
+    .map(([path]) => path || "(root)");
+}
+
+// resolveCli, offering the install a missing pin needs rather than only naming
+// it. The install is `npm ci`, so frozen to the lock file (SUP-001), with
+// install scripts off: it runs on the host, from a checkout that may be minutes
+// old. It is not offered when the lock file records an install script, which
+// the CLI might need, or when two pins are uninstalled, which is the same
+// choice resolveCli refuses to make silently. With no terminal to ask and no
+// `install`, the refusal stands.
+export async function ensureCli(root, { install = false, ask = askYesNo } = {}) {
+  try {
+    return resolveCli(root);
+  } catch (error) {
+    if (!(error instanceof MissingCli) || error.homes.length !== 1) throw error;
+    const [dir] = error.homes;
+    if (!existsSync(join(dir, "package-lock.json"))) throw error;
+    const scripted = installScriptPackages(dir);
+    if (scripted.length) {
+      throw new Refusal(`${error.message}\n  not offered: package-lock.json records install scripts (${scripted.join(", ")}), which --ignore-scripts would skip`);
+    }
+    if (!install && !(await ask(`the pinned devcontainer CLI is not installed in ${dir}\nRun \`npm ci --ignore-scripts\` there now? [Y/n] `))) {
+      throw error;
+    }
+    must("npm", ["ci", "--prefix", dir, "--ignore-scripts", "--no-audit", "--no-fund"]);
+    return resolveCli(root);
+  }
+}
+
+// Yes by default; false without asking when either end is not a terminal.
+async function askYesNo(question) {
+  if (!process.stdin.isTTY || !process.stderr.isTTY) return false;
+  const prompt = createInterface({ input: process.stdin, output: process.stderr });
+  try {
+    const answer = await prompt.question(`container-session: ${question}`);
+    return /^(y|yes)?$/i.test(answer.trim());
+  } finally {
+    prompt.close();
+  }
 }
 
 // ---------------------------------------------------------------- validation
@@ -375,9 +434,9 @@ function arch() {
   throw new Refusal(`host architecture ${process.arch} is not handled`);
 }
 
-function preflight() {
+async function preflight({ installCli = false } = {}) {
   if (process.platform !== "darwin") throw new Refusal("Apple `container` runs on macOS; use Docker elsewhere");
-  CLI = resolveCli(ROOT);
+  CLI = await ensureCli(ROOT, { install: installCli });
   const status = capture("container", ["system", "status"]);
   if (status.status !== 0) throw new Refusal("`container` services are not running; run `container system start`");
 }
@@ -582,8 +641,8 @@ function execArgs(merged, folder, interactive, env) {
   return args;
 }
 
-async function up({ rebuild = false } = {}) {
-  preflight();
+async function up({ rebuild = false, installCli = false } = {}) {
+  await preflight({ installCli });
   const output = readConfiguration();
   refuseAll(validateConfig(output));
   const config = output.configuration;
@@ -638,8 +697,8 @@ function down() {
   run("container", ["delete", CONTAINER], { stdio: "ignore" });
 }
 
-async function attach(command) {
-  const { merged, folder, env } = await up();
+async function attach(command, options) {
+  const { merged, folder, env } = await up(options);
   const result = run("container", [...execArgs(merged, folder, true, env), ...command]);
   return result.status ?? 1;
 }
@@ -670,17 +729,19 @@ function check(argv) {
 }
 
 async function main(argv) {
-  const [command, ...rest] = argv;
+  const installCli = argv[0] === "--install-cli";
+  const [command, ...rest] = installCli ? argv.slice(1) : argv;
+  const options = { installCli };
   switch (command) {
-    case "up": await up({ rebuild: rest.includes("--rebuild") }); return 0;
-    case "claude": return attach(["claude", ...rest]);
-    case "shell": return attach(["bash", "-l"]);
-    case "exec": return attach(rest[0] === "--" ? rest.slice(1) : rest);
+    case "up": await up({ ...options, rebuild: rest.includes("--rebuild") }); return 0;
+    case "claude": return attach(["claude", ...rest], options);
+    case "shell": return attach(["bash", "-l"], options);
+    case "exec": return attach(rest[0] === "--" ? rest.slice(1) : rest, options);
     case "stop": run("container", ["stop", CONTAINER]); return 0;
     case "down": down(); return 0;
     case "check": return check(rest);
     default:
-      process.stderr.write("usage: container-session.mjs up [--rebuild] | claude [args] | shell | exec -- <cmd> | stop | down | check --config <f> [--label <f>] [--calls <f>] [--container-env <f>]\n");
+      process.stderr.write("usage: container-session.mjs [--install-cli] up [--rebuild] | claude [args] | shell | exec -- <cmd> | stop | down | check --config <f> [--label <f>] [--calls <f>] [--container-env <f>]\n");
       return 2;
   }
 }

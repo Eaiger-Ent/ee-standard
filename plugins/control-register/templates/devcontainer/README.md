@@ -167,6 +167,11 @@ node .devcontainer/bin/container-session.mjs up
 node .devcontainer/bin/container-session.mjs shell
 ```
 
+If the CLI is not installed, the launcher offers to run that `npm ci` for
+you, with `--ignore-scripts`, when it is started from a terminal.
+`--install-cli` before the command installs it without asking; with neither,
+it refuses and names the command.
+
 The installed CLI lands in `node_modules/`, which `.gitignore` here keeps out of
 git. Keep the launcher as it was copied: it is identical to the one the
 standard's tests run.
