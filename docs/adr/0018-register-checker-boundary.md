@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-08-17
-**Revision:** 9
+**Revision:** 10
 
 Ratified decision from
 [`09-phase-1.5-review.md`](../09-phase-1.5-review.md) § Decisions required.
@@ -275,6 +275,7 @@ the test the third pass introduced for `stacks:` and the fourth for
 | Rule | Why it is not a register fact |
 | --- | --- |
 | The launcher is at `templates/devcontainer/bin/container-session.mjs` in the plugin and `.devcontainer/bin/container-session.mjs` in a repository (`deployments._LAUNCHER_IN_PLUGIN`, `_LAUNCHER_IN_REPO`) | Both are the template's layout, not a repository's. The plugin decides where its template keeps the file, and the template is copied to `.devcontainer/`, the directory the register's own `devcontainer` predicate names. A repository that moved the file would have a launcher that resolves its CLI from the wrong root, because the launcher finds the repository two directories above itself |
+| `devcon-start` is at `templates/devcontainer/bin/devcon-start` in the plugin and `.devcontainer/bin/devcon-start` in a repository (`deployments._DEVCON_START_IN_PLUGIN`, `_DEVCON_START_IN_REPO`), and a clone needs it recorded as mode `100755` | The same layout argument as the launcher's: it runs the launcher by a path relative to itself, so it works only beside it. The mode is not a choice either. A host shell runs the file directly, and a file git records without its exec bit fails with `permission denied` in every clone |
 
 ### Applied — fifth pass, register contract 12
 
@@ -372,5 +373,6 @@ deployment was recorded. No control proves the deployment was complete.
 | 7 | 2026-08-24 | § Still staying in the checker — the platform-credential additions. Records why the token-expiry header, the Actions variable and the credential-probe endpoint are the checker's, while the maximum they are compared against is the register's. | Nathan Carney |
 | 8 | 2026-08-24 | Same section, one row: the presence of `X-OAuth-Scopes` identifying a classic personal access token, added with register contract 24. | Nathan Carney |
 | 9 | 2026-11-23 | § Still staying in the checker — where the launcher is. The two paths `register-check deployments` compares for ADR 0066. | Nathan Carney |
+| 10 | 2026-12-13 | Same section, one row: `devcon-start`'s two paths and its executable mode, compared since `v0.13.5` shipped it beside the launcher. | Pending: ratified when this revision's pull request is merged |
 
 Revisions before 2026-08-23 are backfilled from the amendments in the body and from git, per [ADR 0025](0025-an-amendment-is-a-recorded-revision.md); they were not recorded at the time.

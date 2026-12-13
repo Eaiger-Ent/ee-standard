@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run python
-# ee-control: DOC-001  ee-skill: lint-md@1.0.26  register: v0.32.0  register-contract: 38
-# Deployed by `lint-md` 1.0.26 (Step 3a): the release's script, unedited but for
+# ee-control: DOC-001  ee-skill: lint-md@1.0.28  register: v0.34.0  register-contract: 40
+# Deployed by `lint-md` 1.0.28 (Step 3a): the release's script, unedited but for
 # LINT_INVOCATION from .claude/skill-config.yaml. See docs/00-concepts.md § The provenance stamp.
 """PostToolUse hook: auto-fix Markdown with markdownlint-cli2, block on the rest."""
 
@@ -86,11 +86,13 @@ def main() -> int:
     if result.returncode != 0:
         # Exit 2 with the text on stderr: for a PostToolUse hook that is the only
         # combination Claude Code shows the model. stdout with exit 1 reached the
-        # transcript and nobody else, so this STOP was never read (#1275).
+        # transcript and nobody else, so the message was never read (#1275). Exit 2
+        # already guarantees delivery, so the text states the fix without "STOP":
+        # pressure wording made agents halt unrelated work (#1423).
         print(
-            f"\n\n⚠ STOP: markdownlint [{target.name}] has unfixable errors — "
-            f"do not proceed until resolved.\n"
-            f"Fix each issue listed below by editing {target}, then re-save:\n\n"
+            f"\n\nmarkdownlint [{target.name}] found errors it cannot fix "
+            f"automatically. Fix each one in {target}, then save the file "
+            f"again:\n\n"
             f"{findings}\n",
             file=sys.stderr,
         )
