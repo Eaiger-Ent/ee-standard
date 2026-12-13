@@ -2026,6 +2026,56 @@ criterion finds a control change, that finding is the result.
       entry for `/.devcontainer` and the template's copy;
       `register-check run --control SUP-001 … SUP-004` exits `0`.
 
+## Phase 16 — A skill is measured by running it
+
+Opened 2026-12-13 by [ADR 0067](adr/0067-measure-a-skill-by-running-it.md),
+which accepts measuring each skill under `claude plugin eval` against frozen
+starting repositories, graded by `register-check`. The deploy tests prove what
+a gate ships. This phase measures the half they disclaim: whether a model
+following a `SKILL.md` leaves a conformant repository.
+
+**No control changes, and none may.** The suite sets no exit code, fails no
+build and enters neither `controls.yaml` nor the checker (ADR 0067; ADRs 0016
+and 0018). If a criterion below seems to need a control, that finding is the
+result, and it goes to a new ADR rather than into the register.
+
+**One case first.** ADR 0067 makes the first case the whole of the first
+criterion, and more cases follow only once that one has run, failed for a
+known reason and passed. The criteria after the first are what any case
+needs, and are written now so that the first case is built to them.
+
+- [ ] The first case runs: `gate-secrets` on `1e21364`, with the current
+      register in place of its own, under `claude plugin eval`. Its scaffold
+      builds the starting repository from that commit and that register
+      contract, both recorded in the case, with no cleaning or trimming (rule 2).
+      Its result is recorded both times: a run that failed for a reason the
+      record names, then a run that passed.
+- [ ] A case is graded by `register-check` and not by a model (rule 1). It
+      passes when the repository left behind gets the verdict the case names
+      for each control the skill deploys, the exit code the case names, and a
+      provenance stamp whose `gate-contract` is the gate's `deploys.json`
+      `contractVersion` and whose `register-contract` is the register's current
+      one. Any `type: llm` grader in a case judges only what no code can decide,
+      and carries no more weight than its code graders.
+- [ ] The suite lives at `plugins/control-register/evals/`, and
+      `docs/promotion/published.json` records that directory as a `by-design`
+      difference from the published copy (rule 7). `published.json`'s tests
+      pass with the entry in place.
+- [ ] Every recorded run names the plugin version, the model, the runs per
+      case, the cost and the Claude Code version it ran on (rule 6, and
+      § Consequences on pinning the harness). A run with any of them missing is
+      not a result a class floor can be argued from.
+- [ ] `docs/05-promotion.md` names a full suite run, held-out cases included,
+      as a step before every promotion (rules 4 and 6). Until it does, a
+      promotion with no run behind it cannot be checked for one.
+- [ ] Nothing reaches a conformance run: no workflow in `.github/workflows/`
+      runs `claude plugin eval`, no Anthropic credential is added to CI, and
+      `controls.yaml` names no eval case. A test holds all three.
+- [ ] `08-adopting.md` owes nothing from this phase, and says why: the suite
+      does not ship, and an adopter installs and runs nothing new. If a
+      criterion above finds an adopter-facing step after all, it is written
+      there with how you know it worked.
+
 ## What is deliberately not in scope
 
 | Excluded | Why |
