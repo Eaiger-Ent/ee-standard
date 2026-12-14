@@ -161,6 +161,9 @@ class Site:
     #: False when the register lists a path the repository does not have, which
     #: is a different finding from a file that holds some other value.
     exists: bool = True
+    #: True for a digest the file does not hold, in a file that does hold the
+    #: tool's old version: it pins by version alone, and nothing is missing.
+    version_only: bool = False
 
 
 @dataclass
@@ -356,6 +359,10 @@ def sites(repo: Path, register: dict[str, Any], changes: list[ToolChange]) -> li
                     if not STAMP.search(line):
                         count += len(pattern.findall(line))
             found.append(Site(str(rel), change.tool, change.field, count, path.is_file()))
+    versioned = {(s.tool, s.path) for s in found if s.field == "version" and s.occurrences}
+    for site in found:
+        if site.field != "version" and not site.occurrences:
+            site.version_only = (site.tool, site.path) in versioned
     return found
 
 
@@ -532,7 +539,9 @@ def render(plan: Plan) -> str:
         if not site.exists:
             verdict = "not in this repository: pinned_at lists a file you do not have"
         elif site.occurrences:
-            verdict = f"{site.occurrences} occurrence(s) rewritten"
+            verdict = f"{site.occurrences} occurrence(s) of the old value"
+        elif site.version_only:
+            verdict = f"holds the {site.tool} version but not this digest: nothing to change"
         else:
             verdict = "old value not found: left alone, check it by hand"
         lines.append(f"    {site.path}  {site.tool} {site.field}: {verdict}")
@@ -540,7 +549,7 @@ def render(plan: Plan) -> str:
         "current": "already the release's copy",
         "replace": "unedited: replaced with the release's copy",
         "add": "new in this release: added",
-        "fix-mode": "the release's copy, recorded without its exec bit: mode fixed",
+        "fix-mode": "the release's copy, but git does not record its exec bit: the upgrade sets it",
         "edited": "you edited it: kept, with the difference below",
         "skip-docker-only": "absent: this repository runs on Docker only, left alone",
     }

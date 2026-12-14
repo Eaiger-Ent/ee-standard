@@ -198,6 +198,51 @@ def test_every_pinned_at_site_is_found_for_every_moved_value(
     assert found[(".github/workflows/register-check.yml", arm)] == 0
 
 
+def test_a_digest_absent_beside_the_version_is_nothing_to_check(
+    tmp_path: Path, releases: Path
+) -> None:
+    """A file that installs the tool by version alone holds no digest to move.
+    "Check it by hand" there sends the reader to edit a file that is right; it
+    is the same finding only where the version is missing too."""
+    workflow = f"""name: register-check
+on: [pull_request]
+jobs:
+  register-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install uv
+        run: pip install uv=={UV_OLD}
+"""
+    repo = _adopted(tmp_path, releases, **{".github/workflows/register-check.yml": workflow})
+    plan = _plan(repo, releases)
+    digests = [
+        s
+        for s in plan.sites
+        if s.path == ".github/workflows/register-check.yml" and s.field != "version"
+    ]
+    assert digests and all(s.version_only and not s.occurrences for s in digests)
+    text = upgrade.render(plan)
+    assert "check it by hand" not in text
+    assert "holds the uv version but not this digest" in text
+
+
+def test_a_value_absent_with_its_version_is_still_to_check(
+    tmp_path: Path, releases: Path
+) -> None:
+    workflow = """name: register-check
+on: [pull_request]
+jobs:
+  register-check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "no uv here"
+"""
+    repo = _adopted(tmp_path, releases, **{".github/workflows/register-check.yml": workflow})
+    plan = _plan(repo, releases)
+    assert not any(s.version_only for s in plan.sites)
+    assert "check it by hand" in upgrade.render(plan)
+
+
 def test_a_pinned_at_path_the_repository_lacks_is_named_as_absent(
     tmp_path: Path, releases: Path
 ) -> None:

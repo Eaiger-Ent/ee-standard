@@ -14,7 +14,7 @@ register-upgrade moved <repo> from <old_ref> to <new_ref>.
   Gates        re-run: <names> | none owed
   Verified     register-check -> exit <code> (<what was not verified, or nothing>)
 Pull request: <url>. Review it, and merge it when its CI is green.
-Still to check by hand: <each site where the old value was not found, or nothing>.
+Still to check by hand: <each site where the old value was not found, excluding a file that pins by version only, or nothing>.
 ```
 
 ## Already current
