@@ -51,7 +51,8 @@ The release the repository is on now is not an input. It is the `ref:` under
 1. Nothing was written before the plan was shown and answered.
 2. Every conflict in the register was answered by the person, not by you.
 3. No file the plan names was edited by hand: the script, `/register-install` or
-   a gate wrote each one.
+   a gate wrote each one. No provenance stamp was changed except by the gate it
+   names, writing its artefact.
 4. `register-check` was run over the whole register afterwards, and its verdict
    reported as given.
 5. The work is on a new branch, committed, and a pull request is open. Nothing
@@ -211,6 +212,14 @@ not install the checker here (ADR 0032).
 `--register` and `--answers` pointing at the file Step 3 wrote. Run one, read
 its output, and stop if it reports a failed deployment. A question a gate still
 asks was not in the plan. Pass it to the person.
+
+**Dispatch each gate with the Skill tool, and let it run its own steps to its
+own verify.** Reading a gate's pre-flight during Step 2 is not a run of it.
+Never rewrite a stamp yourself, with `sed` or by any other edit: a gate's
+contract moves because its output changed, and a stamp moved without the gate
+claims an output nobody wrote. `register-check deployments` then reads
+`CURRENT` about a deployment that did not happen, and nothing downstream can
+tell. If a gate cannot be dispatched, emit **Failed** and name it.
 
 **4d. Each other plugin's skill owed a run**, such as `/lint-md` or
 `/lint-yaml`. They ask their own questions.
