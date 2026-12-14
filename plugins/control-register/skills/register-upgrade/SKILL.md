@@ -135,9 +135,10 @@ Print one plan, in plain English, in this order:
 1. **The release:** `<old_ref> → <new_ref>`, and the plugin line.
 2. **The register:** "merges cleanly", or the conflicts and the answers given.
 3. **Tool versions:** each moved value, then each file it is rewritten in. A file
-   where the old value was not found is listed as the script says: left alone,
-   to check by hand. Say that SUP-001 will fail the pull request if one was
-   missed.
+   that holds the tool's version but not a digest pins by version alone, and the
+   script says there is nothing to change. A file where the old value was not
+   found at all is listed as the script says: left alone, to check by hand. Say
+   that SUP-001 will fail the pull request if one was missed.
 4. **Launcher files:** each one and what happens to it. An edited copy is kept,
    and its diff is shown.
 5. **The checker:** "moved to `<new_ref>` by `/register-install`".
@@ -267,7 +268,7 @@ matches:
 | The plugin is not the release's copy | **Blocked**, naming the update command the script prints |
 | A release file cannot be fetched | **Blocked**, naming the manual route |
 | A conflict in the register | Ask the person. Never choose a side |
-| A site where the old value was not found | List it in the plan. Do not edit it: SUP-001 reports it if it matters |
+| A site where the old value was not found, and not because the file pins by version only | List it in the plan. Do not edit it: SUP-001 reports it if it matters |
 | An edited launcher file | Keep it and show its diff. Do not overwrite it |
 | `apply` exits `1` | **Failed.** Do not finish its work by hand |
 | A gate fails | Stop the sequence. Do not run the gates after it |

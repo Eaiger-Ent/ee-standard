@@ -13,8 +13,8 @@ Upgrade v1.4.0 -> v1.5.0
   uv           version: 1.2.3 -> 1.2.4
   uv           sha256: bf65…526c -> 0bfe…ceab
   uv           checksums.also.uv-aarch64-unknown-linux-gnu.tar.gz: 1459…07d2 -> 9c7f…2767
-    .devcontainer/setup.sh  uv version: 1 occurrence(s) rewritten
-    .github/workflows/register-check.yml  uv checksums.also…: old value not found: left alone
+    .devcontainer/setup.sh  uv version: 1 occurrence(s) of the old value
+    .github/workflows/register-check.yml  uv checksums.also…: holds the uv version but not this digest: nothing to change
   .devcontainer/bin/container-session.mjs  unedited: replaced with the release's copy
   .devcontainer/bin/devcon-start  new in this release: added
 ```
@@ -26,7 +26,7 @@ whole register exited `3` with SEC-003's remote blocks named, and the pull
 request opened unmerged.
 
 Why it is strong: every file changed by a script or a skill, the workflow's
-missing arm64 digest was reported rather than invented, and the verdict was
+absent arm64 digest was left absent rather than invented, and the verdict was
 reported as the checker gave it.
 
 ## Weak
