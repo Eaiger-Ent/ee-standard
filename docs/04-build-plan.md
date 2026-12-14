@@ -2039,6 +2039,18 @@ build and enters neither `controls.yaml` nor the checker (ADR 0067; ADRs 0016
 and 0018). If a criterion below seems to need a control, that finding is the
 result, and it goes to a new ADR rather than into the register.
 
+**Found 2026-12-14: the harness has no grader that runs a command.**
+`claude plugin eval` grades with `regex`, `tool_used`, `tool_order`,
+`file_exists`, `llm` and `baseline`
+([plugin evals](https://code.claude.com/docs/en/plugin-evals.md)). None runs
+`register-check`, so rule 1 cannot be met inside a case: either the check runs
+over the kept workspace (`--keep-temp`) outside the harness, or a case asks the
+model to run it and write the result to a file, which is the model reporting
+on itself. The second criterion below waits on that choice, and so does
+Phase 17's first. A second constraint for the same criterion: a fixture an
+upgrade can be graded on needs real gate stamps, so it has to be frozen from a
+real gate run, never written by hand.
+
 **One case first.** ADR 0067 makes the first case the whole of the first
 criterion, and more cases follow only once that one has run, failed for a
 known reason and passed. The criteria after the first are what any case
@@ -2119,8 +2131,13 @@ harness measures it.
       alone, changes no provenance stamp, and keeps each file's mode (rule 3).
       Closed 2026-12-13: the same script and test file. A version matches only
       as a whole token, so `1.2.3` never rewrites inside `1.2.34`.
-- [ ] The checker moves by `/register-install`, dispatched unchanged, and no
-      other step writes the checker's pin (rule 4).
+- [x] The checker moves by `/register-install`, dispatched unchanged, and no
+      other step writes the checker's pin (rule 4). Closed 2026-12-14: a
+      `v0.13.3` → `v0.13.5` run on a private adopter repository moved the pin
+      with `/register-install`'s own `uv add`, in `pyproject.toml` and
+      `uv.lock` only. The first run had stopped there on `package.json` beside
+      `pyproject.toml`, and its pin was moved by hand; #401 counts only a
+      manifest whose ecosystem has a `git_dependency`.
 - [x] `bin/container-session.mjs` and `bin/devcon-start` are replaced only when
       the adopter's copy is byte-identical to the old release's, with
       `devcon-start` recorded as `100755`. An edited copy is listed with its
@@ -2133,8 +2150,14 @@ harness measures it.
       **Upgrade all**, **Change an answer** and **Cancel**, before anything is
       written. A question the plan did not show is still asked (rule 6,
       ADR 0062).
-- [ ] The skill works on a new branch, runs the whole register, commits, and
-      opens the pull request. Nothing in it merges (rule 7).
+- [x] The skill works on a new branch, runs the whole register, commits, and
+      opens the pull request. Nothing in it merges (rule 7). Closed 2026-12-14:
+      the same run branched `upgrade/v0.13.5` from an up-to-date `main`, ran
+      the whole register (exit `3`), committed once and opened a pull request
+      it did not merge. Its CI whole-register step showed 13 passed, 3
+      unclassified and no blocking failure. #402 blocks a checkout behind its
+      remote and an upgrade branch that already exists; #403 forbids a gate
+      re-run done by rewriting stamps, which an earlier run had done.
 - [ ] `UPGRADING.md` is one page: update the plugin, run `/register-upgrade`,
       review the pull request, with a table of each question and each stop.
       The manual route is an appendix of `08-adopting.md`, with how you know
