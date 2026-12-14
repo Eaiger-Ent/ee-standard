@@ -24,6 +24,9 @@ sys.dont_write_bytecode = True
 _spec = importlib.util.spec_from_file_location("eval_grade", EVALS / "grade.py")
 assert _spec and _spec.loader
 grade = importlib.util.module_from_spec(_spec)
+# A dataclass looks its module up in sys.modules while it is built (3.14 fails
+# with an AttributeError when the module is not there).
+sys.modules[_spec.name] = grade
 _spec.loader.exec_module(grade)
 
 
