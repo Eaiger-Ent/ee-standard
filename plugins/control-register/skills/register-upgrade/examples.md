@@ -33,6 +33,12 @@ reported as the checker gave it.
 
 The same upgrade, run badly:
 
+- The model read each owed gate's pre-flight for the plan, then "ran" the gates
+  by rewriting their stamps with `sed` to the new skill version and contract.
+  No gate wrote anything, one stamp was missed until `deployments` showed it,
+  and every gate then read `CURRENT`. A stamp is the gate's record of writing
+  its artefact; a rewritten one is a claim with no run behind it.
+
 - The plan showed one conflict, the line under the `ref:`. The model picked
   **Take the release's** without asking, because it "looked like the standard's
   line". A conflict is the person's to answer, and the script refuses `apply`
