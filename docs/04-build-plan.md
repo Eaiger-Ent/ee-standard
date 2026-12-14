@@ -2054,10 +2054,11 @@ how the run went. A second constraint for the same criterion: a fixture an
 upgrade can be graded on needs real gate stamps, so it has to be frozen from a
 real gate run, never written by hand.
 
-**One case first.** ADR 0067 makes the first case the whole of the first
-criterion, and more cases follow only once that one has run, failed for a
-known reason and passed. The criteria after the first are what any case
-needs, and are written now so that the first case is built to them.
+**Two first cases, in either order.** ADR 0067 (revision 2) makes each first
+case the whole of its own criterion: `gate-secrets` here, and Phase 17's
+`register-upgrade-from-v0.13.3`. More cases follow only once one of them has
+run, failed for a known reason and passed. The criteria after the first are what
+any case needs, and are written now so that the first cases are built to them.
 
 - [ ] The first case runs: `gate-secrets` on `1e21364`, with the current
       register in place of its own, under `claude plugin eval`. Its scaffold
