@@ -66,11 +66,16 @@ Stop with **Blocked** if any of these fails. Nothing has been written.
 ```bash
 git -C "$REPO" rev-parse --is-inside-work-tree
 git -C "$REPO" status --porcelain
+git -C "$REPO" fetch --quiet
+git -C "$REPO" rev-list --count 'HEAD..@{upstream}'
 ```
 
 The first must print `true`. The second must print nothing: an upgrade on top of
 uncommitted work mixes two changes into one pull request, and the person
-reviewing it cannot tell them apart.
+reviewing it cannot tell them apart. The last must print `0`: a checkout behind
+its remote plans from a register that is no longer the one on the branch, and
+can plan an upgrade that is already merged. If the branch has no upstream, say
+so and go on.
 
 ## Step 1 — Plan, and write nothing
 
@@ -89,6 +94,17 @@ Run it again with `--json` and keep that output: the steps below read it.
 
 **If `register` is `current`**, the repository is already on the release. Emit
 **Already current** and stop.
+
+**If the branch `upgrade/<new_ref>` already exists**, locally or on the remote,
+emit **Blocked** and name it. An earlier run made it: its pull request is open,
+merged or abandoned, and the person decides which before a second one is made.
+
+```bash
+git -C "$REPO" show-ref --verify --quiet "refs/heads/upgrade/$NEW_REF"
+git -C "$REPO" ls-remote --exit-code --heads origin "upgrade/$NEW_REF"
+```
+
+Either exiting `0` means the branch exists.
 
 **If `plugin.status` is `unmatchable`**, the plugin came from the `ee-skills`
 marketplace, which numbers releases separately, so the script cannot tell which
@@ -265,6 +281,8 @@ matches:
 | Condition | Action |
 | --- | --- |
 | Uncommitted changes in the repository | **Blocked.** Ask the person to commit or stash them first |
+| The checkout is behind its remote | **Blocked.** Ask the person to pull first. Do not pull for them |
+| `upgrade/<new_ref>` already exists | **Blocked.** Name it, and say whether its pull request is open or merged |
 | The plugin is not the release's copy | **Blocked**, naming the update command the script prints |
 | A release file cannot be fetched | **Blocked**, naming the manual route |
 | A conflict in the register | Ask the person. Never choose a side |
