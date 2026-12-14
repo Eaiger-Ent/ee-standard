@@ -2046,8 +2046,11 @@ result, and it goes to a new ADR rather than into the register.
 `register-check`, so rule 1 cannot be met inside a case: either the check runs
 over the kept workspace (`--keep-temp`) outside the harness, or a case asks the
 model to run it and write the result to a file, which is the model reporting
-on itself. The second criterion below waits on that choice, and so does
-Phase 17's first. A second constraint for the same criterion: a fixture an
+on itself. Chosen 2026-12-14, keeping rule 1 as written: the first.
+`plugins/control-register/evals/grade.py` copies the kept workspace out, runs
+the repository's own pinned checker over it with git's hook and helper programs
+off, and holds it to the case's `expect.yaml`. The harness graders record only
+how the run went. A second constraint for the same criterion: a fixture an
 upgrade can be graded on needs real gate stamps, so it has to be frozen from a
 real gate run, never written by hand.
 
@@ -2069,10 +2072,12 @@ needs, and are written now so that the first case is built to them.
       `contractVersion` and whose `register-contract` is the register's current
       one. Any `type: llm` grader in a case judges only what no code can decide,
       and carries no more weight than its code graders.
-- [ ] The suite lives at `plugins/control-register/evals/`, and
+- [x] The suite lives at `plugins/control-register/evals/`, and
       `docs/promotion/published.json` records that directory as a `by-design`
       difference from the published copy (rule 7). `published.json`'s tests
-      pass with the entry in place.
+      pass with the entry in place. Closed 2026-12-14: `evals/*` is recorded
+      `by-design`, holding Phase 17's case `register-upgrade-from-v0.13.3` and
+      `grade.py`, held by `tests/test_eval_grade.py`.
 - [ ] Every recorded run names the plugin version, the model, the runs per
       case, the cost and the Claude Code version it ran on (rule 6, and
       § Consequences on pinning the harness). A run with any of them missing is

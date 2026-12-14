@@ -36,7 +36,7 @@
     },
     "templates/adopt/guided.sh": {
       "stance": "owed-upstream",
-      "why": "ADR 0065: guided.sh asks which container runtime to use and builds with it, and _lib.sh gains RUNTIME_APPLE and RUNTIME_DOCKER and recognises an Apple container. Not yet submitted: owed in an incubator amendment to control-register. Since then: \u00a7 1 updates an installed plugin rather than reporting it, \u00a7 4 copies no template that lacks the launcher, and the handover updates the container's plugins. Since then, ee-skills-pat#57: GitHub-hosted runners got a non-standard HTTP 618 for anonymous release downloads on 2026-12-01. Every release download the plugin ships retries four times with `--retry 3 --retry-all-errors`, the budget register-check uses since v0.13.1. Not yet submitted."
+      "why": "ADR 0065: guided.sh asks which container runtime to use and builds with it, and _lib.sh gains RUNTIME_APPLE and RUNTIME_DOCKER and recognises an Apple container. Not yet submitted: owed in an incubator amendment to control-register. Since then: § 1 updates an installed plugin rather than reporting it, § 4 copies no template that lacks the launcher, and the handover updates the container's plugins. Since then, ee-skills-pat#57: GitHub-hosted runners got a non-standard HTTP 618 for anonymous release downloads on 2026-12-01. Every release download the plugin ships retries four times with `--retry 3 --retry-all-errors`, the budget register-check uses since v0.13.1. Not yet submitted."
     },
     "templates/adopt/_lib.sh": {
       "stance": "owed-upstream",
@@ -153,6 +153,10 @@
     "skills/register-install/SKILL.md": {
       "stance": "owed-upstream",
       "why": "Phase 15 adoption from START-HERE: /lint-md runs first and writes lint.yml with a job lint-md, so the gates wrote their CI steps into it and the published register failed the repository on register-check.yml and a required check no job reports. reference/gating-job.md now holds the one rule: every gate writes CI only into the job CI-001's required_checks names, at .github/workflows/<job>.yml, creating it from a skeleton. register-install defers when that job is missing, and gate-supply-chain installs a literal package manager (uv) from the new package-manager-step.yaml. Gate contracts: gate-build 3 to 4, gate-iac 3 to 4, gate-quality 6 to 7, gate-secrets 9 to 10, gate-supply-chain 8 to 9 (ADR 0048 revision 2). Its skill-map link differs by design, as for every other SKILL.md. Not yet submitted: owed in an incubator amendment to control-register."
+    },
+    "evals/*": {
+      "stance": "by-design",
+      "why": "ADR 0067 rule 7: the eval suite lives below the plugin so claude plugin eval finds it, and does not ship. Recorded until the incubator decides whether it wants the suite."
     }
   }
 }

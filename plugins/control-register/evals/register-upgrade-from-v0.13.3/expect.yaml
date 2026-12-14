@@ -1,0 +1,15 @@
+# What `../grade.py` holds the kept workspace to. Every check runs the
+# repository's own pinned checker, as its CI would (ADR 0067 rule 1).
+branch: upgrade/v0.13.5
+commits_ahead_of_main: 1
+clean: true
+register_ref: v0.13.5
+runs:
+  - args: [run, --control, SUP-001, --control, SUP-004]
+    exit: 0
+  # The whole register. Exit 3: nothing failed, and the remote blocks that
+  # answer only in GitHub Actions stayed unverified.
+  - args: []
+    exit: 3
+# No gate left behind its contract, and both launcher files the release's.
+deployments_owed: 0

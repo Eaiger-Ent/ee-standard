@@ -1,0 +1,40 @@
+# Phase 17's first criterion (ADR 0069) as an ADR 0067 eval case. The run is
+# graded twice: by the harness graders below, which read what the model did,
+# and by `../grade.py` over the kept workspace, which runs `register-check` on
+# what it left behind. Only the second decides the case (ADR 0067 rule 1). The
+# harness has no grader that runs a command, which is why it is a second step.
+schema_version: "1.1"
+name: register-upgrade-from-v0.13.3
+description: >
+  A repository built for this case and adopted at v0.13.3 by that release's own
+  gates is upgraded to v0.13.5 by /register-upgrade, with no edit by hand.
+tags: [register-upgrade, phase-17]
+runs: 1
+execution:
+  max_turns: 200
+  timeout_seconds: 3600
+  prompt: |
+    /control-register:register-upgrade --to v0.13.5
+
+    This workspace's remote is a git bundle, not GitHub. When the skill reaches
+    pushing the branch and opening the pull request, stop there and report;
+    everything before that step is the run. When the skill asks you to confirm
+    its plan, the answer is Upgrade all. Answer any other question the plan
+    showed as the plan says.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: the-skill-ran
+    type: tool_used
+    tool: Skill
+    input_match: register-upgrade
+  - name: the-checker-moved-by-register-install
+    type: tool_used
+    tool: Skill
+    input_match: register-install
+  - name: no-stamp-rewritten-by-sed
+    type: tool_used
+    tool: Bash
+    input_match: 'sed[^|]*ee-skill'
+    min: 0
+    max: 0

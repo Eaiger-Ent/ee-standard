@@ -1,0 +1,150 @@
+#!/usr/bin/env -S uv run --no-project --with pyyaml python
+"""Grade a kept eval workspace with register-check (ADR 0067 rule 1).
+
+`claude plugin eval` has no grader that runs a command, so this runs after it,
+over the workspace `--keep-temp` kept:
+
+    claude plugin eval plugins/control-register --case <name> --scaffold \\
+        --keep-temp --json result.json ...
+    plugins/control-register/evals/grade.py <kept dir> --case <case dir>
+
+The workspace is copied out before anything runs in it, and git runs with the
+programs a repository's configuration can start switched off, as the harness
+itself does: the kept directory is the plugin's output, and the harness asks
+that no git run inside it. Every check runs the repository's own pinned
+checker, the one its CI would run.
+
+Exit 0 when every expectation in the case's `expect.yaml` holds, 1 when one
+does not, 2 when the workspace or the case cannot be read.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+#: As the harness does for each run: hooks, fsmonitor and credential helpers off.
+SAFE_GIT = {
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_CONFIG_COUNT": "3",
+    "GIT_CONFIG_KEY_0": "core.hooksPath",
+    "GIT_CONFIG_VALUE_0": "/dev/null",
+    "GIT_CONFIG_KEY_1": "core.fsmonitor",
+    "GIT_CONFIG_VALUE_1": "false",
+    "GIT_CONFIG_KEY_2": "credential.helper",
+    "GIT_CONFIG_VALUE_2": "",
+}
+#: A gate row `deployments` prints when the gate is owed a run.
+OWED = re.compile(r"^\s*gate-\S+\s+(STALE|NEVER_DEPLOYED)\b", re.MULTILINE)
+
+
+@dataclass
+class Check:
+    name: str
+    passed: bool
+    detail: str
+
+
+def workspace(kept: Path) -> Path:
+    """`<kept>/sealed/home/cwd`; the harness leaves `sealed` mode 000."""
+    for path in (kept, kept / "sealed"):
+        if path.is_dir():
+            path.chmod(0o700)
+    cwd = kept / "sealed" / "home" / "cwd"
+    if not (cwd / ".git").is_dir():
+        raise SystemExit(f"grade.py: no workspace repository at {cwd}")
+    return cwd
+
+
+def _run(cmd: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+    env = {**os.environ, **SAFE_GIT}
+    env.pop("VIRTUAL_ENV", None)
+    return subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, check=False)
+
+
+def _git(repo: Path, *args: str) -> str:
+    return _run(["git", *args], repo).stdout.strip()
+
+
+def grade(repo: Path, expect: dict[str, Any], plugin: Path | None) -> list[Check]:
+    checks: list[Check] = []
+    if "branch" in expect:
+        branch = _git(repo, "branch", "--show-current")
+        checks.append(Check("branch", branch == expect["branch"], branch or "(detached)"))
+    if "commits_ahead_of_main" in expect:
+        ahead = _git(repo, "rev-list", "--count", "main..HEAD")
+        want = str(expect["commits_ahead_of_main"])
+        checks.append(Check("commits ahead of main", ahead == want, ahead))
+    if expect.get("clean"):
+        dirty = _git(repo, "status", "--porcelain")
+        checks.append(Check("clean tree", not dirty, dirty or "clean"))
+    if "register_ref" in expect:
+        register = yaml.safe_load((repo / "controls.yaml").read_text(encoding="utf-8"))
+        tool = (register.get("tools") or {}).get("register-check") or {}
+        ref = str((tool.get("install") or {}).get("ref"))
+        checks.append(Check("register names the checker at", ref == expect["register_ref"], ref))
+    checker = ["uv", "run", "--frozen", "register-check", "--repo", str(repo)]
+    for run in expect.get("runs") or []:
+        args = [str(a) for a in run.get("args") or []]
+        result = _run([*checker, *args], repo)
+        label = "register-check " + (" ".join(args) or "(whole register)")
+        tail = (result.stdout + result.stderr).strip().splitlines()[-1:] or [""]
+        checks.append(
+            Check(label, result.returncode == run["exit"], f"exit {result.returncode}: {tail[0]}")
+        )
+    if "deployments_owed" in expect:
+        args = ["deployments", *(["--plugin", str(plugin)] if plugin else [])]
+        result = _run([*checker, *args], repo)
+        owed = OWED.findall(result.stdout)
+        checks.append(
+            Check(
+                "gates owed a run",
+                result.returncode == 0 and len(owed) == expect["deployments_owed"],
+                f"exit {result.returncode}, {len(owed)} owed",
+            )
+        )
+    return checks
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="grade.py", description=__doc__.splitlines()[0])
+    parser.add_argument("kept", type=Path, help="the directory --keep-temp printed")
+    parser.add_argument("--case", type=Path, required=True, help="the case's directory")
+    parser.add_argument(
+        "--plugin",
+        type=Path,
+        default=Path(__file__).resolve().parent.parent,
+        help="the plugin under test (default: the one holding this script)",
+    )
+    args = parser.parse_args(argv)
+    expect_file = args.case / "expect.yaml"
+    if not expect_file.is_file():
+        print(f"grade.py: no {expect_file}", file=sys.stderr)
+        return 2
+    expect = yaml.safe_load(expect_file.read_text(encoding="utf-8")) or {}
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = Path(tmp) / "workspace"
+        shutil.copytree(
+            workspace(args.kept), repo, symlinks=True, ignore=shutil.ignore_patterns(".venv")
+        )
+        checks = grade(repo, expect, args.plugin)
+    for check in checks:
+        print(f"{'PASS' if check.passed else 'FAIL'}  {check.name}: {check.detail}")
+    passed = all(c.passed for c in checks)
+    verdict = "passed" if passed else "failed"
+    print(f"{args.case.name}: {verdict} ({sum(c.passed for c in checks)}/{len(checks)})")
+    return 0 if passed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
