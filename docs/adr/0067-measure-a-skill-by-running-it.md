@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-12-13
-**Revision:** 1
+**Revision:** 2
 
 ## Background
 
@@ -177,10 +177,18 @@ here. Its rules:
    that directory as a `by-design` difference from the published copy, until
    the incubator decides whether it wants the suite.
 
-The first case is `gate-secrets`, the reference gate, on `1e21364` with the
-current register in place of its own. It is the whole of the first build-plan
-criterion. More cases follow once that one has run, failed for a known reason
-and passed.
+There are two first cases, and either may run first. One is `gate-secrets`,
+the reference gate, on `1e21364` with the current register in place of its own.
+The other is `register-upgrade-from-v0.13.3`, which
+[ADR 0069](0069-upgrade-with-one-command.md) requires: `/register-upgrade` on a
+repository built for the purpose and adopted at `v0.13.3`, which says so under
+rule 3. Each is the whole of its own build-plan criterion. More cases follow
+once one of them has run, failed for a known reason and passed.
+
+**Amended 2026-12-14: two first cases, in either order.** Revision 1 named
+`gate-secrets` alone as the first case. ADR 0069 then made an upgrade case the
+first criterion of its own phase, and the grading both need is the same, so
+neither waits on the other. Every rule above is unchanged.
 
 Ratified on 2026-12-13 by WhoMe192, choosing Option 4 over Options 1 to 3 as
 set out above.
@@ -242,6 +250,8 @@ set out above.
   the provenance stamp rule 1 reads.
 - **Builds on** [ADR 0061](0061-a-rung-below-blocking-never-sets-the-exit-code.md):
   why putting the suite at `warn` would not have rescued Option 2.
+- **Is extended by** [ADR 0069](0069-upgrade-with-one-command.md): its first
+  build-plan criterion is the second of the two first cases.
 
 ## References
 
@@ -256,3 +266,10 @@ set out above.
   held-out run sits before.
 - `claude plugin eval --help`: the harness's case format, `--runs`, `--model`,
   `--max-cost-usd` and `--scaffold`.
+
+## Revision History
+
+| Rev | Date | What changed | Ratified by |
+| --- | --- | --- | --- |
+| 1 | 2026-12-13 | Original decision: an eval suite graded by `register-check`, run on demand, outside the conformance run. | WhoMe192 |
+| 2 | 2026-12-14 | § Decision, the first case: `register-upgrade-from-v0.13.3`, which ADR 0069 requires, joins `gate-secrets` as a first case, and either may run first. | Pending: ratified when this revision's pull request is merged |
