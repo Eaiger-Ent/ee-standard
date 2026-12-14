@@ -132,11 +132,19 @@ Match what is present against `ecosystems.<name>.manifest` and
 that declares its way into one is a repository whose predicate was not
 evaluated, which is the thing `applies_to` exists to prevent.
 
-**More than one match is a stop, not a choice.** Two manifests, or two
-lockfiles of one ecosystem (`uv.lock` beside `poetry.lock`), mean the repository
-records its dependencies two ways. Name every file found and stop: picking one
-would decide which tool the team uses, and a pin recorded in the lockfile
-nobody reads is not a pin.
+**Only an ecosystem with a `git_dependency` can hold the checker.** A manifest
+of any other ecosystem is not a second place the pin could go, so it is not a
+second match. `package.json` beside `pyproject.toml` is the usual case: `lint-md`
+writes it for DOC-001 in every adopter, and `node` has no spelling for a
+dependency on a git ref. Name it as ignored and go on. If every manifest
+present is of such an ecosystem, nothing can hold the checker: stop as
+*If `git_dependency` is absent* below says.
+
+**More than one match is a stop, not a choice.** Two manifests that could each
+hold the checker, or two lockfiles of one ecosystem (`uv.lock` beside
+`poetry.lock`), mean the repository records its dependencies two ways. Name
+every file found and stop: picking one would decide which tool the team uses,
+and a pin recorded in the lockfile nobody reads is not a pin.
 
 Then read two commands out of that ecosystem:
 
@@ -355,7 +363,7 @@ register-install wrote nothing: <the reason, verbatim>.
 | Condition | Action |
 | ----------- | -------- |
 | `--repo` is not a directory, or the register file does not exist | Stop before reading anything, naming the missing path |
-| More than one manifest, or more than one of an ecosystem's lockfiles, is present | Stop and name every file found. Never pick one |
+| More than one manifest of an ecosystem with a `git_dependency`, or more than one of an ecosystem's lockfiles, is present | Stop and name every file found. Never pick one. A manifest of another ecosystem is not counted |
 | The register has no `tools.register-check.install` | Stop. Name the contract the register declares and the contract this needs (29). Never guess an address |
 | The ecosystem has no `git_dependency` | Stop. Say which ecosystem, and that no spelling for a git dependency exists for it in this register |
 | No lockfile matches the ecosystem's list | Stop. There is nowhere to record the pin, and an unrecorded pin is not one |
