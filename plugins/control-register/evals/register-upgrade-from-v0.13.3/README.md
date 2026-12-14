@@ -1,0 +1,107 @@
+# register-upgrade-from-v0.13.3
+
+Phase 17's first criterion (ADR 0069, in the ee-standard repository) as an
+ADR 0067 eval case: `/register-upgrade` takes a repository adopted at `v0.13.3` to
+`v0.13.5` with no edit by hand.
+
+| File | What it is |
+| --- | --- |
+| `case.yaml` | The case `claude plugin eval` runs, and three graders of what the model did |
+| `scaffold.sh` | Clones `fixture.bundle` into the empty workspace |
+| `fixture.bundle` | The frozen starting repository: `main` after adoption |
+| `build-fixture.sh` | How the starting repository began, before adoption |
+| `expect.yaml` | What `../grade.py` holds the kept workspace to |
+
+**The grade is `register-check`'s, not the harness's** (ADR 0067 rule 1). The
+harness has no grader that runs a command, so `../grade.py` runs after it, over
+the workspace `--keep-temp` kept. The harness graders record how the run went:
+whether the skill and `/register-install` were used, and that no stamp was
+rewritten with `sed`. A run passes only when `grade.py` exits `0`.
+
+**The starting repository is built for the purpose** (rule 3). It holds a
+`v0.13.3` register, the `v0.13.3` devcontainer template and a small Python
+project, adopted by the `v0.13.3` gates in a real run. No stamp in it was
+written by hand: that is why it is a bundle frozen from a run, not a script.
+The remote is the bundle, so the run stops before pushing.
+
+## The starting repository
+
+Every step runs in the devcontainer, which has the credentials a Claude run
+needs. `$EE` is a checkout of ee-standard at `main`.
+
+1. **Build it.**
+
+   ```bash
+   git -C "$EE" fetch --tags
+   mkdir /tmp/fixture
+   "$EE/plugins/control-register/evals/register-upgrade-from-v0.13.3/build-fixture.sh" /tmp/fixture "$EE"
+   ```
+
+2. **Adopt it with the `v0.13.3` plugin.**
+
+   ```bash
+   git -C "$EE" worktree add /tmp/ee-v0.13.3 v0.13.3
+   cd /tmp/fixture
+   claude --plugin-dir /tmp/ee-v0.13.3/plugins/control-register
+   ```
+
+   Run `/control-register:register-adopt`, then `/lint-md` and `/lint-yaml`.
+   Decline every platform act, such as `gate-repo`'s ruleset: the repository
+   has no GitHub remote. Commit what they wrote with every hook running.
+
+3. **Check it before freezing it.** Both must hold, or the case grades the
+   fixture rather than the skill.
+
+   ```bash
+   uv run register-check; echo "exit=$?"     # 3
+   uv run register-check deployments --plugin "$EE/plugins/control-register"
+   ```
+
+   The second must show the gates `STALE`: an upgrade with no gate owed would
+   not exercise step 4c.
+
+4. **Freeze it** and record it in the table below.
+
+   ```bash
+   git bundle create fixture.bundle main
+   cp fixture.bundle "$EE/plugins/control-register/evals/register-upgrade-from-v0.13.3/"
+   ```
+
+| Built | `main` | Adopted by | Bundle sha256 |
+| --- | --- | --- | --- |
+| Not yet | | | |
+
+## Running it
+
+```bash
+cd "$EE"
+claude plugin eval plugins/control-register --case register-upgrade-from-v0.13.3 \
+  --scaffold --keep-temp --runs 1 --ablation none --trust-plugin --no-publish \
+  --allow-tools Bash Read Edit Write Skill \
+    "WebFetch(domain:github.com)" "WebFetch(domain:raw.githubusercontent.com)" \
+    "WebFetch(domain:objects.githubusercontent.com)" \
+    "WebFetch(domain:release-assets.githubusercontent.com)" \
+    "WebFetch(domain:pypi.org)" "WebFetch(domain:files.pythonhosted.org)" \
+  --json result.json
+plugins/control-register/evals/grade.py <the kept directory it printed> \
+  --case plugins/control-register/evals/register-upgrade-from-v0.13.3
+```
+
+`--ablation none` runs no baseline: without the plugin there is no skill to
+compare. The network grants are the hosts the upgrade reads: the releases, the
+checker's repository and the Python index.
+
+## Runs
+
+Each row names what ADR 0067 rule 6 asks for. A row missing one is not a result
+a class floor can be argued from.
+
+| Date | Plugin | Model | Claude Code | Runs | Cost | Harness graders | `grade.py` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Not yet | | | | | | | |
+
+Before this case existed, the same upgrade ran by hand on a private adopter
+repository on 2026-12-14 (plugin 0.6.10 at `ea0f1b5`, Opus 5.5, Claude Code
+2.1.346, one run, cost not reported). That run closed Phase 17's fifth and
+eighth criteria. It is not a run of this case: its starting repository is not
+this one, and cannot be published.
