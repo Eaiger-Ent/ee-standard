@@ -7,7 +7,7 @@
 #   build-fixture.sh <empty dir> <a checkout of ee-standard holding tag v0.13.3>
 set -euo pipefail
 dest="$1"
-ee="$2"
+ee="$(cd "$2" && pwd)"
 ref=v0.13.3
 [ -d "$dest" ] && [ -z "$(ls -A "$dest")" ] || { echo "$dest must be an empty directory" >&2; exit 2; }
 git -C "$ee" rev-parse -q --verify "$ref^{commit}" >/dev/null || { echo "$ee has no $ref" >&2; exit 2; }
@@ -32,13 +32,14 @@ done
 
 # A small Python project: one module and one test, so the quality gates have
 # something to lint, type-check and test.
+# Its floor is the checker's own at v0.13.3, or register-install cannot add it.
 mkdir -p src/fixture tests
 cat > pyproject.toml <<'TOML'
 [project]
 name = "fixture"
 version = "0.1.0"
 description = "Built for the register-upgrade eval case in ee-standard; not a real project."
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dependencies = []
 
 [build-system]
