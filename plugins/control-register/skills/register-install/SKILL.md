@@ -258,10 +258,11 @@ in the register, and paraphrasing them loses the only diagnosis available.
 ## Step 4 — Verify
 
 ```bash
-cd "$REPO" && <the ecosystem's runner> register-check --version
+cd "$REPO" && <INVOCATION> --version
 ```
 
-Through the package manager — `uv run register-check` for uv — and never a bare
+`<INVOCATION>` is `tools.register-check.invocation` in the register, verbatim:
+`uv run register-check` for uv. Through the package manager, and never a bare
 `register-check`, which resolves from `PATH` and would report success against
 some other copy entirely (ADR 0020).
 
