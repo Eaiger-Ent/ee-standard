@@ -86,14 +86,15 @@ Everything below runs `register-check`, including the pre-flight immediately
 after this. So before anything else:
 
 ```bash
-cd "$REPO" && <the ecosystem's runner> register-check --version
+cd "$REPO" && <INVOCATION> --version
 ```
 
+`<INVOCATION>` is `tools.register-check.invocation`, verbatim. Try no other
+runner: `npx` runs any npm package so named, a bare name answers from `PATH`.
 If that fails, dispatch **`/register-install`** with the same `--repo` and
 `--register`, and let it ask its own question. Do not install the checker here:
 the address, the tag and the ecosystem's spelling are its business, and this
-skill would be a second place any of them could be written
-(ADR 0032).
+skill would be a second place any of them could be written (ADR 0032).
 
 **This is dispatched first and it is not a gate.** No control names *the checker
 is installed*, so it deploys nothing, appears in no plan row and writes no
