@@ -60,6 +60,16 @@ from fixture import greet
 def test_greet() -> None:
     assert greet("eval") == "hello, eval"
 PY
+# What a uv project ignores. Without it the virtual environment `uv run`
+# creates is untracked, and the graded tree is never clean.
+cat > .gitignore <<'IGN'
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+IGN
 cat > README.md <<'MD'
 # fixture
 
