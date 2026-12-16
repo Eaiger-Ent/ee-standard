@@ -489,3 +489,30 @@ def test_the_cli_plans_and_exits_zero(tmp_path: Path, releases: Path) -> None:
     )
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["register"] == "clean"
+
+
+def test_the_cli_plan_exits_one_and_names_the_update_for_an_old_plugin(
+    tmp_path: Path, releases: Path
+) -> None:
+    """Step 1 turns this exit into Blocked, quoting the line (rule 1)."""
+    repo = _adopted(tmp_path, releases)
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            "plan",
+            "--repo",
+            str(repo),
+            "--to",
+            NEW,
+            "--releases",
+            str(releases),
+            "--plugin",
+            str(_plugin(tmp_path, "0.6.8")),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 1, result.stderr
+    assert "/plugin update control-register@ee-standard" in result.stdout
+    assert "0.6.8" in result.stdout

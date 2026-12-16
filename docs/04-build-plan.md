@@ -2130,10 +2130,16 @@ harness measures it.
       owed. The eval stops before the push, because its remote is a bundle; the
       pull request and its CI run were shown by the 2026-12-14 private run that
       closed the fifth and eighth criteria.
-- [ ] The skill stops before writing anything when its version differs from
+- [x] The skill stops before writing anything when its version differs from
       `plugins/control-register/.claude-plugin/plugin.json` at the newest
       release tag, and names the command that updates it. An `ee-skills` copy,
       which it cannot match to a release, makes it say so and ask (rule 1).
+      Closed 2026-12-16: `upgrade.py plan` exits `1` naming
+      `/plugin update control-register@ee-standard`, which Step 1 turns into
+      **Blocked**, and `apply` refuses with the tree untouched; an `ee-skills`
+      copy reads `unmatchable`, and Step 1 asks. Held by
+      `tests/test_register_upgrade.py` § Rule 1 and its CLI test. Not yet
+      exercised by a model run.
 - [x] The register is merged by a script the skill ships, using
       `git merge-file` against `controls.published.yaml` at the old and new
       refs. A test holds three cases: a hunk only the release changed applies,
