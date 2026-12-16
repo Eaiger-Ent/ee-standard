@@ -89,6 +89,15 @@ def test_the_checker_left_at_the_old_ref_fails(tmp_path: Path) -> None:
     assert failed == {"register names the checker at"}
 
 
+def test_a_headless_run_is_graded_from_its_own_directory(tmp_path: Path) -> None:
+    kept = _kept(tmp_path, "v0.0.2")
+    kept.chmod(0o700)
+    (kept / "sealed").chmod(0o700)
+    run = kept / "sealed" / "home" / "cwd"
+    assert grade.workspace(run) == run
+    assert [c.name for c in grade.grade(run, EXPECT, None) if not c.passed] == []
+
+
 def test_a_directory_with_no_workspace_is_refused(tmp_path: Path) -> None:
     with pytest.raises(SystemExit):
         grade.workspace(tmp_path)
