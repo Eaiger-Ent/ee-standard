@@ -27,7 +27,7 @@ The remote is the bundle, so the run stops before pushing.
 ## The starting repository
 
 Every step runs in the devcontainer, which has the credentials a Claude run
-needs. `$EE` is a checkout of ee-standard at `main`.
+needs, except `gate-repo`'s push and ruleset, which need the token below. `$EE` is a checkout of ee-standard at `main`.
 
 1. **Build it.**
 
@@ -88,6 +88,27 @@ needs. `$EE` is a checkout of ee-standard at `main`.
 
 ## Running it
 
+**In a devcontainer, headless** (ADR 0067 rule 8). The harness cannot sandbox
+a shell inside a container, so the case's own scaffold and prompt run with
+`claude -p`, and `grade.py` grades the repository left behind. Run each line on
+its own: long pasted lines can be cut short.
+
+```bash
+CASE="$EE/plugins/control-register/evals/register-upgrade-from-v0.13.3"
+RUN=$(mktemp -d /tmp/upgrade-run.XXXX)
+cd "$RUN" && "$CASE/scaffold.sh"
+PROMPT=$(uv run --no-project --with pyyaml python -c 'import sys,yaml;print(yaml.safe_load(open(sys.argv[1]))["execution"]["prompt"])' "$CASE/case.yaml")
+claude -p "$PROMPT" --plugin-dir "$EE/plugins/control-register" --max-budget-usd 25 --allowedTools Bash Read Edit Write Skill WebFetch --output-format json > "$RUN.json"
+"$EE/plugins/control-register/evals/grade.py" "$RUN" --case "$CASE"
+python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(d.get("total_cost_usd"),d.get("num_turns"),d.get("duration_ms"))' "$RUN.json"
+```
+
+`--max-budget-usd` is the run's ceiling, in place of the harness's turn limit.
+The run loads the operator's own Claude settings and plugins, and nothing
+checks its transcript, so record it as headless.
+
+**Elsewhere, under the harness**, on a machine whose sandbox can start:
+
 ```bash
 cd "$EE"
 claude plugin eval plugins/control-register --case register-upgrade-from-v0.13.3 \
@@ -111,9 +132,9 @@ checker's repository and the Python index.
 Each row names what ADR 0067 rule 6 asks for. A row missing one is not a result
 a class floor can be argued from.
 
-| Date | Plugin | Model | Claude Code | Runs | Cost | Harness graders | `grade.py` |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-16 | 0.6.10 at `04dd623` | Sonnet 5.5 (the harness default) | 2.1.348 | 1 | $0.08 | 1/3 | 3/7, failed |
+| Date | Runner | Plugin | Model | Claude Code | Runs | Cost | Harness graders | `grade.py` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-16 | harness, in a devcontainer | 0.6.10 at `04dd623` | Sonnet 5.5 (the harness default) | 2.1.348 | 1 | $0.08 | 1/3 | 3/7, failed |
 
 The first run failed for a reason outside the skill. Every Bash command failed
 with `bwrap: Can't mount proc on /newroot/proc`: the harness sandboxes each
@@ -121,6 +142,10 @@ shell command with bubblewrap, and a devcontainer cannot mount `/proc` for it.
 The skill loaded, stopped at Step 0, and said why, writing nothing. The run also
 showed that `the-skill-ran` could never pass: a slash command in the prompt is
 not a Skill tool call. It now looks for the skill's `upgrade.py plan`.
+
+A second harness run the same day, with `sandbox.enableWeakerNestedSandbox` in
+managed settings, never started: the harness refuses that setting as
+confinement because it exposes the host `/proc`. Hence ADR 0067 rule 8.
 
 Before this case existed, the same upgrade ran by hand on a private adopter
 repository on 2026-12-14 (plugin 0.6.10 at `ea0f1b5`, Opus 5.5, Claude Code

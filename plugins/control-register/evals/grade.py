@@ -1,5 +1,5 @@
 #!/usr/bin/env -S uv run --no-project --with pyyaml python
-"""Grade a kept eval workspace with register-check (ADR 0067 rule 1).
+"""Grade an eval workspace with register-check (ADR 0067 rule 1).
 
 `claude plugin eval` has no grader that runs a command, so this runs after it,
 over the workspace `--keep-temp` kept:
@@ -7,6 +7,11 @@ over the workspace `--keep-temp` kept:
     claude plugin eval plugins/control-register --case <name> --scaffold \\
         --keep-temp --json result.json ...
     plugins/control-register/evals/grade.py <kept dir> --case <case dir>
+
+Where the harness cannot sandbox a shell, as in a devcontainer, the case runs
+headless (ADR 0067 rule 8), and the argument is the repository that run left:
+
+    plugins/control-register/evals/grade.py <run dir> --case <case dir>
 
 The workspace is copied out before anything runs in it, and git runs with the
 programs a repository's configuration can start switched off, as the harness
@@ -58,7 +63,10 @@ class Check:
 
 
 def workspace(kept: Path) -> Path:
-    """`<kept>/sealed/home/cwd`; the harness leaves `sealed` mode 000."""
+    """The repository a run left: a headless run's directory itself, or the
+    harness's `<kept>/sealed/home/cwd`, where it leaves `sealed` mode 000."""
+    if (kept / ".git").is_dir():
+        return kept
     for path in (kept, kept / "sealed"):
         if path.is_dir():
             path.chmod(0o700)
@@ -120,7 +128,9 @@ def grade(repo: Path, expect: dict[str, Any], plugin: Path | None) -> list[Check
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="grade.py", description=__doc__.splitlines()[0])
-    parser.add_argument("kept", type=Path, help="the directory --keep-temp printed")
+    parser.add_argument(
+        "kept", type=Path, help="the directory --keep-temp printed, or a headless run's repository"
+    )
     parser.add_argument("--case", type=Path, required=True, help="the case's directory")
     parser.add_argument(
         "--plugin",

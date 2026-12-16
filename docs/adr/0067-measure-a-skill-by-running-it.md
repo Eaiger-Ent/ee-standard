@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-12-13
-**Revision:** 2
+**Revision:** 3
 
 ## Background
 
@@ -176,6 +176,17 @@ here. Its rules:
    `plugins/control-register/evals/`. `docs/promotion/published.json` records
    that directory as a `by-design` difference from the published copy, until
    the incubator decides whether it wants the suite.
+8. **Where the harness cannot sandbox a shell, a case runs headless.** The
+   harness confines every shell command with the operating system's sandbox,
+   and on Linux that sandbox cannot start inside a container: a devcontainer,
+   where this repository's work happens, can run no case that grants Bash. There
+   the case's prompt runs with `claude -p` in a clone of the case's starting
+   repository, with the plugin loaded by `--plugin-dir`, and
+   `plugins/control-register/evals/grade.py` grades the repository it leaves,
+   so rule 1 holds unchanged. Such a run is recorded as headless beside rule 6's
+   facts, because it loads the operator's own settings and plugins and has none
+   of the harness's transcript graders: it is a run of the case, never a harness
+   run, and the two are never compared as one.
 
 There are two first cases, and either may run first. One is `gate-secrets`,
 the reference gate, on `1e21364` with the current register in place of its own.
@@ -189,6 +200,14 @@ once one of them has run, failed for a known reason and passed.
 `gate-secrets` alone as the first case. ADR 0069 then made an upgrade case the
 first criterion of its own phase, and the grading both need is the same, so
 neither waits on the other. Every rule above is unchanged.
+
+**Amended 2026-12-16: rule 8, the headless run.** The first run of
+`register-upgrade-from-v0.13.3` in a devcontainer failed before the skill could
+act: the harness's sandbox cannot mount `/proc` inside a container, and the
+harness refuses `sandbox.enableWeakerNestedSandbox` as confinement. Running the
+harness outside the devcontainer would move this repository's work off its own
+environment, so rule 8 lets a case run headless there, graded the same way.
+Rules 1 to 7 are unchanged.
 
 Ratified on 2026-12-13 by WhoMe192, choosing Option 4 over Options 1 to 3 as
 set out above.
@@ -273,3 +292,4 @@ set out above.
 | --- | --- | --- | --- |
 | 1 | 2026-12-13 | Original decision: an eval suite graded by `register-check`, run on demand, outside the conformance run. | WhoMe192 |
 | 2 | 2026-12-14 | § Decision, the first case: `register-upgrade-from-v0.13.3`, which ADR 0069 requires, joins `gate-secrets` as a first case, and either may run first. | Pending: ratified when this revision's pull request is merged |
+| 3 | 2026-12-16 | § Decision, rule 8: where the harness cannot sandbox a shell, as in a devcontainer, a case runs headless with `claude -p`, is graded by `grade.py`, and is recorded as headless. | Pending: ratified when this revision's pull request is merged |
