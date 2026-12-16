@@ -2112,12 +2112,19 @@ criterion below finds a control change, that finding is the result.
 [ADR 0067](adr/0067-measure-a-skill-by-running-it.md) eval case, so Phase 16's
 harness measures it.
 
-- [ ] `/register-upgrade` takes a fixture repository adopted at `v0.13.3` to
+- [x] `/register-upgrade` takes a fixture repository adopted at `v0.13.3` to
       `v0.13.5` with no edit by hand. It ends in a pull request whose
       `register-check` run exits `3`, and
       `register-check run --control SUP-001 --control SUP-004` exits `0`. The
       fixture and the run are recorded as an eval case under
-      `plugins/control-register/evals/` (ADR 0069, first criterion).
+      `plugins/control-register/evals/` (ADR 0069, first criterion). Closed
+      2026-12-16: case `register-upgrade-from-v0.13.3`, run headless under
+      ADR 0067 rule 8 (Opus 5.5, Claude Code 2.1.348, $2.64), passed `grade.py`
+      7/7: one commit on `upgrade/v0.13.5`, the checker at `v0.13.5`, the
+      whole register exiting `3`, SUP-001 and SUP-004 exiting `0`, and no gate
+      owed. The eval stops before the push, because its remote is a bundle; the
+      pull request and its CI run were shown by the 2026-12-14 private run that
+      closed the fifth and eighth criteria.
 - [ ] The skill stops before writing anything when its version differs from
       `plugins/control-register/.claude-plugin/plugin.json` at the newest
       release tag, and names the command that updates it. An `ee-skills` copy,
