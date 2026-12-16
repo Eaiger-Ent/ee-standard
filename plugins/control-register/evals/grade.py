@@ -44,8 +44,10 @@ SAFE_GIT = {
     "GIT_CONFIG_KEY_2": "credential.helper",
     "GIT_CONFIG_VALUE_2": "",
 }
-#: A gate row `deployments` prints when the gate is owed a run.
-OWED = re.compile(r"^\s*gate-\S+\s+(STALE|NEVER_DEPLOYED)\b", re.MULTILINE)
+#: A gate row `deployments` prints when the gate is owed a run: the states in
+#: `register_check.deployments.OWED`, as `State` prints them (with a space).
+#: Spelled here because this script runs outside the workspace's environment.
+OWED = re.compile(r"^\s*gate-\S+\s+(STALE|NEVER DEPLOYED|UNRECORDED)\s", re.MULTILINE)
 
 
 @dataclass
