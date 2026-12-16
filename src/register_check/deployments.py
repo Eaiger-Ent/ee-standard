@@ -1065,18 +1065,19 @@ def _launcher_line(entry: Launcher) -> str:
             return "CURRENT — identical to the plugin's template"
         case LauncherState.DIFFERS:
             return (
-                f"DIFFERS from {entry.template} — copy it from the release you "
-                "upgraded to (UPGRADING.md). Reported, not enforced."
+                f"DIFFERS from {entry.template} — /register-upgrade takes the "
+                "release's copy if you never edited this one (UPGRADING.md). "
+                "Reported, not enforced."
             )
         case LauncherState.ABSENT if entry.path == _DEVCON_START_IN_REPO:
             return (
-                "ABSENT — the launcher's `claude` by a short name. UPGRADING.md "
-                "step 5 copies it. Reported, not enforced."
+                "ABSENT — the launcher's `claude` by a short name. "
+                "/register-upgrade adds it (UPGRADING.md). Reported, not enforced."
             )
         case LauncherState.ABSENT:
             return (
-                "ABSENT — this repository runs on Docker only. UPGRADING.md's Apple "
-                "container step adds it."
+                "ABSENT — this repository runs on Docker only. docs/08-adopting.md "
+                "Appendix A.3, on the Apple container files, adds it."
             )
         case LauncherState.NOT_EXECUTABLE:
             return (

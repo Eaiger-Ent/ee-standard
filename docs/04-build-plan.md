@@ -1987,7 +1987,8 @@ criterion finds a control change, that finding is the result.
       re-run as written closes it.
 - [ ] `adopt.sh` stages 0 and 3 pass on a host with `container` and no Docker,
       and `inside_container()` is checked against an Apple container.
-- [ ] The migration step in `UPGRADING.md`, followed literally on a repository
+- [ ] The migration step in `docs/08-adopting.md` Appendix A.3 (until Phase 17,
+      `UPGRADING.md` § 3), followed literally on a repository
       adopted at the previous release, ends green. Closes on Run E1 alone: E2,
       the second person, is **waived** by ADR 0066 point 6, as Run B is.
 - [ ] The template carries `bin/container-session.mjs` and a
@@ -2182,12 +2183,15 @@ harness measures it.
       unclassified and no blocking failure. #402 blocks a checkout behind its
       remote and an upgrade branch that already exists; #403 forbids a gate
       re-run done by rewriting stamps, which an earlier run had done.
-- [ ] `UPGRADING.md` is one page: update the plugin, run `/register-upgrade`,
+- [x] `UPGRADING.md` is one page: update the plugin, run `/register-upgrade`,
       review the pull request, with a table of each question and each stop.
       The manual route is an appendix of `08-adopting.md`, with how you know
       each step worked. "What an upgrade does not touch" says "an upgrade
       replaces only the launcher files you never edited" (rule 8, and the
-      standing requirement).
+      standing requirement). Closed 2026-12-16:
+      84 lines, three steps and the two tables; the six manual steps are
+      `08-adopting.md` Appendix A, each ending in **Done when**. Held by
+      `tests/test_adopter_guide.py`.
 - [ ] The skill reaches adopters through both marketplaces:
       `docs/promotion/published.json` records it `owed-upstream` until an
       incubator amendment ships it, and the entry is removed once the
