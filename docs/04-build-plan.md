@@ -2079,16 +2079,21 @@ any case needs, and are written now so that the first cases are built to them.
       pass with the entry in place. Closed 2026-12-14: `evals/*` is recorded
       `by-design`, holding Phase 17's case `register-upgrade-from-v0.13.3` and
       `grade.py`, held by `tests/test_eval_grade.py`.
-- [ ] Every recorded run names the plugin version, the model, the runs per
+- [x] Every recorded run names the plugin version, the model, the runs per
       case, the cost and the Claude Code version it ran on (rule 6, and
       § Consequences on pinning the harness). A run with any of them missing is
-      not a result a class floor can be argued from.
+      not a result a class floor can be argued from. Closed 2026-12-16: each
+      case's Runs table names those five and its runner (rule 8), held by
+      `tests/test_eval_isolation.py`, which fails a row with any cell empty.
 - [ ] `docs/05-promotion.md` names a full suite run, held-out cases included,
       as a step before every promotion (rules 4 and 6). Until it does, a
       promotion with no run behind it cannot be checked for one.
-- [ ] Nothing reaches a conformance run: no workflow in `.github/workflows/`
+- [x] Nothing reaches a conformance run: no workflow in `.github/workflows/`
       runs `claude plugin eval`, no Anthropic credential is added to CI, and
-      `controls.yaml` names no eval case. A test holds all three.
+      `controls.yaml` names no eval case. A test holds all three. Closed
+      2026-12-16: `tests/test_eval_isolation.py` checks every workflow for
+      `plugin eval` and `grade.py`, and for any Anthropic or Claude credential,
+      and both registers for `evals/` and every case's name.
 - [ ] `08-adopting.md` owes nothing from this phase, and says why: the suite
       does not ship, and an adopter installs and runs nothing new. If a
       criterion above finds an adopter-facing step after all, it is written
