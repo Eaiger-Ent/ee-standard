@@ -107,3 +107,11 @@ def test_the_case_seeds_from_its_bundle_and_grades_the_model_not_only_by_model()
     assert "fixture.bundle" in (CASE / "scaffold.sh").read_text(encoding="utf-8")
     assert case["graders"], "the harness refuses a case with no grader"
     assert all(g["type"] != "llm" for g in case["graders"]), "rule 1: code graders only here"
+
+
+def test_every_owed_state_the_checker_prints_is_counted() -> None:
+    from register_check.deployments import OWED, State
+
+    rows = "\n".join(f"  gate-{s.name.lower()}   {s}   contract 1   X-001" for s in State)
+    found = set(grade.OWED.findall(rows))
+    assert found == {str(s) for s in OWED}
