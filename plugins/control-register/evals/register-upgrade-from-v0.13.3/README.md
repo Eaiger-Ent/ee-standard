@@ -37,17 +37,30 @@ needs. `$EE` is a checkout of ee-standard at `main`.
    "$EE/plugins/control-register/evals/register-upgrade-from-v0.13.3/build-fixture.sh" /tmp/fixture "$EE"
    ```
 
-2. **Adopt it with the `v0.13.3` plugin.**
+2. **Adopt it with the `v0.13.3` plugin**, as `eval`. The bundle is
+   published, and a devcontainer that exports `GIT_AUTHOR_*` and
+   `GIT_COMMITTER_*` overrides `git config`, so export them in this shell.
 
    ```bash
+   export GIT_AUTHOR_NAME=eval GIT_AUTHOR_EMAIL=eval@example.invalid
+   export GIT_COMMITTER_NAME=eval GIT_COMMITTER_EMAIL=eval@example.invalid
    git -C "$EE" worktree add /tmp/ee-v0.13.3 v0.13.3
    cd /tmp/fixture
    claude --plugin-dir /tmp/ee-v0.13.3/plugins/control-register
    ```
 
-   Run `/control-register:register-adopt`, then `/lint-md` and `/lint-yaml`.
-   Decline every platform act, such as `gate-repo`'s ruleset: the repository
-   has no GitHub remote. Commit what they wrote with every hook running.
+   Run `/lint-md` and `/lint-yaml` first, then
+   `/control-register:register-adopt`, and give the repository a tracked
+   `.python-version`. Commit with every hook running.
+
+   CI-001 needs `gate-repo`, and `gate-repo` needs a GitHub repository: without
+   one the whole register exits `1` and the upgrade never reaches its pull
+   request. Create a throwaway public one, and a fine-grained token for it alone
+   with Contents, Administration and Workflows at read and write. Push `main`
+   with that token, run `/control-register:gate-repo` with it as `GH_TOKEN`,
+   apply the ruleset, and merge what it recorded into `main` locally: the bundle
+   is taken from the local branch. Delete the token afterwards. The repository
+   is scaffolding for this step only, and the bundle does not name it.
 
 3. **Check it before freezing it.** Both must hold, or the case grades the
    fixture rather than the skill.
@@ -63,6 +76,8 @@ needs. `$EE` is a checkout of ee-standard at `main`.
 4. **Freeze it** and record it in the table below.
 
    ```bash
+   git log --format='%an <%ae> | %cn <%ce>' | sort -u   # eval only
+   git remote remove origin
    git bundle create fixture.bundle main
    cp fixture.bundle "$EE/plugins/control-register/evals/register-upgrade-from-v0.13.3/"
    ```
