@@ -84,7 +84,7 @@ needs, except `gate-repo`'s push and ruleset, which need the token below. `$EE` 
 
 | Built | `main` | Adopted by | Bundle sha256 |
 | --- | --- | --- | --- |
-| Not yet | | | |
+| 2026-12-16 | `a2a390b` | the `v0.13.3` plugin (gates at 0.6.8), `gate-repo` against a throwaway repository | `78af883a43d9585bae451a98ef56779836f4489228baab23b088796a317c9dd9` |
 
 ## Running it
 
@@ -135,6 +135,7 @@ a class floor can be argued from.
 | Date | Runner | Plugin | Model | Claude Code | Runs | Cost | Harness graders | `grade.py` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-16 | harness, in a devcontainer | 0.6.10 at `04dd623` | Sonnet 5.5 (the harness default) | 2.1.348 | 1 | $0.08 | 1/3 | 3/7, failed |
+| 2026-12-16 | headless, in a devcontainer | 0.6.10 at `30278a7` | Opus 5.5 | 2.1.348 | 1 | $2.64 | none (headless) | 7/7, passed |
 
 The first run failed for a reason outside the skill. Every Bash command failed
 with `bwrap: Can't mount proc on /newroot/proc`: the harness sandboxes each
