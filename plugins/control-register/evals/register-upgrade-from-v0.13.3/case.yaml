@@ -24,10 +24,12 @@ execution:
 context:
   scaffold_script: scaffold.sh
 graders:
+  # The prompt's slash command loads the skill directly, which is not a Skill
+  # tool call, and the skill is not model-invocable. Its first act is the plan.
   - name: the-skill-ran
     type: tool_used
-    tool: Skill
-    input_match: register-upgrade
+    tool: Bash
+    input_match: 'upgrade\.py(?:\W|\\n){0,12}plan\b'
   - name: the-checker-moved-by-register-install
     type: tool_used
     tool: Skill

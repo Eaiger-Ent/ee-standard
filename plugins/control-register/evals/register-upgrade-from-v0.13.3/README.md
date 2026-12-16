@@ -113,7 +113,14 @@ a class floor can be argued from.
 
 | Date | Plugin | Model | Claude Code | Runs | Cost | Harness graders | `grade.py` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Not yet | | | | | | | |
+| 2026-12-16 | 0.6.10 at `04dd623` | Sonnet 5.5 (the harness default) | 2.1.348 | 1 | $0.08 | 1/3 | 3/7, failed |
+
+The first run failed for a reason outside the skill. Every Bash command failed
+with `bwrap: Can't mount proc on /newroot/proc`: the harness sandboxes each
+shell command with bubblewrap, and a devcontainer cannot mount `/proc` for it.
+The skill loaded, stopped at Step 0, and said why, writing nothing. The run also
+showed that `the-skill-ran` could never pass: a slash command in the prompt is
+not a Skill tool call. It now looks for the skill's `upgrade.py plan`.
 
 Before this case existed, the same upgrade ran by hand on a private adopter
 repository on 2026-12-14 (plugin 0.6.10 at `ea0f1b5`, Opus 5.5, Claude Code
