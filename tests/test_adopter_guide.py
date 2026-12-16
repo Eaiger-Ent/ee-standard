@@ -267,3 +267,20 @@ def test_the_upgrade_route_names_every_skill_outside_control_register() -> None:
     upgrading = (REPO_ROOT / "UPGRADING.md").read_text(encoding="utf-8")
     missing = [skill for skill in outside if f"`{skill}`" not in upgrading]
     assert not missing, f"UPGRADING.md never names {missing}, which deploy controls no gate does"
+
+
+def test_the_upgrade_route_is_one_page_and_the_manual_route_an_appendix() -> None:
+    """ADR 0069 rule 8: three steps and two tables in `UPGRADING.md`, the exact
+    sentence about the devcontainer, and the manual route in `08-adopting.md`
+    with how each of its steps is known to have worked."""
+    upgrading = (REPO_ROOT / "UPGRADING.md").read_text(encoding="utf-8")
+    steps = re.findall(r"^## \d — (.+)$", upgrading, re.MULTILINE)
+    assert steps == ["Update the plugin", "Run `/register-upgrade`", "Review the pull request"]
+    for table in ("## What it asks you", "## Where it stops"):
+        assert table in upgrading
+    assert "replaces only the launcher files you never edited" in " ".join(upgrading.split())
+    adopting = (REPO_ROOT / "docs/08-adopting.md").read_text(encoding="utf-8")
+    appendix = adopting.split("## Appendix A — Upgrading by hand", 1)[1]
+    manual = re.split(r"^### A\.\d — ", appendix, flags=re.MULTILINE)[1:]
+    assert len(manual) == 6
+    assert all("**Done when**" in step for step in manual)
