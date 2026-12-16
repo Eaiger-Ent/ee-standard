@@ -78,5 +78,12 @@ not a real project and holds nothing private.
 MD
 uv lock -q
 git add -A
-git -c user.name=eval -c user.email=eval@example.invalid commit -q -m "A repository built for the register-upgrade eval, before adoption"
+# The identity, as environment variables: a devcontainer that exports
+# GIT_AUTHOR_* and GIT_COMMITTER_* overrides `-c user.name`, and this commit
+# is published. Set in the repository too, for every adoption commit after it.
+export GIT_AUTHOR_NAME=eval GIT_AUTHOR_EMAIL=eval@example.invalid
+export GIT_COMMITTER_NAME=eval GIT_COMMITTER_EMAIL=eval@example.invalid
+git config user.name eval
+git config user.email eval@example.invalid
+git commit -q -m "A repository built for the register-upgrade eval, before adoption"
 echo "Built at $dest. Next: adopt it with the $ref plugin (README.md, step 2)."
