@@ -66,3 +66,32 @@ def test_every_recorded_run_names_what_rule_6_asks(case: Path) -> None:
     for run in runs:
         missing = [fact for fact in RUN_FACTS if not run.get(fact)]
         assert not missing, (run.get("Date"), missing)
+
+
+def test_promotion_names_a_full_suite_run_before_every_submission() -> None:
+    """Rules 4 and 6: the step is written where a submission can be checked
+    against it."""
+    text = (REPO_ROOT / "docs" / "05-promotion.md").read_text(encoding="utf-8")
+    section = text.split("### A suite run, before every submission", 1)
+    assert len(section) == 2, "docs/05-promotion.md has no suite-run step"
+    step = section[1].split("\n### ", 1)[0]
+    assert "plugins/control-register/evals/" in step
+    assert "held-out cases included" in step.replace("**", "")
+    assert "names the run" in step
+
+
+def test_nothing_in_the_plugin_reads_the_suite() -> None:
+    """`08-adopting.md` owes nothing from Phase 16 because the suite arrives with
+    the plugin but nothing an adopter runs reads it."""
+    plugin = EVALS.parent
+    readers = [
+        p.relative_to(plugin)
+        for p in plugin.rglob("*")
+        if p.is_file()
+        and EVALS not in p.parents
+        and "evals" in p.read_text(encoding="utf-8", errors="replace")
+    ]
+    assert readers == []
+    guide = (REPO_ROOT / "docs" / "08-adopting.md").read_text(encoding="utf-8")
+    row = next(line for line in guide.splitlines() if line.startswith("| The eval suite"))
+    assert "Nothing for you to do" in row and "plugins/control-register/evals/" in row

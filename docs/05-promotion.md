@@ -492,6 +492,35 @@ it cannot be tested before the promotion it tests. Saying so is the point —
 "the gate has been passed" is the sentence under which a bounded deviation
 becomes an unrecorded one.
 
+### A suite run, before every submission
+
+[ADR 0067](adr/0067-measure-a-skill-by-running-it.md) rules 4 and 6 put a
+suite run before every promotion. The promotion itself is the incubator's merge,
+which this repository does not run, so the step sits at the last act that is
+ours: **the submission.** Before any `control-register` skill goes to the
+incubator, new or amended:
+
+1. Run every case in
+   [`plugins/control-register/evals/`](../plugins/control-register/evals/) at
+   the plugin version being submitted, **held-out cases included**. A held-out
+   case is one whose `case.yaml` `tags` include `held-out`. It is run here, and
+   never while a `SKILL.md` is being changed (rule 4). Each case's `README.md`
+   says how to run it. In a devcontainer that is headless, graded by
+   `grade.py` (rule 8).
+2. Record each run in its case's Runs table, with every column filled
+   (rule 6). `tests/test_eval_isolation.py` fails a row with an empty cell.
+3. In § What was raised, and when, the submission's row names the run by date
+   and plugin version. If there was no run, the row says why.
+
+A failed case does not block the submission by itself. Rule 5 clusters failures
+before anything is patched. But a submission whose row names no run, and gives
+no reason, has skipped this step.
+
+**Where this stands.** The suite holds one case,
+`register-upgrade-from-v0.13.3`, and no held-out case yet. Row 23 was submitted
+before this step was written. The only run behind it is that case's headless
+pass on 2026-12-16, at plugin 0.6.10.
+
 ### What is ready, and what it is waiting on
 
 Everything below was done, so that when the gate opened the submission would be

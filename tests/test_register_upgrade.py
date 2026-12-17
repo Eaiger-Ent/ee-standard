@@ -226,9 +226,7 @@ jobs:
     assert "holds the uv version but not this digest" in text
 
 
-def test_a_value_absent_with_its_version_is_still_to_check(
-    tmp_path: Path, releases: Path
-) -> None:
+def test_a_value_absent_with_its_version_is_still_to_check(tmp_path: Path, releases: Path) -> None:
     workflow = """name: register-check
 on: [pull_request]
 jobs:
@@ -516,3 +514,36 @@ def test_the_cli_plan_exits_one_and_names_the_update_for_an_old_plugin(
     assert result.returncode == 1, result.stderr
     assert "/plugin update control-register@ee-standard" in result.stdout
     assert "0.6.8" in result.stdout
+
+
+def _section(text: str, heading: str) -> str:
+    return text.split(heading, 1)[1].split("\n## ", 1)[0]
+
+
+def test_one_plan_lists_everything_and_takes_one_answer_before_any_write() -> None:
+    """ADR 0069 rule 6, as written into the skill. No test can prove a model
+    follows it (ADR 0062 § Consequences); this holds what it is told."""
+    skill = (SCRIPT.parent.parent / "SKILL.md").read_text(encoding="utf-8")
+    plan = _section(skill, "## Step 3 — Show the plan, and confirm once")
+    items = [
+        "**The release:**",
+        "**The register:**",
+        "**Tool versions:**",
+        "**Launcher files:**",
+        "**The checker:**",
+        "**Gates owed a run:**",
+        "**Other plugins' skills owed a run:**",
+        "**The pull request:**",
+    ]
+    at = [plan.find(item) for item in items]
+    assert -1 not in at and at == sorted(at), "the plan names every change, in order"
+    assert "Options: **Upgrade all** / **Change an answer** /\n**Cancel**" in plan
+    assert "Nothing\nhas been written" in plan
+    # The plan comes before the first write.
+    assert skill.index("## Step 3") < skill.index("## Step 4 — Apply")
+    # Each gate's questions are read from its --plan, and an unlisted one is asked.
+    assert "with `--plan`" in _section(skill, "## Step 1")
+    assert "reference/pre-answered.md" in skill
+    apply = _section(skill, "## Step 4 — Apply")
+    assert "`--answers`" in apply
+    assert "A question a gate still\nasks was not in the plan. Pass it to the person." in apply
