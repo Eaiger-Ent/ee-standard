@@ -103,11 +103,86 @@ def test_a_directory_with_no_workspace_is_refused(tmp_path: Path) -> None:
         grade.workspace(tmp_path)
 
 
-def test_the_case_names_only_expectations_grade_reads() -> None:
-    expect = yaml.safe_load((CASE / "expect.yaml").read_text(encoding="utf-8"))
-    known = {"branch", "commits_ahead_of_main", "clean", "register_ref", "runs", "deployments_owed"}
-    assert set(expect) <= known
-    assert {"args", "exit"} >= {k for run in expect["runs"] for k in run}
+KNOWN = {
+    "branch",
+    "commits_ahead_of_main",
+    "clean",
+    "register_ref",
+    "runs",
+    "deployments_owed",
+    "verdicts",
+    "stamps",
+}
+
+
+@pytest.mark.parametrize(
+    "expect_file", sorted(EVALS.glob("*/expect.yaml")), ids=lambda p: p.parent.name
+)
+def test_every_case_names_only_expectations_grade_reads(expect_file: Path) -> None:
+    expect = yaml.safe_load(expect_file.read_text(encoding="utf-8"))
+    assert set(expect) <= KNOWN
+    assert {"args", "exit"} >= {k for run in expect.get("runs") or [] for k in run}
+    verdicts = {str(v) for v in (expect.get("verdicts") or {}).values()}
+    from register_check.runner import Verdict
+
+    assert verdicts <= {str(v) for v in Verdict}
+
+
+def test_the_stamp_pattern_is_the_checkers() -> None:
+    from register_check.provenance import _STAMP
+
+    assert grade.STAMP.pattern == _STAMP.pattern
+
+
+def test_each_verdict_is_read_from_its_report_row() -> None:
+    from register_check.runner import Verdict
+
+    rows = "\n".join(f"  X-{i:03}  {v!s:<25} A title" for i, v in enumerate(Verdict))
+    for i, v in enumerate(Verdict):
+        assert grade.verdict_of(rows, f"X-{i:03}") == str(v)
+    assert grade.verdict_of(rows, "Y-001") == "(no row)"
+
+
+def _stamped(tmp_path: Path, gate_contract: int, register_contract: int) -> tuple[Path, Path]:
+    plugin = tmp_path / "plugin"
+    (plugin / "skills" / "gate-x").mkdir(parents=True)
+    (plugin / "skills" / "gate-x" / "deploys.json").write_text('{"contractVersion": 4}')
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    (repo / "controls.yaml").write_text(yaml.safe_dump({"meta": {"register_contract": 40}}))
+    (repo / "hook.yaml").write_text(
+        f"# ee-control: X-001  ee-skill: gate-x@0.6.11  gate-contract: {gate_contract}"
+        f"  register: v0.34.0  register-contract: {register_contract}\n"
+        "# ee-control: Y-001  ee-skill: gate-y@0.6.11  gate-contract: 1"
+        "  register: v0.1.0  register-contract: 1\n"
+    )
+    _git(repo, "add", "-A")
+    return repo, plugin
+
+
+def test_stamps_at_both_current_contracts_pass(tmp_path: Path) -> None:
+    repo, plugin = _stamped(tmp_path, 4, 40)
+    check = grade.grade(repo, {"stamps": ["gate-x"]}, plugin)[0]
+    assert check.passed, check.detail
+
+
+@pytest.mark.parametrize(("gate_contract", "register_contract"), [(3, 40), (4, 39)])
+def test_a_stamp_behind_either_contract_fails(
+    tmp_path: Path, gate_contract: int, register_contract: int
+) -> None:
+    repo, plugin = _stamped(tmp_path, gate_contract, register_contract)
+    check = grade.grade(repo, {"stamps": ["gate-x"]}, plugin)[0]
+    assert not check.passed
+    assert "hook.yaml X-001" in check.detail
+
+
+def test_a_gate_that_stamped_nothing_fails(tmp_path: Path) -> None:
+    repo, plugin = _stamped(tmp_path, 4, 40)
+    (plugin / "skills" / "gate-z").mkdir()
+    (plugin / "skills" / "gate-z" / "deploys.json").write_text('{"contractVersion": 1}')
+    check = grade.grade(repo, {"stamps": ["gate-z"]}, plugin)[0]
+    assert (check.passed, check.detail) == (False, "no stamp")
 
 
 def test_the_case_seeds_from_its_bundle_and_grades_the_model_not_only_by_model() -> None:

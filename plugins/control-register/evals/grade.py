@@ -26,6 +26,7 @@ does not, 2 when the workspace or the case cannot be read.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -53,6 +54,15 @@ SAFE_GIT = {
 #: `register_check.deployments.OWED`, as `State` prints them (with a space).
 #: Spelled here because this script runs outside the workspace's environment.
 OWED = re.compile(r"^\s*gate-\S+\s+(STALE|NEVER DEPLOYED|UNRECORDED)\s", re.MULTILINE)
+#: A provenance stamp: `register_check.provenance._STAMP`, spelled here for the
+#: same reason, and held to it by `tests/test_eval_grade.py`.
+STAMP = re.compile(
+    r"ee-control:\s*(?P<control>\S+)\s+"
+    r"ee-skill:\s*(?P<skill>\S+?)@(?P<skill_version>\S+)\s+"
+    r"(?:gate-contract:\s*(?P<gate_contract>\d+)\s+)?"
+    r"register:\s*v(?P<register_version>\d+\.\d+\.\d+)\s+"
+    r"register-contract:\s*(?P<register_contract>\d+)"
+)
 
 
 @dataclass
@@ -104,6 +114,15 @@ def grade(repo: Path, expect: dict[str, Any], plugin: Path | None) -> list[Check
         ref = str((tool.get("install") or {}).get("ref"))
         checks.append(Check("register names the checker at", ref == expect["register_ref"], ref))
     checker = ["uv", "run", "--frozen", "register-check", "--repo", str(repo)]
+    verdicts = expect.get("verdicts") or {}
+    if verdicts:
+        args = ["run", *(a for c in verdicts for a in ("--control", str(c)))]
+        out = _run([*checker, *args], repo).stdout
+        for control, want in verdicts.items():
+            got = verdict_of(out, str(control))
+            checks.append(Check(f"{control} verdict", got == want, got))
+    for gate in expect.get("stamps") or []:
+        checks.append(_stamps(repo, str(gate), plugin))
     for run in expect.get("runs") or []:
         args = [str(a) for a in run.get("args") or []]
         result = _run([*checker, *args], repo)
@@ -124,6 +143,47 @@ def grade(repo: Path, expect: dict[str, Any], plugin: Path | None) -> list[Check
             )
         )
     return checks
+
+
+def verdict_of(report: str, control: str) -> str:
+    """The verdict a `run` report gives a control: its row is the ID, then the
+    verdict padded to its column, then the title."""
+    row = re.search(rf"^  {re.escape(control)}\s+(.+?)\s{{2,}}", report, re.MULTILINE)
+    return row.group(1) if row else "(no row)"
+
+
+def _stamps(repo: Path, gate: str, plugin: Path | None) -> Check:
+    """Every stamp the gate wrote carries the gate's `deploys.json`
+    `contractVersion` and the register's current `register_contract`."""
+    name = f"{gate} stamps"
+    if plugin is None:
+        return Check(name, False, "no plugin to read deploys.json from")
+    deploys = plugin / "skills" / gate / "deploys.json"
+    if not deploys.is_file():
+        return Check(name, False, f"no {deploys}")
+    gate_contract = json.loads(deploys.read_text(encoding="utf-8"))["contractVersion"]
+    register = yaml.safe_load((repo / "controls.yaml").read_text(encoding="utf-8"))
+    register_contract = register["meta"]["register_contract"]
+    found: list[str] = []
+    wrong: list[str] = []
+    for rel in _git(repo, "ls-files", "-z").split("\0"):
+        path = repo / rel
+        if not rel or not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for stamp in STAMP.finditer(text):
+            if stamp["skill"] != gate:
+                continue
+            found.append(rel)
+            got = (stamp["gate_contract"], stamp["register_contract"])
+            if got != (str(gate_contract), str(register_contract)):
+                wrong.append(
+                    f"{rel} {stamp['control']} gate-contract {got[0]}, register-contract {got[1]}"
+                )
+    if not found:
+        return Check(name, False, "no stamp")
+    want = f"gate-contract {gate_contract}, register-contract {register_contract}"
+    return Check(name, not wrong, "; ".join(wrong) or f"{len(found)} stamped, all {want}")
 
 
 def main(argv: list[str]) -> int:

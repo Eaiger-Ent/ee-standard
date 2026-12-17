@@ -34,6 +34,7 @@ prevent, so the gaps are stated rather than glossed.
 | `kind: remote` verification of platform state | **Exists**, needs a token | § 4.1 below |
 | Reading the chain from a control to a blocked merge | **Exists**, needs a token | § 4.2 below |
 | A CI run that **fails** when a control cannot be verified | **Exists**; give CI a credential first | § 4.3 below |
+| The eval suite — how this repository measures its skills (ADR 0067) | **Nothing for you to do.** It arrives inside the plugin, but no skill, hook or check reads it, and you install and run nothing new | `plugins/control-register/evals/`, which only the maintainers run |
 
 So today, adoption is: install the plugin (§ 0.0), do § 1 by hand, copy the
 devcontainer, install the

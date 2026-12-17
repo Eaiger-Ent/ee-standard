@@ -2073,7 +2073,12 @@ any case needs, and are written now so that the first cases are built to them.
       provenance stamp whose `gate-contract` is the gate's `deploys.json`
       `contractVersion` and whose `register-contract` is the register's current
       one. Any `type: llm` grader in a case judges only what no code can decide,
-      and carries no more weight than its code graders.
+      and carries no more weight than its code graders. Built 2026-12-17:
+      `grade.py` reads `verdicts:` (each control's report row) and `stamps:`
+      (every stamp a gate wrote, at its `deploys.json` `contractVersion` and the
+      register's `register_contract`) from a case's `expect.yaml`, held by
+      `tests/test_eval_grade.py`. Unticked until a gate case names both and
+      passes on them, which the `gate-secrets` case above will be.
 - [x] The suite lives at `plugins/control-register/evals/`, and
       `docs/promotion/published.json` records that directory as a `by-design`
       difference from the published copy (rule 7). `published.json`'s tests
@@ -2086,19 +2091,27 @@ any case needs, and are written now so that the first cases are built to them.
       not a result a class floor can be argued from. Closed 2026-12-16: each
       case's Runs table names those five and its runner (rule 8), held by
       `tests/test_eval_isolation.py`, which fails a row with any cell empty.
-- [ ] `docs/05-promotion.md` names a full suite run, held-out cases included,
+- [x] `docs/05-promotion.md` names a full suite run, held-out cases included,
       as a step before every promotion (rules 4 and 6). Until it does, a
-      promotion with no run behind it cannot be checked for one.
+      promotion with no run behind it cannot be checked for one. Closed
+      2026-12-17: § A suite run, before every submission, which puts it at the
+      submission, the last act that is ours, and has each submission's row
+      name its run. Held by `tests/test_eval_isolation.py`.
 - [x] Nothing reaches a conformance run: no workflow in `.github/workflows/`
       runs `claude plugin eval`, no Anthropic credential is added to CI, and
       `controls.yaml` names no eval case. A test holds all three. Closed
       2026-12-16: `tests/test_eval_isolation.py` checks every workflow for
       `plugin eval` and `grade.py`, and for any Anthropic or Claude credential,
       and both registers for `evals/` and every case's name.
-- [ ] `08-adopting.md` owes nothing from this phase, and says why: the suite
+- [x] `08-adopting.md` owes nothing from this phase, and says why: the suite
       does not ship, and an adopter installs and runs nothing new. If a
       criterion above finds an adopter-facing step after all, it is written
-      there with how you know it worked.
+      there with how you know it worked. Closed 2026-12-17, with one
+      correction: the suite does arrive inside the plugin from this
+      repository's marketplace, though not from `ee-skills` (rule 7). Nothing
+      in the plugin reads it, so the Status table's row says there is nothing
+      to do. Held by `tests/test_eval_isolation.py`, which fails any plugin
+      file outside `evals/` that names it.
 
 ## Phase 17 — An upgrade is one command
 
@@ -2170,11 +2183,17 @@ harness measures it.
       `register-check deployments` reads `CURRENT` for both (rule 5). Closed
       2026-12-13: the same script and test file, which also holds the script's
       list of files to the one `deployments` compares.
-- [ ] One plan lists every change from the four criteria above, every owed
+- [x] One plan lists every change from the four criteria above, every owed
       gate's `--plan` and every lint skill owed a run, in plain English, with
       **Upgrade all**, **Change an answer** and **Cancel**, before anything is
       written. A question the plan did not show is still asked (rule 6,
-      ADR 0062).
+      ADR 0062). Closed 2026-12-17, as Phase 13 closed the same rule: Steps 1
+      to 4 of the skill's `SKILL.md`, held by
+      `test_one_plan_lists_everything_and_takes_one_answer_before_any_write`.
+      No test can prove a model follows them (ADR 0062 § Consequences). The
+      2026-12-16 headless run answered **Upgrade all** to its plan. Its record
+      does not say whether a gate asked a question the plan had missed, so
+      that half has not been seen in a run.
 - [x] The skill works on a new branch, runs the whole register, commits, and
       opens the pull request. Nothing in it merges (rule 7). Closed 2026-12-14:
       the same run branched `upgrade/v0.13.5` from an up-to-date `main`, ran
