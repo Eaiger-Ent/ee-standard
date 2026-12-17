@@ -136,11 +136,9 @@ contract 19 added the field for exactly this, after the rule shipped without it.
 
 ### 2. Read the platform's current state
 
-```bash
-gh api "repos/$OWNER/$NAME" --jq '.default_branch'
-gh api "repos/$OWNER/$NAME/rulesets" --jq '.[] | {id, name, target, enforcement}'
-gh api "repos/$OWNER/$NAME/branches/$DEFAULT/protection" 2>/dev/null
-```
+Run `bash "${CLAUDE_SKILL_DIR}/scripts/read-platform.sh" "$OWNER" "$NAME"`. It prints
+`DEFAULT_BRANCH`, `RULESETS`, `LEGACY_PROTECTION` and `PLAN_LIMIT` as `KEY=VALUE` lines
+(its header and `tests/test-read-platform.sh`); exit `1` is an unreadable repo: stop.
 
 | State var | From |
 | --- | --- |
@@ -152,9 +150,9 @@ gh api "repos/$OWNER/$NAME/branches/$DEFAULT/protection" 2>/dev/null
 | `TOKEN_SCOPE` | whether the token can write rulesets |
 | `PLAN_LIMIT` | whether a `403` from the rulesets read is the plan refusing rulesets, not the token |
 
-**A `403` from the rulesets read may be the plan, not the token.** Classify it
-as `${CLAUDE_PLUGIN_ROOT}/reference/plan-limits.md` says, and set `PLAN_LIMIT`
-from that, never from the status code.
+**A `403` from the rulesets read may be the plan, not the token.** The script sets
+`PLAN_LIMIT` from the refusal's message as `${CLAUDE_PLUGIN_ROOT}/reference/plan-limits.md`
+says, never from the status code, and prints the header that page reads to rule out scope.
 
 **If `TOKEN_SCOPE` shows no `administration: write` and `PLAN_LIMIT` is not
 set,** stop before writing anything. Say which permission is missing and who

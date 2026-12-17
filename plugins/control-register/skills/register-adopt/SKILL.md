@@ -209,12 +209,9 @@ tell a reader there is an act they owe, and there is not.
 
 ### A failing *dispatch elsewhere* control stops the run here
 
-If one fails — on a first adoption DOC-001 and YML-001 both do — emit **Blocked**:
-the operator runs the named skills, then this one again.
-`gate-supply-chain` wires SUP-001 at `pre-push`, SUP-001 fails while `lint-md`'s
-`package-lock.json` is untracked, and Step 4 pushes before `gate-repo` — so the run
-would stop at its own push, and those skills start only when a human types them.
-Run first, they also hand `gate-supply-chain` the node ecosystem to cover.
+If one fails, as DOC-001 and YML-001 do on a first adoption, emit **Blocked**: the
+operator runs those skills, then this one. Otherwise SUP-001 fails at Step 4's push
+on `lint-md`'s untracked lockfile, and run first they give the node ecosystem to cover.
 
 ---
 
@@ -314,9 +311,12 @@ body digest. A call the plan did not list, or whose body has changed since, is
 asked by the gate. Never pass a flag that suppresses one.
 
 **Then write the answers.** After the answer, and before Step 4, write every
-accepted row to `$(git rev-parse --git-dir)/register-adopt/answers.json`, in
-the shape `${CLAUDE_PLUGIN_ROOT}/reference/pre-answered.md` gives. It sits inside `.git`, so it is never tracked or
-committed. On **Cancel**, write nothing.
+accepted row to `$(git rev-parse --git-dir)/register-adopt/answers.json`, in the
+shape `${CLAUDE_PLUGIN_ROOT}/reference/pre-answered.md` gives. It sits inside
+`.git`, so it is never tracked or committed. A file left by an earlier run is
+overwritten whole, never merged: its answers were given to a different plan, and
+a row carried over from it would answer a call this plan never showed. On
+**Cancel**, write nothing.
 
 ---
 
