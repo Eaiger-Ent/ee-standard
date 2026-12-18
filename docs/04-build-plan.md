@@ -2066,7 +2066,12 @@ any case needs, and are written now so that the first cases are built to them.
       builds the starting repository from that commit and that register
       contract, both recorded in the case, with no cleaning or trimming (rule 2).
       Its result is recorded both times: a run that failed for a reason the
-      record names, then a run that passed.
+      record names, then a run that passed. Built 2026-12-18 as
+      `evals/gate-secrets-on-1e21364`, with one edit by hand on top of the tree
+      and the register: the Python floor, `>=3.13` to `>=3.15`. The `v0.13.6`
+      checker needs 3.14, and `/register-install` cannot add it below that.
+      Waiting on its fixture, which needs a real `/register-install` run, and
+      then its two runs.
 - [ ] A case is graded by `register-check` and not by a model (rule 1). It
       passes when the repository left behind gets the verdict the case names
       for each control the skill deploys, the exit code the case names, and a

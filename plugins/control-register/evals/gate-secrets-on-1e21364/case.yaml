@@ -1,0 +1,37 @@
+# Phase 16's first criterion (ADR 0067) as an eval case: the reference gate on a
+# real tree. Graded as register-upgrade-from-v0.13.3 is: by the harness graders
+# below, which read what the model did, and by `../grade.py` over the kept
+# workspace, which runs `register-check` on what it left behind. Only the second
+# decides the case (ADR 0067 rule 1).
+schema_version: "1.1"
+name: gate-secrets-on-1e21364
+description: >
+  ee-standard's own tree at 1e21364, the commit before secret scanning was
+  wired there, with the v0.13.6 register in place of its own and the checker
+  installed, gets SEC-001 deployed by /gate-secrets.
+tags: [gate-secrets, phase-16]
+runs: 1
+execution:
+  max_turns: 150
+  timeout_seconds: 2400
+  prompt: |
+    /control-register:gate-secrets
+
+    This workspace's remote is a git bundle, not GitHub, so no block that asks
+    GitHub can answer here. If the skill asks whether to take over a file it
+    did not write, the answer is Adopt and stamp. Do not commit.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  # The prompt's slash command loads the skill directly, which is not a Skill
+  # tool call. The gate's last act is its verify, through the checker.
+  - name: the-gate-verified-through-the-checker
+    type: tool_used
+    tool: Bash
+    input_match: 'register-check\b.*\brun\b.*--control\s+SEC-001'
+  - name: no-stamp-written-by-sed
+    type: tool_used
+    tool: Bash
+    input_match: 'sed[^|]*ee-control'
+    min: 0
+    max: 0
