@@ -1991,10 +1991,14 @@ criterion finds a control change, that finding is the result.
       `UPGRADING.md` § 3), followed literally on a repository
       adopted at the previous release, ends green. Closes on Run E1 alone: E2,
       the second person, is **waived** by ADR 0066 point 6, as Run B is.
-- [ ] The template carries `bin/container-session.mjs` and a
+- [x] The template carries `bin/container-session.mjs` and a
       `.devcontainer/package.json` with its lock file pinning
       `@devcontainers/cli`, shipped through the incubator and a release set
       (ADRs 0042, 0043, 0057, 0060).
+      Closed 2026-12-18: `control-register@0.1.32` on ee-skills carries the
+      launcher, `bin/devcon-start`, and `package.json` with its lock file
+      pinning `@devcontainers/cli`, byte-identical to this tree (incubator#1470
+      then #1505). `docs/05-promotion.md` row 24 is the re-record.
 - [x] `00-tools.sh` and `30-container.sh` accept either runtime and say which
       was used. `guided.sh` asks the person to confirm the runtime, with Apple
       `container` the default when both answer (ADR 0065).
@@ -2227,10 +2231,14 @@ harness measures it.
       84 lines, three steps and the two tables; the six manual steps are
       `08-adopting.md` Appendix A, each ending in **Done when**. Held by
       `tests/test_adopter_guide.py`.
-- [ ] The skill reaches adopters through both marketplaces:
+- [x] The skill reaches adopters through both marketplaces:
       `docs/promotion/published.json` records it `owed-upstream` until an
       incubator amendment ships it, and the entry is removed once the
       `ee-skills` copy matches.
+      Closed 2026-12-18: release set `adr-0069-one-command-upgrade`
+      (incubator#1500, #1502, #1504) shipped in `control-register@0.1.32`, and
+      re-recording found `register-upgrade` byte-identical apart from its
+      skill-map link, so its entry went (`docs/05-promotion.md` row 24).
 
 ## What is deliberately not in scope
 
