@@ -60,7 +60,7 @@ jobs:
       - name: Install uv
         run: |
           # renovate: datasource=pypi depName=uv
-          pip install uv==0.13.16
+          pip install uv==0.14.0
 
       # ee-control: SUP-001  ee-skill: gate-supply-chain@0.6.9  gate-contract: 9  register: v0.34.0  register-contract: 40
       #
