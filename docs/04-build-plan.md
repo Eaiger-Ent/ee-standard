@@ -2061,7 +2061,7 @@ case the whole of its own criterion: `gate-secrets` here, and Phase 17's
 run, failed for a known reason and passed. The criteria after the first are what
 any case needs, and are written now so that the first cases are built to them.
 
-- [ ] The first case runs: `gate-secrets` on `1e21364`, with the current
+- [x] The first case runs: `gate-secrets` on `1e21364`, with the current
       register in place of its own, under `claude plugin eval`. Its scaffold
       builds the starting repository from that commit and that register
       contract, both recorded in the case, with no cleaning or trimming (rule 2).
@@ -2075,8 +2075,11 @@ any case needs, and are written now so that the first cases are built to them.
       the same day for two reasons its record names: Claude Code's protected
       paths denied the two writes a headless run cannot approve, and no gate
       staged what it wrote, which the checker's read-back needs. Every gate
-      now stages its own files before its verify. Waiting on a run that passes.
-- [ ] A case is graded by `register-check` and not by a model (rule 1). It
+      now stages its own files before its verify. Closed 2026-12-18: the
+      second run, headless under ADR 0067 rule 8 (the harness cannot sandbox a
+      shell in a devcontainer), passed 5/5 on the plugin at `9185cee`, with
+      every file it wrote staged and no permission denied.
+- [x] A case is graded by `register-check` and not by a model (rule 1). It
       passes when the repository left behind gets the verdict the case names
       for each control the skill deploys, the exit code the case names, and a
       provenance stamp whose `gate-contract` is the gate's `deploys.json`
@@ -2086,8 +2089,12 @@ any case needs, and are written now so that the first cases are built to them.
       `grade.py` reads `verdicts:` (each control's report row) and `stamps:`
       (every stamp a gate wrote, at its `deploys.json` `contractVersion` and the
       register's `register_contract`) from a case's `expect.yaml`, held by
-      `tests/test_eval_grade.py`. Unticked until a gate case names both and
-      passes on them, which the `gate-secrets` case above will be.
+      `tests/test_eval_grade.py`. Closed 2026-12-18: `gate-secrets-on-1e21364`
+      names both, has no `type: llm` grader, and passed on them. Its six
+      stamps were at gate-contract 10 and register-contract 40, and the exit
+      was `3`. Its first run also showed `grade.py` reading stamps from the
+      working tree where the checker reads the index. It now reads the index,
+      held to `stamps_by_file` by a test.
 - [x] The suite lives at `plugins/control-register/evals/`, and
       `docs/promotion/published.json` records that directory as a `by-design`
       difference from the published copy (rule 7). `published.json`'s tests
