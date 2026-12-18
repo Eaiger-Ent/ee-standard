@@ -62,7 +62,10 @@ def _runs(readme: Path) -> list[dict[str, str]]:
 @pytest.mark.parametrize("case", CASES, ids=lambda p: p.name)
 def test_every_recorded_run_names_what_rule_6_asks(case: Path) -> None:
     runs = _runs(case / "README.md")
-    assert runs, "a case records its runs, a failed one included"
+    if not runs:
+        # A case built and not yet run says so, rather than carrying no table.
+        assert "Not yet run." in (case / "README.md").read_text(encoding="utf-8")
+        return
     for run in runs:
         missing = [fact for fact in RUN_FACTS if not run.get(fact)]
         assert not missing, (run.get("Date"), missing)

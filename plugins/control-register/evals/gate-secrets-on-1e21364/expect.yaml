@@ -1,0 +1,18 @@
+# What `../grade.py` holds the kept workspace to. Every check runs the
+# repository's own pinned checker, as its CI would (ADR 0067 rule 1). The
+# starting repository reads SEC-001 FAIL, SEC-002 FAIL and SEC-003 UNCLASSIFIED.
+#
+# The gate's verify, with the verdicts it names. The remote blocks cannot
+# answer, because origin is the bundle and not GitHub, so the run exits 3.
+runs:
+  - args: [run, --control, SEC-001, --control, SEC-002, --control, SEC-003]
+    exit: 3
+verdicts:
+  # Every file block passes; push protection cannot be asked.
+  SEC-001: UNCLASSIFIED
+  SEC-002: PASS
+  # Its file block passes; both of its blocks that ask GitHub cannot.
+  SEC-003: UNCLASSIFIED
+# Every stamp the gate wrote, at its deploys.json contractVersion and the
+# register's register_contract.
+stamps: [gate-secrets]
