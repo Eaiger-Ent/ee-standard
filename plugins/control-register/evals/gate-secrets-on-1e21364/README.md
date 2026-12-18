@@ -157,6 +157,7 @@ check alone proves nothing.
 | Date | Runner | Plugin | Model | Claude Code | Runs | Cost | Harness graders | `grade.py` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-18 | headless, in a devcontainer, `--allowedTools` | 0.6.11 at `4648ee0` | Opus 5.5 | 2.1.352 | 1 | $0.92 | none (headless) | 2/5 as graded then; 1/5 by the corrected stamp check; failed |
+| 2026-12-18 | headless, in a devcontainer, `bypassPermissions` | 0.6.11 at `9185cee` | Opus 5.5 | 2.1.352 | 1 | $0.79 | none (headless) | 5/5, passed |
 
 **The first run failed, for two reasons.**
 
@@ -176,3 +177,11 @@ check alone proves nothing.
 The run also showed `grade.py` disagreeing with the checker. It read stamps from
 the working tree and passed its stamp check where the checker found none. It now
 reads the index, as the checker does, and a test holds the two together.
+
+**The second run passed.** With both writes allowed and the gates staging
+their own files, it took 17 turns. It left `.pre-commit-config.yaml`,
+`.devcontainer/setup.sh` and `.gitignore` modified, and
+`.github/workflows/register-check.yml` added. All four were staged, nothing was
+committed, and no permission was denied. Six stamps, all at gate-contract 10
+and register-contract 40. The gate's own verify exited `3`: every file block
+passed, and the blocks that ask GitHub could not answer against a bundle.
