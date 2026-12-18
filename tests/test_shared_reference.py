@@ -40,6 +40,7 @@ SHARED_HEADINGS = {
     "plan-limits.md": "When the platform refuses on the plan, not the token",
     "pre-answered.md": "A question the adoption plan showed is answered by the plan",
     "pre-commit-runner.md": "Before you write a pre-commit hook, make sure something runs it",
+    "stage-what-you-wrote.md": "Stage the files you wrote, before you verify them",
     "template-layout.md": "A template is written below its marker, indented to where it goes",
     "unattended.md": "Running without being asked the same question again",
     "write-narration.md": "Say what each write is for, before you make it",
@@ -185,7 +186,7 @@ def test_every_shared_file_a_skill_reads_is_a_co_update_partner(skill: Path) -> 
     if not reads:
         return
     assert heading, f"{skill.name} reads {reads} and has no Co-update partners section"
-    rest = text[heading.end():]
+    rest = text[heading.end() :]
     following = re.search(r"^#{1,2} ", rest, re.M)
     section = rest[: following.start()] if following else rest
     unnamed = [name for name in reads if f"reference/{name}" not in section]
@@ -193,3 +194,27 @@ def test_every_shared_file_a_skill_reads_is_a_co_update_partner(skill: Path) -> 
         f"{skill.name} reads {unnamed} but its Co-update partners section does not "
         "name them, so whoever edits the shared file cannot see this skill depends on it"
     )
+
+
+@pytest.mark.parametrize(
+    "skill", [s for s in SKILLS if s.name.startswith("gate-")], ids=lambda p: p.name
+)
+def test_every_gate_stages_what_it_wrote_before_its_verify(skill: Path) -> None:
+    """The checker reads stamps from git's index, and a gate verifies before
+    anything is committed. The first run of the eval case
+    `gate-secrets-on-1e21364` wrote its stamps and staged none of them, so its
+    own read-back found no stamp (2026-12-18)."""
+    text = _skill_text(skill)
+    verify = re.search(r"^## Step \d+ — Verify[^\n]*\n(.*?)^```", text, re.M | re.S)
+    assert verify, f"{skill.name}: no verify step"
+    assert "${CLAUDE_PLUGIN_ROOT}/reference/stage-what-you-wrote.md" in verify.group(1), (
+        f"{skill.name}: verifies without staging what it wrote first"
+    )
+
+
+def test_the_staging_rule_still_names_paths_and_forbids_a_commit() -> None:
+    """The half of the test above that the gates no longer hold."""
+    text = (REFERENCE / "stage-what-you-wrote.md").read_text(encoding="utf-8")
+    assert 'git -C "$REPO" add -- <each path this run wrote>' in text
+    assert "never `git add -A`" in text
+    assert "Never commit" in text
