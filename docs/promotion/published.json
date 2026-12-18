@@ -20,15 +20,15 @@
     },
     "skills/gate-*/SKILL.md": {
       "stance": "owed-upstream",
-      "why": "Every gate stages the files it wrote, by name, before its verify, pointing at reference/stage-what-you-wrote.md: the checker reads stamps from git's index, and the first run of the eval case gate-secrets-on-1e21364 (2026-12-18) wrote its stamps and staged none, so its own read-back found no stamp. One pointer line and one co-update partner line per gate; gate-quality, gate-repo and gate-supply-chain reflowed a paragraph each to stay within 500 lines. Their skill-map links differ by design, as for every other SKILL.md."
+      "why": "Every gate stages the files it wrote, by name, before its verify, pointing at reference/stage-what-you-wrote.md: the checker reads stamps from git's index, and the first run of the eval case gate-secrets-on-1e21364 (2026-12-18) wrote its stamps and staged none, so its own read-back found no stamp. One pointer line and one co-update partner line per gate; gate-quality, gate-repo and gate-supply-chain reflowed a paragraph each to stay within 500 lines. Their skill-map links differ by design, as for every other SKILL.md. Submitted 2026-12-18 as incubator#1527 to #1532, one per gate (release set stage-before-verify)."
     },
     "reference/stage-what-you-wrote.md": {
       "stance": "owed-upstream",
-      "why": "The staging rule every gate points at, held once (ADR 0036). Here only."
+      "why": "The staging rule every gate points at, held once (ADR 0036). Here only. Submitted 2026-12-18 on every branch of release set stage-before-verify (incubator#1527 to #1532)."
     },
     "skills/register-install/SKILL.md": {
       "stance": "owed-upstream",
-      "why": "Step 3 asks to raise a Python floor below the checker's, read from uv's own refusal, never with --yes (2026-12-18, found building the gate-secrets eval fixture); not yet sent. Everything else in it shipped at 0.1.32 (incubator#1502). Its skill-map link differs by design, as for every other SKILL.md."
+      "why": "Step 3 asks to raise a Python floor below the checker's, read from uv's own refusal, never with --yes (2026-12-18, found building the gate-secrets eval fixture); submitted 2026-12-18 as incubator#1533. Everything else in it shipped at 0.1.32 (incubator#1502). Its skill-map link differs by design, as for every other SKILL.md."
     },
     "evals/*": {
       "stance": "by-design",
