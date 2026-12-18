@@ -211,7 +211,7 @@ def test_the_skill_reads_both_halves_from_the_register() -> None:
     # The skill reads the address with `yq`, which spells the key
     # `.tools["register-check"].install`; the dotted form is what the prose and
     # the error table use. Either spelling is the field being named.
-    assert "register-check\"].install" in text or "tools.register-check.install" in text
+    assert 'register-check"].install' in text or "tools.register-check.install" in text
     assert "git_dependency" in text
     assert "add_dev_dependency" in text
 
@@ -287,3 +287,18 @@ def test_the_probe_both_skills_run_is_a_command_the_checker_accepts(
         main([flag])
     assert exit_info.value.code == 0, f"`register-check {flag}` is not a command the CLI accepts"
     assert capsys.readouterr().out.strip().startswith("register-check ")
+
+
+def test_a_python_floor_below_the_checkers_is_asked_about_never_raised_unasked() -> None:
+    """The gate-secrets eval fixture (2026-12-18): at `requires-python = ">=3.13"`
+    `uv add` refused the 3.14 checker, and the skill stopped on resolver output.
+    The floor is read from uv's own line, never from the skill, and raising it
+    is the repository's decision, which `--yes` does not make."""
+    install = SKILL_TEXT.split("## Step 3 — Install", 1)[1].split("\n## ", 1)[0]
+    assert "`register-check==<version> only supports >=<floor>`" in install
+    assert "never from this file or from memory" in install
+    assert "Options: **Raise it and retry** / **Cancel**." in install
+    assert "`--yes` answers the install, not\nthis" in install
+    assert ".python-version" in install
+    errors = SKILL_TEXT.split("## Error handling", 1)[1].split("\n## ", 1)[0]
+    assert "Python floor is above the repository's `requires-python`" in errors
