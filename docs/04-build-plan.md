@@ -2070,8 +2070,8 @@ any case needs, and are written now so that the first cases are built to them.
       `evals/gate-secrets-on-1e21364`, with one edit by hand on top of the tree
       and the register: the Python floor, `>=3.13` to `>=3.15`. The `v0.13.6`
       checker needs 3.14, and `/register-install` cannot add it below that.
-      Waiting on its fixture, which needs a real `/register-install` run, and
-      then its two runs.
+      Its fixture was frozen the same day from a real `/register-install` run
+      (`f327abe`), and graded untouched it scores 1/5. Waiting on its two runs.
 - [ ] A case is graded by `register-check` and not by a model (rule 1). It
       passes when the repository left behind gets the verdict the case names
       for each control the skill deploys, the exit code the case names, and a
