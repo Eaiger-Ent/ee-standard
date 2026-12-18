@@ -166,11 +166,11 @@ def _stamps(repo: Path, gate: str, plugin: Path | None) -> Check:
     register_contract = register["meta"]["register_contract"]
     found: list[str] = []
     wrong: list[str] = []
-    for rel in _git(repo, "ls-files", "-z").split("\0"):
-        path = repo / rel
-        if not rel or not path.is_file():
-            continue
-        text = path.read_text(encoding="utf-8", errors="replace")
+    # As the checker reads them (`register_check.provenance.stamps_by_file`):
+    # from the index, so a stamp written and never staged is not counted.
+    marked = _git(repo, "grep", "-l", "-I", "--cached", "-e", "ee-control:")
+    for rel in filter(None, marked.splitlines()):
+        text = _run(["git", "show", f":{rel}"], repo).stdout
         for stamp in STAMP.finditer(text):
             if stamp["skill"] != gate:
                 continue

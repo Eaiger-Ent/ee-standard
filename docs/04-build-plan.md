@@ -2071,7 +2071,11 @@ any case needs, and are written now so that the first cases are built to them.
       and the register: the Python floor, `>=3.13` to `>=3.15`. The `v0.13.6`
       checker needs 3.14, and `/register-install` cannot add it below that.
       Its fixture was frozen the same day from a real `/register-install` run
-      (`f327abe`), and graded untouched it scores 1/5. Waiting on its two runs.
+      (`f327abe`), and graded untouched it scores 1/5. The first run failed
+      the same day for two reasons its record names: Claude Code's protected
+      paths denied the two writes a headless run cannot approve, and no gate
+      staged what it wrote, which the checker's read-back needs. Every gate
+      now stages its own files before its verify. Waiting on a run that passes.
 - [ ] A case is graded by `register-check` and not by a model (rule 1). It
       passes when the repository left behind gets the verdict the case names
       for each control the skill deploys, the exit code the case names, and a

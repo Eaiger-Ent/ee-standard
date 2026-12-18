@@ -185,6 +185,28 @@ def test_a_gate_that_stamped_nothing_fails(tmp_path: Path) -> None:
     assert (check.passed, check.detail) == (False, "no stamp")
 
 
+def test_a_stamp_never_staged_is_not_counted_as_the_checker_does_not(tmp_path: Path) -> None:
+    """The first gate-secrets run: a stamp in a tracked file's working copy,
+    never staged, which grade.py counted and the checker did not."""
+    from register_check.provenance import stamps_by_file
+    from register_check.repo import Repo
+
+    repo, plugin = _stamped(tmp_path, 4, 40)
+    (repo / "hook.yaml").write_text("nothing stamped yet\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "start")
+    (repo / "hook.yaml").write_text(
+        "# ee-control: X-001  ee-skill: gate-x@0.6.11  gate-contract: 4"
+        "  register: v0.34.0  register-contract: 40\n"
+    )
+    check = grade.grade(repo, {"stamps": ["gate-x"]}, plugin)[0]
+    assert stamps_by_file(Repo(repo)) == {}
+    assert (check.passed, check.detail) == (False, "no stamp")
+    _git(repo, "add", "hook.yaml")
+    assert set(stamps_by_file(Repo(repo))) == {"hook.yaml"}
+    assert grade.grade(repo, {"stamps": ["gate-x"]}, plugin)[0].passed
+
+
 def test_the_case_seeds_from_its_bundle_and_grades_the_model_not_only_by_model() -> None:
     case = yaml.safe_load((CASE / "case.yaml").read_text(encoding="utf-8"))
     assert case["context"]["scaffold_script"] == "scaffold.sh"

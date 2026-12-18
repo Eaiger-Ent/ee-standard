@@ -383,6 +383,8 @@ enforced, which is safe and confusing rather than wrong. Do not ask again.
 
 ## Step 4 — Verify, through the checker and not otherwise
 
+Stage what you wrote first: `${CLAUDE_PLUGIN_ROOT}/reference/stage-what-you-wrote.md`.
+
 ```bash
 register-check --repo "$REPO" --register "$REGISTER" run --control CI-001
 ```
@@ -478,11 +480,10 @@ Registered in `docs/02-skill-family.md`, whose generated rows list each
 file's readers and win when this list disagrees.
 
 - **Answered from the plan** (`reference/pre-answered.md`) — shared with every gate and with register-adopt (ADR 0062). What `--plan` reports and how `--answers` matches are stated there once; change them there, never here.
-- **Write narration shape** (`reference/write-narration.md`) — shared with
-  `gate-build`, `gate-iac`, `gate-quality`, `gate-repo`, `gate-secrets`,
-  `gate-supply-chain`, `register-install` and `register-variance`. Change the
-  shape there, never here; ADR 0036 is the reason it is one file rather than a
-  copy per skill.
+- **Staging before verify** (`reference/stage-what-you-wrote.md`) — every gate.
+- **Write narration shape** (`reference/write-narration.md`) — shared with every gate,
+  `register-install` and `register-variance`. Change the shape there, never here;
+  ADR 0036 is the reason it is one file rather than a copy per skill.
 - **Plan limits** (`reference/plan-limits.md`) — shared with `gate-secrets`.
   How a plan refusal is told from a scope refusal, and what a gate writes and
   says when the plan wins, are stated there once; change them there, never here.

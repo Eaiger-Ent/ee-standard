@@ -196,9 +196,8 @@ without one: the person approving it sees a diff and nothing else, and this
 skill deploys first and verifies last, so nothing has failed or passed yet. The
 shape is held there rather than here because seven copies of a rule is the drift
 this standard exists to prevent — see ADR 0036. If `${CLAUDE_PLUGIN_ROOT}` is
-unset, the skill was reached as a project skill rather than through the plugin,
-and the file is at `plugins/control-register/reference/` in the standard's
-repository.
+unset, the skill was reached as a project skill, not through the plugin, and
+the file is at `plugins/control-register/reference/` in the standard's repo.
 
 ## Step 1 — Confirm the test invocation
 
@@ -378,6 +377,8 @@ staying, and why each.
 
 ## Step 7 — Verify, through the checker and not otherwise
 
+Stage what you wrote first: `${CLAUDE_PLUGIN_ROOT}/reference/stage-what-you-wrote.md`.
+
 ```bash
 register-check --repo "$REPO" --register "$REGISTER" \
   run --control LNT-001 --control TYP-001 --control TST-001
@@ -481,6 +482,7 @@ Canonical source for the shared standards below: `${CLAUDE_PLUGIN_ROOT}/referenc
 Registered in `docs/02-skill-family.md`.
 
 - **Answered from the plan** (`reference/pre-answered.md`) — shared with every gate and with register-adopt (ADR 0062). What `--plan` reports and how `--answers` matches are stated there once; change them there, never here.
+- **Staging before verify** (`reference/stage-what-you-wrote.md`) — every gate.
 - **Write narration shape** (`reference/write-narration.md`) — shared with every gate,
   `register-install` and `register-variance`. Change the shape there, never here;
   ADR 0036 is the reason it is one file rather than a copy per skill.

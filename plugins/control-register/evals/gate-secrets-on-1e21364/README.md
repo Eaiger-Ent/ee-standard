@@ -112,13 +112,19 @@ CASE="$EE/plugins/control-register/evals/gate-secrets-on-1e21364"
 RUN=$(mktemp -d /tmp/gs-run.XXXX)
 cd "$RUN" && "$CASE/scaffold.sh"
 PROMPT=$(uv run --no-project --with pyyaml python -c 'import sys,yaml;print(yaml.safe_load(open(sys.argv[1]))["execution"]["prompt"])' "$CASE/case.yaml")
-claude -p "$PROMPT" --plugin-dir "$EE/plugins/control-register" --max-budget-usd 15 --allowedTools Bash Read Edit Write Skill WebFetch --output-format json > "$RUN.json"
+claude -p "$PROMPT" --plugin-dir "$EE/plugins/control-register" --max-budget-usd 15 --permission-mode bypassPermissions --output-format json > "$RUN.json"
 "$EE/plugins/control-register/evals/grade.py" "$RUN" --case "$CASE"
 python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(d.get("total_cost_usd"),d.get("num_turns"),d.get("duration_ms"))' "$RUN.json"
 ```
 
 The run loads the operator's own Claude settings and plugins, and nothing
 checks its transcript, so record it as headless.
+
+**`--permission-mode bypassPermissions` is required, and only in a throwaway
+directory inside a container.** The gate writes `.pre-commit-config.yaml` and
+`.devcontainer/setup.sh`, which Claude Code treats as protected paths. A write
+to one always asks first, whatever `--allowedTools` grants, and a headless run
+cannot answer, so the write is denied. The first run failed on exactly that.
 
 **Elsewhere, under the harness**, on a machine whose sandbox can start:
 
@@ -144,9 +150,29 @@ Each row names what ADR 0067 rule 6 asks for. A row missing one is not a result
 a class floor can be argued from. The criterion asks for two: a run that failed
 for a reason the record names, then a run that passed.
 
-Not yet run. Graded untouched, the starting repository scores 1/5: SEC-001 and
-SEC-002 `FAIL`, no stamp, exit `1`. Only SEC-003's `UNCLASSIFIED` already holds,
-so that check alone proves nothing.
+Graded untouched, the starting repository scores 1/5: SEC-001 and SEC-002
+`FAIL`, no stamp, exit `1`. Only SEC-003's `UNCLASSIFIED` already holds, so that
+check alone proves nothing.
 
 | Date | Runner | Plugin | Model | Claude Code | Runs | Cost | Harness graders | `grade.py` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-18 | headless, in a devcontainer, `--allowedTools` | 0.6.11 at `4648ee0` | Opus 5.5 | 2.1.352 | 1 | $0.92 | none (headless) | 2/5 as graded then; 1/5 by the corrected stamp check; failed |
+
+**The first run failed, for two reasons.**
+
+1. **Two writes were denied as protected paths.** `.pre-commit-config.yaml`
+   and `.devcontainer/setup.sh` need a prompt that a headless run cannot
+   answer. The run's `permission_denials` lists exactly those two `Edit` calls,
+   and what they would have written was right: both stamps at gate-contract 10
+   and register-contract 40, the pinned gitleaks with both checksums. The gate
+   stopped, did not route around the refusal, and reported a failed
+   deployment. The run command now uses `--permission-mode bypassPermissions`.
+2. **No gate stages what it writes, and the checker reads stamps from git's
+   index.** The run's stamped workflow was new and its stamped `.gitignore`
+   line unstaged, so the read-back found no stamp. Even with both writes
+   allowed, the verify would have failed. Every gate now stages its own files,
+   by name, before its verify (`reference/stage-what-you-wrote.md`).
+
+The run also showed `grade.py` disagreeing with the checker. It read stamps from
+the working tree and passed its stamp check where the checker found none. It now
+reads the index, as the checker does, and a test holds the two together.
