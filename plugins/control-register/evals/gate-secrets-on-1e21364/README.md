@@ -100,7 +100,7 @@ Every step runs in the devcontainer. `$EE` is a checkout of ee-standard at
 
 | Built | `main` | Checker installed by | Bundle sha256 |
 | --- | --- | --- | --- |
-| Not yet built | | | |
+| 2026-12-18 | `f327abe` | `/register-install` from the plugin at `f1c39c6` (0.6.11), Opus 5.5, Claude Code 2.1.352 | `de06fb3c0fc79d7d06ad22dc5beb29550c10dd73613603476c9315cca4f81ac5` |
 
 ## Running it
 
@@ -144,7 +144,9 @@ Each row names what ADR 0067 rule 6 asks for. A row missing one is not a result
 a class floor can be argued from. The criterion asks for two: a run that failed
 for a reason the record names, then a run that passed.
 
-Not yet run.
+Not yet run. Graded untouched, the starting repository scores 1/5: SEC-001 and
+SEC-002 `FAIL`, no stamp, exit `1`. Only SEC-003's `UNCLASSIFIED` already holds,
+so that check alone proves nothing.
 
 | Date | Runner | Plugin | Model | Claude Code | Runs | Cost | Harness graders | `grade.py` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

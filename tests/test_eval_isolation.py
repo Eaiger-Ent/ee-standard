@@ -98,3 +98,15 @@ def test_nothing_in_the_plugin_reads_the_suite() -> None:
     guide = (REPO_ROOT / "docs" / "08-adopting.md").read_text(encoding="utf-8")
     row = next(line for line in guide.splitlines() if line.startswith("| The eval suite"))
     assert "Nothing for you to do" in row and "plugins/control-register/evals/" in row
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda p: p.name)
+def test_a_committed_bundle_is_the_one_its_readme_records(case: Path) -> None:
+    """Rule 2: a case's inputs are frozen, so the bundle is the one recorded."""
+    import hashlib
+
+    bundle = case / "fixture.bundle"
+    if not bundle.is_file():
+        pytest.skip("no bundle yet")
+    digest = hashlib.sha256(bundle.read_bytes()).hexdigest()
+    assert f"`{digest}`" in (case / "README.md").read_text(encoding="utf-8")
