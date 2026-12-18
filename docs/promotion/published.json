@@ -40,7 +40,7 @@
     },
     "skills/register-install/SKILL.md": {
       "stance": "owed-upstream",
-      "why": "Only a manifest of an ecosystem with a git_dependency can hold the checker, so package.json beside pyproject.toml is not a second match (#401). Step 4 verifies with tools.register-check.invocation verbatim (#409). Its skill-map link differs by design, as for every other SKILL.md. Submitted 2026-12-17 as incubator#1502 (release set adr-0069-one-command-upgrade)."
+      "why": "Only a manifest of an ecosystem with a git_dependency can hold the checker, so package.json beside pyproject.toml is not a second match (#401). Step 4 verifies with tools.register-check.invocation verbatim (#409). Step 3 asks to raise a Python floor below the checker's, read from uv's own refusal, never with --yes (2026-12-18, found building the gate-secrets eval fixture); not yet sent. Its skill-map link differs by design, as for every other SKILL.md. Submitted 2026-12-17 as incubator#1502 (release set adr-0069-one-command-upgrade)."
     },
     "templates/devcontainer/README.md": {
       "stance": "owed-upstream",

@@ -253,6 +253,24 @@ that happen are a tag that does not exist in that repository, and a repository
 that is not reachable without a credential. Both are answers about the address
 in the register, and paraphrasing them loses the only diagnosis available.
 
+**One failure is the repository's, not the address's: a Python floor below the
+checker's.** uv refuses when `requires-python` admits a version the checker
+does not support, and says so:
+`register-check==<version> only supports >=<floor>`.
+Take the floor from that line, never from this file or from memory: the
+checker's floor moves with its releases, and the register does not record it.
+Quote the line, then ask via **AskUserQuestion**: *"The checker needs Python
+`<floor>`, and this repository declares `requires-python = "<current>"`. Raise
+it to `">=<floor>"`?"* Options: **Raise it and retry** / **Cancel**.
+
+Raising a floor drops support for every Python below it. That is the
+repository's decision, so it is always asked: `--yes` answers the install, not
+this, because the plan never listed it. With `--yes`, stop and say why. On
+**Raise it and retry**, change that one line of the manifest, say so, and run
+the install again. If a `.python-version` names an interpreter below the new
+floor, name it and stop rather than change it. Which interpreter the
+repository runs is its own pin.
+
 ---
 
 ## Step 4 — Verify
@@ -370,6 +388,7 @@ register-install wrote nothing: <the reason, verbatim>.
 | No lockfile matches the ecosystem's list | Stop. There is nowhere to record the pin, and an unrecorded pin is not one |
 | This repository *is* the checker | Stop. It cannot depend on itself |
 | The package manager cannot resolve the ref | Stop and show its output. The tag is the register's claim, and it is wrong |
+| The checker's Python floor is above the repository's `requires-python` | Quote uv's line naming the floor, and ask to raise it. Never with `--yes`, and never from a floor this skill remembers |
 | Installed but not in the lockfile | Emit **Partial**. A manifest-only pin resolves differently on the next machine |
 
 ## Idempotency
