@@ -149,6 +149,69 @@ def test_a_quoted_pin_is_still_a_pin(tmp_path: Path, spelling: str, label: str) 
     assert result.passed, f"{label}: {result.message}"
 
 
+def _only_uv(sites: list[str]) -> Any:
+    """`_only_gitleaks` for uv, the tool whose short name sits inside others."""
+
+    def mutate(document: dict[str, Any]) -> None:
+        tool = dict(document["tools"]["uv"])
+        tool["pinned_at"] = sites
+        document["tools"] = {"uv": tool}
+
+    return mutate
+
+
+_SETUP_UV = (
+    "      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0\n"
+)
+_UVX = "      - run: uvx --from yamllint==1.38.0 yamllint -c .yamllint.yml .\n"
+
+
+@pytest.mark.parametrize(
+    ("line", "label"), [(_SETUP_UV, "setup-uv"), (_UVX, "uvx")], ids=["setup-uv", "uvx"]
+)
+def test_a_longer_word_holding_the_tool_name_is_not_a_pin(
+    tmp_path: Path, line: str, label: str
+) -> None:
+    """#433: another word's version was read as uv's.
+
+    The SHA-plus-comment line is SUP-003's own idiom, and `lint-yaml` writes it
+    into a workflow. `uv` matched inside `setup-uv`, and the comment's `v10.3.0`
+    was reported as *uv pinned at 10.3.0*, so a correctly pinned workflow failed
+    SUP-001. `uvx … yamllint==1.38.0` failed the same way. Beside a real pin,
+    each line must change nothing.
+    """
+    register = register_with(tmp_path, _only_uv([".github/workflows/ci.yml"]))
+    version = register.tools["uv"].version
+    workflow = f"{line}      - run: pip install uv=={version}\n"
+    repo = make_repo(tmp_path / "repo", {".github/workflows/ci.yml": workflow})
+    result = tool_versions_match_register(repo, register, {})
+    assert result.passed, f"{label}: {result.message}"
+
+
+def test_a_version_in_a_comment_is_not_a_pin(tmp_path: Path) -> None:
+    """With no real pin beside it, the setup-uv line is a site holding none."""
+    register = register_with(tmp_path, _only_uv([".github/workflows/ci.yml"]))
+    repo = make_repo(tmp_path / "repo", {".github/workflows/ci.yml": _SETUP_UV})
+    result = tool_versions_match_register(repo, register, {})
+    assert not result.passed
+    assert "no uv version pin found" in result.message
+    assert "10.3.0" not in result.message
+
+
+@pytest.mark.parametrize(
+    "spelling",
+    ['uv_version="{v}"', "UV_VERSION={v}", "INSTALL_UV_VERSION={v}", "pip install uv=={v}"],
+)
+def test_the_word_boundary_keeps_every_spelling_of_a_pin(tmp_path: Path, spelling: str) -> None:
+    """An underscore joins a variable name; it does not hide the tool inside one."""
+    register = register_with(tmp_path, _only_uv(["ci/install.sh"]))
+    line = spelling.format(v="9.9.9")
+    repo = make_repo(tmp_path / "repo", {"ci/install.sh": f"{line}\n"})
+    result = tool_versions_match_register(repo, register, {})
+    assert not result.passed, f"{spelling}: drift went unseen"
+    assert "uv pinned at 9.9.9" in result.message
+
+
 def test_a_quoted_pin_that_drifted_is_still_caught(tmp_path: Path) -> None:
     """Tolerating the quote must not tolerate the drift behind it."""
     register = register_with(tmp_path, _only_gitleaks(["ci/install.sh"]))

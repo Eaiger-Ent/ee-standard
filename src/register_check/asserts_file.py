@@ -704,8 +704,21 @@ def tool_versions_match_register(
             # It also reaches a JSON site, `"uv": "0.12.6"`, which the unquoted
             # form could not read at all. No `pinned_at` here is JSON today, so
             # that is a hole closed rather than a defect found.
+            #
+            # The name must be a whole word, and the version must not sit
+            # behind a `#`. Without either, SUP-003's own idiom read as a pin:
+            # in `astral-sh/setup-uv@<sha> # v10.3.0` the name `uv` matched
+            # inside `setup-uv` and the comment's version was reported as
+            # uv's, a FAIL on a correctly pinned line (#433). `uvx --from
+            # yamllint==1.38.0` failed the same way from the other side. Both
+            # lines are ones `lint-yaml` writes into a workflow. An underscore
+            # is not a word character here, so `uv_version=` and
+            # `INSTALL_UV_VERSION=` still read as uv's. A hyphen is one on the
+            # left only: action names are hyphenated, and so is
+            # `uv-x86_64-…`, the release tarball named after the tool.
             pattern = re.compile(
-                rf"{re.escape(tool.name)}[^\n]*?[@=:\s][\"']?v?(\d+\.\d+\.\d+)",
+                rf"(?<![a-z0-9-]){re.escape(tool.name)}(?![a-z0-9])"
+                rf"[^\n#]*?[@=:\s][\"']?v?(\d+\.\d+\.\d+)",
                 re.IGNORECASE,
             )
             found = list(pattern.finditer(text))
