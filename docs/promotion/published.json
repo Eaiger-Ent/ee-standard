@@ -42,6 +42,10 @@
       "stance": "owed-upstream",
       "why": "A comment explained the required-checks rule by spelling its own placeholder, so the skill's no-placeholder-survives check fired on the gate's own template and the gate reworded the comment in the file it wrote (#434, found building the register-upgrade-from-v0.13.3 eval fixture, 2026-12-21). The comment no longer uses the placeholder syntax. Comment only, so its submission carries a Contract-Unchanged trailer (docs/05-promotion.md row 18). Not yet submitted."
     },
+    "templates/devcontainer/package*.json": {
+      "stance": "owed-upstream",
+      "why": "Dependabot moved the pinned @devcontainers/cli from 0.92.0 to 0.93.0 in .devcontainer/ and in this template together (#444, 2026-12-21); the template stays identical to .devcontainer/. Not yet submitted: owed in an incubator amendment to control-register, with the ADR 0070 launcher above."
+    },
     "evals/*": {
       "stance": "by-design",
       "why": "ADR 0067 rule 7: the eval suite lives below the plugin so claude plugin eval finds it, and does not ship. Recorded until the incubator decides whether it wants the suite."
