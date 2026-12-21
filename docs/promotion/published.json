@@ -32,11 +32,11 @@
     },
     "templates/devcontainer/bin/container-session.mjs": {
       "stance": "owed-upstream",
-      "why": "ADR 0070 (Proposed): every `up` and every `stop` runs `container clean`, so the disk blocks the guest has freed return to macOS rather than staying allocated in the container's sparse disk files. A clean that fails warns and does not refuse. Identical to .devcontainer/bin/. Not yet submitted: owed in an incubator amendment to control-register once ADR 0070 is accepted."
+      "why": "ADR 0070: every `up` and every `stop` runs `container clean`, so the disk blocks the guest has freed return to macOS rather than staying allocated in the container's sparse disk files. A clean that fails warns and does not refuse. Identical to .devcontainer/bin/. Not yet submitted: owed in an incubator amendment to control-register."
     },
     "templates/devcontainer/README.md": {
       "stance": "owed-upstream",
-      "why": "ADR 0070 (Proposed): one paragraph saying that `up` and `stop` run `container clean`, and that `up` warns below `container` 1.4.1. Not yet submitted: owed with the launcher above."
+      "why": "ADR 0070: one paragraph saying that `up` and `stop` run `container clean`, and that `up` warns below `container` 1.4.1. Not yet submitted: owed with the launcher above."
     },
     "skills/gate-repo/templates/default-branch.json": {
       "stance": "owed-upstream",

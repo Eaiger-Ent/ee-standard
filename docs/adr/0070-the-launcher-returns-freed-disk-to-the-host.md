@@ -1,6 +1,6 @@
 # ADR 0070: The Launcher Returns a Container's Freed Disk to the Host
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-21
 **Revision:** 1
 
@@ -145,6 +145,9 @@ under ADR 0006.
 its hourly clean, and gives the procedure for reclaiming the space already
 held. Nothing requires 1.8.0. The launcher works the same on 1.7.1, and a
 version floor would refuse a working container over disk usage.
+
+Ratified on 2026-12-21 by WhoMe192, choosing Option 4 over Options 1 to 3 as
+set out above.
 
 ## Consequences
 
