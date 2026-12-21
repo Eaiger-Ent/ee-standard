@@ -6,7 +6,7 @@
 //   node .devcontainer/bin/container-session.mjs shell      # up, then bash -l
 //   node .devcontainer/bin/container-session.mjs up [--rebuild]
 //   node .devcontainer/bin/container-session.mjs exec -- <cmd...>
-//   node .devcontainer/bin/container-session.mjs stop       # frees host memory
+//   node .devcontainer/bin/container-session.mjs stop       # frees host memory and disk
 //   node .devcontainer/bin/container-session.mjs down       # stop and delete (volumes kept)
 //   node .devcontainer/bin/container-session.mjs check --config <f> [--label <f>] [--calls <f>] [--container-env <f>]
 //
@@ -15,6 +15,9 @@
 // `container` services that are not running are started when a terminal can
 // answer the kernel download the first start offers, and refused otherwise.
 // `claude` names its session `<parent>: <repository>` unless given -n/--name.
+// Every `up` and every `stop` returns the disk blocks the guest has freed to
+// macOS (`container clean`), so the container's disk files on the host stay
+// close to what is in them.
 // `bin/devcon-start` is `claude` by a short name.
 //
 // It never reads devcontainer.json. Its inputs are the `devcontainer` CLI's own
@@ -704,7 +707,34 @@ async function up({ rebuild = false, installCli = false } = {}) {
   if (state !== "running") {
     for (const command of merged.postStart) must("container", [...execArgs(merged, folder, false, env), ...shellCommand(command)]);
   }
+  // Each session starts by giving back what earlier ones freed. Only a running
+  // container can be cleaned, which it now is.
+  warnUnlessReclaimed(CONTAINER);
   return { merged, folder, env };
+}
+
+// A container's root filesystem, and each volume it mounts, is a sparse file
+// on the Mac. The guest mounts them without `discard` and never trims them, so
+// a block it frees stays allocated on the host and the file only grows: 119 GB
+// on the host against 7 GB in use, after 580 GB of writes, measured in this
+// repository's own container. `container clean` (1.4.1 and later) trims a
+// running container's root filesystem and read-write volumes from the host,
+// through the runtime, so the container needs no capability to do it (ADR 0006)
+// and neither does the developer. ADR 0070 is the decision.
+//
+// A clean that fails is a warning, not a refusal: it changes how much of the
+// Mac's disk the container holds, never what the container is.
+export function reclaimDisk(container, runner = capture) {
+  const result = runner("container", ["clean", container]);
+  if (result.status === 0) return undefined;
+  const why = (result.stderr ?? "").trim().split("\n").pop();
+  return `could not return ${container}'s freed disk blocks to macOS: \`container clean\` exited ${result.status}`
+    + `${why ? ` (${why})` : ""}. Its disk files keep their size until it is cleaned.`;
+}
+
+function warnUnlessReclaimed(container) {
+  const warning = reclaimDisk(container);
+  if (warning) process.stderr.write(`container-session: ${warning}\n`);
 }
 
 function down() {
@@ -756,7 +786,11 @@ async function main(argv) {
     }
     case "shell": return attach(["bash", "-l"], options);
     case "exec": return attach(rest[0] === "--" ? rest.slice(1) : rest, options);
-    case "stop": run("container", ["stop", CONTAINER]); return 0;
+    case "stop":
+      // Before stopping, because `container clean` reaches only a running container.
+      if (containerState() === "running") warnUnlessReclaimed(CONTAINER);
+      run("container", ["stop", CONTAINER]);
+      return 0;
     case "down": down(); return 0;
     case "check": return check(rest);
     default:
