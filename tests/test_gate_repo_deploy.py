@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -203,6 +204,21 @@ def test_after_deploying_the_record_verifies_and_the_platform_does_not(
     assert "✓ file: provenance_stamp_present" in out
     assert "SKIPPED (no credentials)" in out
     assert "incomplete" in out
+
+
+def test_each_placeholder_appears_once_in_the_written_payload() -> None:
+    """A placeholder named in prose is one substitution can miss (#434).
+
+    The skill fills each `<<NAME>>` where a value goes and then checks none
+    survives. A comment that spelt `<<REQUIRED_CHECKS>>` to explain it was a
+    second occurrence: left in, the gate's own check fired on its own template;
+    filled in, the comment read as nonsense. `_render` replaces every occurrence,
+    so it cannot see either, and this counts them instead.
+    """
+    body = _body((SKILL / "templates/default-branch.json").read_text(encoding="utf-8"))
+    counts = Counter(UNFILLED.findall(body))
+    assert counts, "the payload has no placeholders, so this test checks nothing"
+    assert {name: n for name, n in counts.items() if n != 1} == {}
 
 
 def test_the_recorded_ruleset_is_valid_json_once_the_comments_are_stripped(
