@@ -642,3 +642,58 @@ def test_devcon_start_is_the_launchers_claude_by_a_short_name(tmp_path: Path) ->
         env={"PATH": f"{bin_dir}:/usr/bin:/bin"},
     )
     assert result.stdout.splitlines() == [str(LAUNCHER), "claude", "--rebuild", "--resume"]
+
+
+def _reclaim(status: int, stderr: str = "") -> tuple[list[list[str]], str | None]:
+    """reclaimDisk against a runner that records its calls and answers `status`."""
+    assert NODE, "node is required"
+    script = (
+        f"import {{ reclaimDisk }} from {json.dumps(LAUNCHER.as_uri())};"
+        "const calls = [];"
+        "const warning = reclaimDisk('probe-dev', (cmd, args) => {"
+        "  calls.push([cmd, ...args]);"
+        "  return { status: Number(process.argv[1]), stderr: process.argv[2] };"
+        "});"
+        "console.log(JSON.stringify({ calls, warning: warning ?? null }));"
+    )
+    result = subprocess.run(
+        [NODE, "--input-type=module", "-e", script, str(status), stderr],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    parsed = json.loads(result.stdout)
+    return parsed["calls"], parsed["warning"]
+
+
+def test_freed_disk_blocks_are_returned_through_the_runtime() -> None:
+    """ADR 0070: the guest never trims its sparse disk files, so the launcher
+    asks the runtime to, from the host. It is `container clean`, which needs no
+    capability inside the container (ADR 0006), and it names only this
+    repository's container, never every container on the Mac."""
+    calls, warning = _reclaim(0)
+    assert calls == [["container", "clean", "probe-dev"]]
+    assert warning is None
+
+
+def test_a_clean_that_fails_warns_and_does_not_refuse() -> None:
+    """A clean changes how much of the Mac's disk the container holds, never
+    what the container is, so a `container` without the subcommand (before
+    1.4.1) still opens a session, and says why the disk did not shrink."""
+    calls, warning = _reclaim(64, "Error: Unknown subcommand 'clean'\n")
+    assert calls == [["container", "clean", "probe-dev"]]
+    assert warning is not None
+    assert "container clean" in warning
+    assert "64" in warning
+    assert "Unknown subcommand 'clean'" in warning
+
+
+def test_every_session_and_every_stop_reclaims_the_disk() -> None:
+    """`up` is where every session starts, and `stop` is the last moment the
+    container is running and so can be cleaned. Both are host calls the unit
+    tests above cannot reach, so the source holds them."""
+    source = LAUNCHER.read_text()
+    up = source[source.index("async function up(") : source.index("\nfunction down()")]
+    assert "warnUnlessReclaimed(CONTAINER);\n  return { merged, folder, env };" in up
+    stop = source[source.index('case "stop":') : source.index('case "down":')]
+    assert stop.index("warnUnlessReclaimed(CONTAINER)") < stop.index('["stop", CONTAINER]')

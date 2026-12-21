@@ -107,11 +107,11 @@ After that, `claude` opens in seconds. The other subcommands:
 
 | Subcommand | Does |
 | --- | --- |
-| `up` | Builds if there is no image, runs `initializeCommand`, starts the container, and runs `postCreateCommand` on creation and `postStartCommand` on every start. A second `up` while running does nothing. |
+| `up` | Builds if there is no image, runs `initializeCommand`, starts the container, and runs `postCreateCommand` on creation and `postStartCommand` on every start. A second `up` while running starts nothing. Every `up` ends with `container clean`, which returns the disk blocks the container has freed to macOS. |
 | `claude`, `shell` | `up`, then `claude` or a login `bash` as `vscode`. `claude` takes `--rebuild` and names the session, as `devcon-start` does |
 | `exec -- <cmd…>` | `up`, then one command as `vscode` |
 | `up --rebuild` | Deletes the container (not its volume) and rebuilds. Needed after `devcontainer.json` changes; `up` refuses a stale image and says so. |
-| `stop` | Stops the container and returns its memory to macOS |
+| `stop` | Runs `container clean`, then stops the container and returns its memory to macOS |
 | `down` | Stops and deletes the container. The `~/.claude` volume is kept. |
 
 **How you know it worked:**
@@ -126,6 +126,14 @@ After that, `claude` opens in seconds. The other subcommands:
 - **Memory is held until `stop`.** The container's VM keeps whatever the guest
   has touched. After the full test suite that is about 2.1 GB, even with the
   guest idle. `stop` returns it.
+- **Freed disk returns to macOS only when the container is cleaned.** The
+  root filesystem and each volume are sparse files on the Mac. The guest never
+  tells the host which blocks it has freed, so without a clean the files only
+  grow, to many times what is in them. The launcher runs `container clean` at
+  every `up` and before `stop` ([ADR 0070](adr/0070-the-launcher-returns-freed-disk-to-the-host.md)).
+  `container` 1.8.0 or later also cleans every running container hourly. To
+  clean one now, use `container clean <name>-dev`. Below 1.4.1 there is no
+  `clean`, and `up` warns.
 - **`nproc` reports 9.** `container` adds one CPU of overhead to the 8 asked
   for.
 - **A flaky network stalls downloads.** `container`'s downloads stop at zero
@@ -480,6 +488,48 @@ confirmation that the resolution method is sound.
 Only the image digest is authoritative in `devcontainer.json`; the feature
 digests above are a cross-check against the lock file, which is where features
 are actually pinned.
+
+### Reclaiming disk a container already holds
+
+A container started before ADR 0070, or one left running for a long time under
+`container` 1.7.1, can hold far more of the Mac's disk than it uses. To check,
+compare the file's allocated size on the Mac with `df` in the guest:
+
+```bash
+du -h ~/Library/Application\ Support/com.apple.container/containers/*/rootfs.ext4
+container exec <name>-dev df -h /
+```
+
+Reclaim the space in the order below. Each step loses more than the one
+before it, so stop as soon as the space is back.
+
+1. **Clean every running container.** Nothing is lost, and nothing restarts.
+   Open sessions carry on.
+
+   ```bash
+   container list --quiet | xargs container clean
+   ```
+
+2. **Start and clean a stopped one.** `container clean` reaches only a running
+   container. `node .devcontainer/bin/container-session.mjs up` in its
+   repository starts it, runs `postStartCommand`, and cleans it. Nothing is
+   lost.
+3. **Remove dangling images.** `container image prune` deletes images no tag
+   names. Nothing a container uses is lost.
+4. **Remove unused images, if more is needed.** `container image prune -a`
+   also deletes the image of every repository with no container, the
+   devcontainer base image, and the builder's own image. The next `up` there
+   downloads and rebuilds them. That takes minutes, and the builder's image is
+   about 109 MB.
+5. **Recreate a container, only if a clean did not help.** Ask first if anyone
+   has a session in it, because `down` ends every session.
+   `node .devcontainer/bin/container-session.mjs down` and then `up` in its
+   repository. This loses everything on the root disk: shell history,
+   `~/.cache` (uv, pre-commit, Claude's CLI cache), `~/.local`, `~/.npm`, the
+   project environment `UV_PROJECT_ENVIRONMENT` names, anything in `/tmp`, and
+   any Claude Code update since the image was built. `postCreateCommand`
+   rebuilds the project environment. The checkout is on the Mac, and
+   `~/.claude` is a named volume, so both are kept.
 
 ## What survives a rebuild
 

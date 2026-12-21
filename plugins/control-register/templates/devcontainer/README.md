@@ -176,6 +176,11 @@ you, with `--ignore-scripts`, when it is started from a terminal.
 `--install-cli` before the command installs it without asking; with neither,
 it refuses and names the command.
 
+Every `up` and every `stop` runs `container clean`, which returns the disk
+blocks the container has freed to macOS. Without it, the container's disk files
+on the Mac only grow. Below `container` 1.4.1 there is no `clean`, and `up`
+warns.
+
 The installed CLI lands in `node_modules/`, which `.gitignore` here keeps out of
 git. Keep the launcher as it was copied: it is identical to the one the
 standard's tests run.
