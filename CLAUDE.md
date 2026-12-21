@@ -201,7 +201,7 @@ The ones most likely to catch you out, by what they govern:
 | A control's verdict or exit code | ADRs 0016, 0017 |
 | `kind: remote`, tokens, CI credentials | ADRs 0021, 0022 |
 | The register/checker boundary — before adding a rule to Python | **ADR 0018** |
-| The devcontainer, uv, or the interpreter | ADRs 0027, 0028, 0030, 0034, 0037, 0063, 0066 |
+| The devcontainer, uv, or the interpreter | ADRs 0027, 0028, 0030, 0034, 0037, 0063, 0066, 0070 |
 | The editor locus | ADR 0029 |
 | A gate skill, or shared skill prose | ADRs 0033, 0035, 0036, 0038, 0058, 0067 |
 | `pinned_at`, or a gate writing the register | **ADR 0045** |

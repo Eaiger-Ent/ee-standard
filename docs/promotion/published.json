@@ -30,6 +30,18 @@
       "stance": "owed-upstream",
       "why": "Step 3 asks to raise a Python floor below the checker's, read from uv's own refusal, never with --yes (2026-12-18, found building the gate-secrets eval fixture); submitted 2026-12-18 as incubator#1533. Everything else in it shipped at 0.1.32 (incubator#1502). Its skill-map link differs by design, as for every other SKILL.md."
     },
+    "templates/devcontainer/bin/container-session.mjs": {
+      "stance": "owed-upstream",
+      "why": "ADR 0070: every `up` and every `stop` runs `container clean`, so the disk blocks the guest has freed return to macOS rather than staying allocated in the container's sparse disk files. A clean that fails warns and does not refuse. Identical to .devcontainer/bin/. Not yet submitted: owed in an incubator amendment to control-register."
+    },
+    "templates/devcontainer/README.md": {
+      "stance": "owed-upstream",
+      "why": "ADR 0070: one paragraph saying that `up` and `stop` run `container clean`, and that `up` warns below `container` 1.4.1. Not yet submitted: owed with the launcher above."
+    },
+    "skills/gate-repo/templates/default-branch.json": {
+      "stance": "owed-upstream",
+      "why": "A comment explained the required-checks rule by spelling its own placeholder, so the skill's no-placeholder-survives check fired on the gate's own template and the gate reworded the comment in the file it wrote (#434, found building the register-upgrade-from-v0.13.3 eval fixture, 2026-12-21). The comment no longer uses the placeholder syntax. Comment only, so its submission carries a Contract-Unchanged trailer (docs/05-promotion.md row 18). Not yet submitted."
+    },
     "evals/*": {
       "stance": "by-design",
       "why": "ADR 0067 rule 7: the eval suite lives below the plugin so claude plugin eval finds it, and does not ship. Recorded until the incubator decides whether it wants the suite."
