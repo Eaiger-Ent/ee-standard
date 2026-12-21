@@ -55,7 +55,7 @@
     },
     {
       "type": "required_status_checks",
-      // `<<REQUIRED_CHECKS>>` is CI-001's `required_checks`, one
+      // The required-checks placeholder below is CI-001's `required_checks`, one
       // `{ "context": ... }` object per entry. A rule of this type naming no
       // context requires no check at all — the ruleset would be accepted, the
       // control would report satisfied, and a pull request could merge with CI

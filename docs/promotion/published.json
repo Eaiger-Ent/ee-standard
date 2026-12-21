@@ -38,6 +38,10 @@
       "stance": "owed-upstream",
       "why": "ADR 0070 (Proposed): one paragraph saying that `up` and `stop` run `container clean`, and that `up` warns below `container` 1.4.1. Not yet submitted: owed with the launcher above."
     },
+    "skills/gate-repo/templates/default-branch.json": {
+      "stance": "owed-upstream",
+      "why": "A comment explained the required-checks rule by spelling its own placeholder, so the skill's no-placeholder-survives check fired on the gate's own template and the gate reworded the comment in the file it wrote (#434, found building the register-upgrade-from-v0.13.3 eval fixture, 2026-12-21). The comment no longer uses the placeholder syntax. Comment only, so its submission carries a Contract-Unchanged trailer (docs/05-promotion.md row 18). Not yet submitted."
+    },
     "evals/*": {
       "stance": "by-design",
       "why": "ADR 0067 rule 7: the eval suite lives below the plugin so claude plugin eval finds it, and does not ship. Recorded until the incubator decides whether it wants the suite."
