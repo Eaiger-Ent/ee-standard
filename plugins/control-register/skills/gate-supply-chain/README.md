@@ -8,11 +8,12 @@ at.
 
 ## What it does
 
-It wires a frozen lockfile install above every other gate's CI steps,
-configures update proposals for each ecosystem present, and rewrites every third-party
+It wires a frozen lockfile install above every other gate's CI steps, configures
+update proposals for each ecosystem present, and rewrites every third-party
 action from a tag to the commit it points at. It then verifies all four controls
-through `register-check`. It is run as `/gate-supply-chain`, or dispatched by
-`/register-adopt`.
+through `register-check`. It stages the files it wrote, by name, before it
+verifies them, and commits nothing. It is run as `/gate-supply-chain`, or
+dispatched by `/register-adopt`.
 
 ## What it writes
 

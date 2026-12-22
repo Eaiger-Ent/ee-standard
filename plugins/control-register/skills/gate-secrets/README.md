@@ -5,11 +5,12 @@ checks SEC-002 and SEC-003, in whichever repository you point it at.
 
 ## What it does
 
-It installs the secret scanner at the version and checksum the register pins.
-It wires the scanner as a pre-commit hook and a CI step, and verifies all three
-controls through `register-check`. It is run as `/gate-secrets`, or dispatched
-by `/register-adopt`. It reports the local loci it deployed and verified, and
-which remote blocks could not answer and why.
+It installs the secret scanner at the version and checksum the register pins. It
+wires the scanner as a pre-commit hook and a CI step, and verifies all three
+controls through `register-check`. It stages the files it wrote, by name, before
+it verifies them, and commits nothing. It is run as `/gate-secrets`, or
+dispatched by `/register-adopt`. It reports the local loci it deployed and
+verified, and which remote blocks could not answer and why.
 
 ## What it writes
 

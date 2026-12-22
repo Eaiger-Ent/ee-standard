@@ -371,7 +371,7 @@ SUP-003 gate that could never have failed it.
 
 ## Step 5 — Verify, through the checker and not otherwise
 
-Stage what you wrote first: `${CLAUDE_PLUGIN_ROOT}/reference/stage-what-you-wrote.md`.
+Stage what you wrote first: read `${CLAUDE_PLUGIN_ROOT}/reference/stage-what-you-wrote.md` (`plugins/control-register/reference/` in the standard's repository when that is unset) and do what it says, including the one `Staged for the verify:` line it tells you to print. <!-- markdownlint-disable-line MD013 -->
 
 ```bash
 register-check --repo "$REPO" --register "$REGISTER" \
@@ -481,7 +481,7 @@ Canonical source for the shared standards below:
 `docs/02-skill-family.md`.
 
 - **Answered from the plan** (`reference/pre-answered.md`) — shared with every gate and with register-adopt (ADR 0062). What `--plan` reports and how `--answers` matches are stated there once; change them there, never here.
-- **Staging before verify** (`reference/stage-what-you-wrote.md`) — every gate.
+- **Staging before verify** (`reference/stage-what-you-wrote.md`) — shared with every gate. Change it there, never here.
 - **Write narration shape** (`reference/write-narration.md`) — shared with every gate,
   `register-install` and `register-variance`. Change the shape there, never here;
   ADR 0036 is the reason it is one file rather than a copy per skill.

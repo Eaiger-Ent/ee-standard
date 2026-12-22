@@ -9,8 +9,9 @@ test fails the build* — in whichever repository you point it at.
 It pins the register's linter and type checker, and makes their configuration
 say what the controls claim. It wires them, and the test command the repository
 picks, at the editor, pre-commit and CI loci. It then verifies all three
-controls through `register-check`. It is run as `/gate-quality`, or dispatched
-by `/register-adopt`.
+controls through `register-check`. It stages the files it wrote, by name, before
+it verifies them, and commits nothing. It is run as `/gate-quality`, or
+dispatched by `/register-adopt`.
 
 ## What it writes
 

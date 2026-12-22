@@ -12,6 +12,8 @@ gate-repo deployed CI-001 in <owner>/<name>.
   applied   POST /repos/<owner>/<name>/rulesets → 201, ruleset id <id>
             ~DEFAULT_BRANCH: pull request required, checks required,
             force-push forbidden, enforcement active
+Staged for the verify: .github/rulesets/default-branch.json. Nothing is committed.
+  (undo: git restore --staged .github/rulesets/default-branch.json)
 Verified: register-check run --control CI-001 → exit 0
   the recorded ruleset matches the register, and the ruleset GitHub enforces
   on <default branch> satisfies it.
@@ -41,6 +43,19 @@ rulesets on this repository's plan (<the refusal's message, verbatim>).
 CI-001 does not hold. ADR 0047 is how the repository records the limit.
 Upgrading the plan or making the repository public is yours to decide, not
 this skill's.
+```
+
+## Failed
+
+Trigger: The API call in Step 2 failed, or Step 4's verify exited `1`.
+
+```text
+gate-repo did not deploy CI-001 in <owner>/<name>.
+  recorded  .github/rulesets/default-branch.json (stamped, git-added)
+  applied   <METHOD> /repos/<owner>/<name>/rulesets → <status>: <error, verbatim>
+            (or: applied, then verify exited 1 — the record disagrees with
+            the register: <the checker's finding, verbatim>)
+CI-001 does not hold. Nothing was retried with a weaker ruleset.
 ```
 
 ## Aborted
