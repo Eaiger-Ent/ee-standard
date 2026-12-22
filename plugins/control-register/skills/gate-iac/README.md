@@ -6,9 +6,10 @@ in whichever repository you point it at.
 ## What it does
 
 It checks that the register pins both infrastructure analysers, wires one hook
-that runs IAC-001 at pre-commit and in CI, and migrates any hook it replaces.
-It then verifies the control through `register-check`. It is run as `/gate-iac`,
-or dispatched by `/register-adopt`.
+that runs IAC-001 at pre-commit and in CI, and migrates any hook it replaces. It
+then verifies the control through `register-check`. It stages the files it
+wrote, by name, before it verifies them, and commits nothing. It is run as
+`/gate-iac`, or dispatched by `/register-adopt`.
 
 ## What it writes
 

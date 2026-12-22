@@ -9,8 +9,9 @@ It records the branch ruleset the register requires in
 `.github/rulesets/default-branch.json`, then applies it through the GitHub API.
 It is run as `/gate-repo`, or dispatched by `/register-adopt`. It asks before
 every call that changes platform state. It verifies through `register-check`,
-and reports the ruleset as deployed, recorded only, recorded but refused by the
-plan, or aborted.
+after staging the files it wrote, by name, and commits nothing. It reports the
+ruleset as deployed, recorded only, recorded but refused by the plan, or
+aborted.
 
 ## What it writes
 

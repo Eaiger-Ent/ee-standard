@@ -35,9 +35,14 @@ from conftest import REPO_ROOT
 SKILL = REPO_ROOT / "plugins/control-register/skills/gate-repo"
 SKILL_TEXT = (SKILL / "SKILL.md").read_text(encoding="utf-8")
 
-# The section that must list every mutating call. Named here because the test
+# The file that must list every mutating call. Named here because the test
 # fails if a call exists outside it, and the message has to say where to add it.
-TABLE_HEADING = "## Every call that changes platform state, and what confirms it"
+# It was a section of SKILL.md until control-register 0.1.33, whose review moved
+# it out word for word to keep SKILL.md within 500 lines; SKILL.md now points at
+# it, and the pointer is what has to come before the first mutation.
+CALLS = SKILL / "platform-calls.md"
+CALLS_TEXT = CALLS.read_text(encoding="utf-8")
+POINTER = "Read `${CLAUDE_SKILL_DIR}/platform-calls.md` before Step 2."
 
 _FENCE = re.compile(r"```bash\n(.*?)```", re.DOTALL)
 _METHOD = re.compile(r"gh api\s+(?:--method|-X)\s+([A-Z]+)\s+\"([^\"]+)\"")
@@ -76,8 +81,7 @@ def _mutations() -> list[tuple[int, str, str]]:
 
 
 def _documented() -> list[tuple[str, str]]:
-    section = SKILL_TEXT.split(TABLE_HEADING, 1)[1]
-    return [(m.group(1), m.group(2)) for m in _TABLE_ROW.finditer(section.split("\n## ", 1)[0])]
+    return [(m.group(1), m.group(2)) for m in _TABLE_ROW.finditer(CALLS_TEXT)]
 
 
 def test_the_skill_lists_every_call_that_changes_platform_state() -> None:
@@ -87,7 +91,10 @@ def test_the_skill_lists_every_call_that_changes_platform_state() -> None:
     is an effect the reader was never told about. Neither direction is the more
     likely mistake, so neither is the one to check.
     """
-    assert TABLE_HEADING in SKILL_TEXT, "the skill must enumerate its own mutations"
+    assert POINTER in SKILL_TEXT, f"the skill must send the model to {CALLS.name}"
+    assert SKILL_TEXT.index(POINTER) < _mutations()[0][0], (
+        f"{CALLS.name} must be read before the first call that changes anything"
+    )
     called = {(method, path) for _, method, path in _mutations()}
     documented = set(_documented())
     assert called == documented, (
@@ -124,7 +131,7 @@ def test_each_mutation_has_a_question_of_its_own_before_it() -> None:
     """
     mutations = _mutations()
     assert mutations, "no mutating call found — the regex, not the skill, is what changed"
-    start = SKILL_TEXT.index(TABLE_HEADING)
+    start = SKILL_TEXT.index(POINTER)
     for offset, method, path in mutations:
         span = SKILL_TEXT[start:offset]
         question = [line for line in span.splitlines() if line.startswith(">") and "?" in line]
@@ -182,7 +189,7 @@ def test_no_confirmation_is_waivable_by_an_earlier_approval() -> None:
     may, but only call by call, with the call on screen, and matched on method,
     route and body digest. A `POST` that became a `PUT` is a different call.
     """
-    text = " ".join(SKILL_TEXT.split())
+    text = " ".join(CALLS_TEXT.split())
     assert "No confirmation here is waivable by an earlier approval" in text
     assert "an adoption plan that listed **this exact call**" in text
     assert "same method, same route, same body digest" in text

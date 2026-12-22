@@ -9,7 +9,9 @@ you point it at.
 It makes the container's user an explicit non-root `remoteUser`, pins the image
 by digest and every feature in the lock file, and wires one checker hook that
 enforces both controls at pre-commit and in CI. It then verifies both through
-`register-check`. It is run as `/gate-build`, or dispatched by `/register-adopt`.
+`register-check`. It stages the files it wrote, by name, before it verifies
+them, and commits nothing. It is run as `/gate-build`, or dispatched by
+`/register-adopt`.
 
 ## What it writes
 

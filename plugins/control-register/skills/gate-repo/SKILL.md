@@ -27,24 +27,9 @@ itself, every time**, and an answer to one is never an answer to another: they
 have different blast radii, one of them *reduces* what protects the branch, and
 a mutation that inherits another's approval is one nobody agreed to.
 
-| Call | Step | What it changes | Asked as |
-| --- | --- | --- | --- |
-| `POST /repos/{owner}/{name}/rulesets` | 2 | Creates the ruleset. The default branch is protected the moment it returns | Step 2's **create** question |
-| `PUT /repos/{owner}/{name}/rulesets/{id}` | 2 | Replaces an existing ruleset entire — including anything it carries that the record does not | Step 2's **update** question, which names what the call drops |
-| `DELETE /repos/{owner}/{name}/branches/{branch}/protection` | 3 | Removes the classic branch-protection rule, reducing what protects the branch until the ruleset is confirmed active | Step 3's own question, asked after the ruleset is active and never in the same breath |
-
-**No confirmation here is waivable by an earlier approval**, with one exception:
-an adoption plan that listed **this exact call** (ADR 0062), on its own row with
-its method, route, body digest and effect. It is matched as `${CLAUDE_PLUGIN_ROOT}/reference/pre-answered.md`
-says: same method, same route, same body digest. Anything else, including a
-`POST` that has become a `PUT`, is asked here. Never treat one of these questions
-as redundant, never pass a flag that suppresses it, and never ask them as one
-question with one answer.
-
-A call that is not in this table is a call this skill does not make. If one
-turns out to be needed, it needs its own row and its own confirmation before it
-is made — adding it silently to a step is how a gate acquires an effect nobody
-reviewed.
+Read `${CLAUDE_SKILL_DIR}/platform-calls.md` before Step 2. It lists each call, what
+it changes and the question that confirms it, the one exception (an adoption plan
+that listed that exact call), and what to do about a call it does not list.
 
 **Two rules govern everything below.**
 
@@ -383,7 +368,8 @@ enforced, which is safe and confusing rather than wrong. Do not ask again.
 
 ## Step 4 — Verify, through the checker and not otherwise
 
-Stage what you wrote first: `${CLAUDE_PLUGIN_ROOT}/reference/stage-what-you-wrote.md`.
+Stage what you wrote first: read `${CLAUDE_PLUGIN_ROOT}/reference/stage-what-you-wrote.md`
+(`plugins/control-register/reference/` in the standard's repository when that is unset) and do what it says, including the one `Staged for the verify:` line it tells you to print.
 
 ```bash
 register-check --repo "$REPO" --register "$REGISTER" run --control CI-001
@@ -430,6 +416,7 @@ Read `${CLAUDE_SKILL_DIR}/output-templates.md` and emit the block whose trigger 
 | **Deployed** | Step 2 applied the ruleset and Step 4 verified it |
 | **Recorded only** | **Record only, do not apply** at Step 2 |
 | **Recorded, not applied (plan limit)** | §2P ran |
+| **Failed** | The API call failed, or verify exited `1` |
 | **Aborted** | A pre-flight stop |
 
 ## Error handling
@@ -441,9 +428,9 @@ Read `${CLAUDE_SKILL_DIR}/output-templates.md` and emit the block whose trigger 
 | No `administration: write` on the token | Stop **before writing the record**. Say which permission is missing and who grants it |
 | A `403` that `reference/plan-limits.md` classifies as the plan | Write the record, make no call, emit **Recorded, not applied (plan limit)** (§2P) |
 | The user chooses **Record only** | Write the file, report CI-001 as not deployed, and do not soften that |
-| The API call fails | Show the error verbatim. Do not retry with a weaker ruleset |
+| The API call fails | Show the error verbatim. Do not retry with a weaker ruleset. Emit **Failed** |
 | A ruleset of this name already exists | `PUT` it rather than creating a second |
-| Verify exits `1` | The record disagrees with the register. Report a failed deployment |
+| Verify exits `1` | The record disagrees with the register. Emit **Failed** |
 | Verify exits `3` | The remote block could not answer. Report what is verified and what is not |
 
 ## Idempotency
@@ -480,7 +467,7 @@ Registered in `docs/02-skill-family.md`, whose generated rows list each
 file's readers and win when this list disagrees.
 
 - **Answered from the plan** (`reference/pre-answered.md`) — shared with every gate and with register-adopt (ADR 0062). What `--plan` reports and how `--answers` matches are stated there once; change them there, never here.
-- **Staging before verify** (`reference/stage-what-you-wrote.md`) — every gate.
+- **Staging before verify** (`reference/stage-what-you-wrote.md`) — shared with every gate. Change it there, never here.
 - **Write narration shape** (`reference/write-narration.md`) — shared with every gate,
   `register-install` and `register-variance`. Change the shape there, never here;
   ADR 0036 is the reason it is one file rather than a copy per skill.

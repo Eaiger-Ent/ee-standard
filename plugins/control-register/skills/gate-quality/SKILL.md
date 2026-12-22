@@ -87,29 +87,8 @@ the authority for anything, and every step below reads it.
 
 Then read `stacks:` directly. For **each stack whose predicate the repository
 satisfies** — the predicate is in `predicates:`, evaluated against files and
-never self-declared — store:
-
-| State var | From |
-| --- | --- |
-| `STACK` | the stack's key |
-| `SOURCE_PATTERN` | `stacks.<STACK>.source_globs`, as one anchored regex |
-| `LINT_TOOL` | `stacks.<STACK>.gates.lint.tool` |
-| `LINT_INVOCATION` | `…gates.lint.invocation` |
-| `LINT_HOOK_ID` | `…gates.lint.pre_commit` |
-| `EDITOR_EXTENSION` | `…gates.lint.editor_extension` |
-| `EDITOR_LANGUAGE` | `…gates.lint.editor_binding.language` — absent means this gate binds no file type |
-| `EDITOR_BINDING_SETTING` | `…gates.lint.editor_binding.setting` |
-| `LINT_CONFIG` | `…gates.lint.config` — the ordered list of places it may live |
-| `TYPECHECK_TOOL` | `…gates.typecheck.tool` |
-| `TYPECHECK_INVOCATION` | `…gates.typecheck.invocation` |
-| `TYPECHECK_HOOK_ID` | `…gates.typecheck.pre_commit` |
-| `STRICT_KEY` | `…gates.typecheck.strict_key` |
-| `COVERAGE_KEY` | `…gates.typecheck.coverage_key` |
-| `TYPECHECK_CONFIG` | `…gates.typecheck.config` |
-| `LINT_PACKAGE` | `…gates.lint.package`, falling back to `…gates.lint.tool` |
-| `TYPECHECK_PACKAGE` | `…gates.typecheck.package`, falling back to `…gates.typecheck.tool` |
-| `STACK_ECOSYSTEM` | `stacks.<STACK>.ecosystem` — whose lockfile pins those two |
-| `ADD_DEPENDENCY` | `ecosystems.<STACK_ECOSYSTEM>.add_dev_dependency` — command per lockfile |
+never self-declared — store every variable `${CLAUDE_SKILL_DIR}/register-state.md`
+lists.
 
 And once, not per stack:
 
@@ -377,7 +356,8 @@ staying, and why each.
 
 ## Step 7 — Verify, through the checker and not otherwise
 
-Stage what you wrote first: `${CLAUDE_PLUGIN_ROOT}/reference/stage-what-you-wrote.md`.
+Stage what you wrote first: read `${CLAUDE_PLUGIN_ROOT}/reference/stage-what-you-wrote.md`
+(`plugins/control-register/reference/` in the standard's repository when that is unset) and do what it says, including the one `Staged for the verify:` line it tells you to print.
 
 ```bash
 register-check --repo "$REPO" --register "$REGISTER" \
@@ -482,7 +462,7 @@ Canonical source for the shared standards below: `${CLAUDE_PLUGIN_ROOT}/referenc
 Registered in `docs/02-skill-family.md`.
 
 - **Answered from the plan** (`reference/pre-answered.md`) — shared with every gate and with register-adopt (ADR 0062). What `--plan` reports and how `--answers` matches are stated there once; change them there, never here.
-- **Staging before verify** (`reference/stage-what-you-wrote.md`) — every gate.
+- **Staging before verify** (`reference/stage-what-you-wrote.md`) — shared with every gate. Change it there, never here.
 - **Write narration shape** (`reference/write-narration.md`) — shared with every gate,
   `register-install` and `register-variance`. Change the shape there, never here;
   ADR 0036 is the reason it is one file rather than a copy per skill.

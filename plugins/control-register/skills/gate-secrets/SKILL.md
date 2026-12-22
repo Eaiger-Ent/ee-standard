@@ -335,7 +335,8 @@ staying, and why each.
 
 ## Step 5 — Verify, through the checker and not otherwise
 
-Stage what you wrote first: `${CLAUDE_PLUGIN_ROOT}/reference/stage-what-you-wrote.md`.
+Stage what you wrote first: read `${CLAUDE_PLUGIN_ROOT}/reference/stage-what-you-wrote.md`
+(`plugins/control-register/reference/` in the standard's repository when that is unset) and do what it says, including the one `Staged for the verify:` line it tells you to print.
 
 ```bash
 register-check --repo "$REPO" --register "$REGISTER" \
@@ -474,7 +475,7 @@ file — generated from the skills, so the row is the authority when this list
 and it disagree.
 
 - **Answered from the plan** (`reference/pre-answered.md`) — shared with every gate and with register-adopt (ADR 0062). What `--plan` reports and how `--answers` matches are stated there once; change them there, never here.
-- **Staging before verify** (`reference/stage-what-you-wrote.md`) — every gate.
+- **Staging before verify** (`reference/stage-what-you-wrote.md`) — shared with every gate. Change it there, never here.
 - **Write narration shape** (`reference/write-narration.md`) — shared with
   `gate-build`, `gate-iac`, `gate-quality`, `gate-repo`, `gate-secrets`,
   `gate-supply-chain`, `register-install` and `register-variance`. Change the

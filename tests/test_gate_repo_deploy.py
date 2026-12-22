@@ -385,8 +385,11 @@ def test_the_skill_confirms_before_it_calls() -> None:
     added without one.
     """
     text = " ".join((SKILL / "SKILL.md").read_text(encoding="utf-8").split())
+    calls = " ".join((SKILL / "platform-calls.md").read_text(encoding="utf-8").split())
     assert "Ask via AskUserQuestion before the API call, every time" in text
-    assert "No confirmation here is waivable by an earlier approval" in text
+    # Moved to platform-calls.md in 0.1.33; SKILL.md sends the model there.
+    assert "Read `${CLAUDE_SKILL_DIR}/platform-calls.md` before Step 2." in text
+    assert "No confirmation here is waivable by an earlier approval" in calls
     assert "It affects every collaborator, not only you" in text
     # And the failure path: a weaker ruleset is never the retry.
     assert "do not retry with a weaker ruleset" in text
