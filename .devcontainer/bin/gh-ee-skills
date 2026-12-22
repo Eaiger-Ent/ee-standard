@@ -8,10 +8,30 @@
 #
 #   gh-ee-skills issue create --repo EqualExperts/ee-skills-incubator ...
 #
+# `--incubator` first scopes the incubator WRITE token instead
+# (EE_SKILLS_INCUBATOR_AMEND_TOKEN), for one gh call. ee-skills-contribute's
+# submit scripts call it for every call that targets the incubator, and as git's
+# credential helper (`gh-ee-skills --incubator auth git-credential`), so they run
+# as written (#436, option A). Without the flag the read token is used, as before,
+# and the write token is never read.
+#
 # It lives here rather than in a heredoc inside setup.sh because it is an
 # executable that lands on PATH: it should be reviewable in a diff, and lintable
 # by the same gates as everything else in this repository.
 set -euo pipefail
+if [ "${1:-}" = "--incubator" ]; then
+  shift
+  if [ -z "${EE_SKILLS_INCUBATOR_AMEND_TOKEN:-}" ]; then
+    echo "gh-ee-skills: EE_SKILLS_INCUBATOR_AMEND_TOKEN not set — get the incubator token, store it in the Keychain and rebuild (see docs/06-devcontainer-setup.md)" >&2
+    exit 1
+  fi
+  status=0
+  env -u GITHUB_TOKEN GH_TOKEN="${EE_SKILLS_INCUBATOR_AMEND_TOKEN}" gh "$@" || status=$?
+  if [ "$status" -ne 0 ]; then
+    echo "gh-ee-skills: the call with the incubator token failed (exit ${status}). If the token was rejected, get a new one, store it in the Keychain and rebuild (see docs/06-devcontainer-setup.md)" >&2
+  fi
+  exit "$status"
+fi
 if [ -z "${EE_SKILLS_GITHUB_TOKEN:-}" ]; then
   echo "gh-ee-skills: EE_SKILLS_GITHUB_TOKEN not set (see docs/06-devcontainer-setup.md)" >&2
   exit 1

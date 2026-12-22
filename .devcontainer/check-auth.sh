@@ -54,13 +54,13 @@ INCUBATOR="EqualExperts/ee-skills-incubator"
 if [ -n "${EE_SKILLS_INCUBATOR_AMEND_TOKEN:-}" ]; then
   if [ "$(env -u GITHUB_TOKEN GH_TOKEN="${EE_SKILLS_INCUBATOR_AMEND_TOKEN}" \
       gh api "repos/${INCUBATOR}" --jq .permissions.push 2>/dev/null)" = "true" ]; then
-    echo "  ✓ ee-skills-submit — can push to ${INCUBATOR}"
+    echo "  ✓ incubator token (gh-ee-skills --incubator, ee-skills-submit) — can push to ${INCUBATOR}"
   else
-    echo "  ✗ ee-skills-submit — EE_SKILLS_INCUBATOR_AMEND_TOKEN cannot push to ${INCUBATOR}"
+    echo "  ✗ incubator token — EE_SKILLS_INCUBATOR_AMEND_TOKEN cannot push to ${INCUBATOR}"
     echo "      (expired, not approved by the org, or not granted Contents write on that repo)"
   fi
 else
-  echo "  ✗ ee-skills-submit — no EE_SKILLS_INCUBATOR_AMEND_TOKEN. See docs/06-devcontainer-setup.md"
+  echo "  ✗ incubator token — no EE_SKILLS_INCUBATOR_AMEND_TOKEN. See docs/06-devcontainer-setup.md"
 fi
 
 # A token that authenticates is not a marketplace that is present. Plugin state

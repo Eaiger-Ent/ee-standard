@@ -202,7 +202,7 @@ security add-generic-password -a "$USER" -s "CLAUDE_OAUTH_TOKEN" \
 | --- | --- | --- |
 | `EE_STANDARD_GITHUB_TOKEN` | `GITHUB_TOKEN` | Authenticates `gh` and git without an interactive `gh auth login`. Scoped to **Eaiger-Ent** (this repo's org), which is *not* generic across ee projects — stored under the per-project override name (see "Per-project overrides" below), not the bare `GITHUB_TOKEN` service, so it can't leak in as the default PAT for an unrelated project on this machine. |
 | `EE_SKILLS_GITHUB_TOKEN` | `EE_SKILLS_GITHUB_TOKEN` | A second PAT, scoped to the **EqualExperts** org (`ee-skills`, `ee-skills-incubator`, `generate-ee-slides`). Used only via the `gh-ee-skills` wrapper below — it never becomes the ambient `GITHUB_TOKEN`. |
-| `EE_SKILLS_INCUBATOR_AMEND_TOKEN` | `EE_SKILLS_INCUBATOR_AMEND_TOKEN` | A third PAT, **fine-grained**, resource owner `EqualExperts`, repository `ee-skills-incubator` only, with **Contents** and **Issues** read/write and nothing else. It is the only credential that can write to the incubator, and is used only through the `ee-skills-submit` wrapper below. |
+| `EE_SKILLS_INCUBATOR_AMEND_TOKEN` | `EE_SKILLS_INCUBATOR_AMEND_TOKEN` | A third PAT, **fine-grained**, resource owner `EqualExperts`, repository `ee-skills-incubator` only, with **Contents** and **Issues** read/write and nothing else. It is the only credential that can write to the incubator, and is used only through `gh-ee-skills --incubator` and the `ee-skills-submit` wrapper below. |
 | `GIT_AUTHOR_NAME` | `GIT_AUTHOR_NAME`, `GIT_COMMITTER_NAME` | Pre-configures the container's git identity |
 | `GIT_AUTHOR_EMAIL` | `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_EMAIL` | As above |
 
@@ -240,23 +240,41 @@ container's git operations are all against Eaiger-Ent/ee-standard.
 
 ### The incubator submission token
 
-`/skill-submit-new` and `/skill-submit-amend` run `gh` and `git push` inside
-their own scripts, so a token scoped to one `gh` call (`gh-ee-skills`) cannot
-serve them. `setup.sh` installs `ee-skills-submit`, which scopes the third PAT to
-a whole command:
+`/skill-submit-new` and `/skill-submit-amend` reach the incubator through
+`gh-ee-skills --incubator`: every `gh` call that targets it, and every `git
+push`, with the wrapper as git's credential helper. `--incubator` first makes
+the wrapper scope the third PAT instead of the second, for that one call. So the
+upstream scripts run as written, and their calls about your own login and this
+repository keep the ambient token. The first line must print `true`; stop if
+it does not:
 
 ```bash
-ee-skills-submit bash "$SKILL_DIR/scripts/submit-branch.sh" <args...>
+gh-ee-skills --incubator api repos/EqualExperts/ee-skills-incubator --jq .permissions.push
+bash "$SKILL_DIR/scripts/submit-branch.sh" <args...>
+```
+
+`ee-skills-submit` still scopes the same PAT to a whole command, for anything
+else that has to write to the incubator:
+
+```bash
+ee-skills-submit <command> [args...]
 ```
 
 The PAT is separate from `EE_SKILLS_GITHUB_TOKEN` on purpose. That one only needs
 to read (the marketplace clone, `scripts/mirror_plugin.py`), so it can be
 read-only; this one can write to a repository, so it is the narrower of the two
-and is reachable only through the wrapper. A container built before the Keychain
-entry existed needs `fetch-secrets.sh` and a rebuild, because the value arrives
-through `--env-file`. `check-auth.sh` reports `✓ ee-skills-submit` only when the
-token can push to the incubator, which is what a 404 from a token that cannot see
-the repository would otherwise hide.
+and is reachable only through those two entry points. `gh-ee-skills` without the
+flag never reads it, and with the flag never falls back to another token. Before
+2026-12-22 the wrapper had no such mode and every submission ran under
+`ee-skills-submit` with a scratch shim (#436 records the choice). A container
+built before the Keychain entry existed needs `fetch-secrets.sh` and a rebuild,
+because the value arrives through `--env-file`. `check-auth.sh` reports `✓
+incubator token` only when the token can push to the incubator, which is what a
+404 from a token that cannot see the repository would otherwise hide.
+
+**An agent running a submit script is writing to another organisation.** The
+write happens inside the script, so a permission rule that matches only the two
+wrappers' names does not see it. Confirm a submission before running it.
 
 ### The ee-skills marketplace
 
