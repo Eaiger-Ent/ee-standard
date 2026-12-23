@@ -40,12 +40,15 @@ Four constraints shape the answer:
   without updating it". The same ADR accepted a second encoding of "is this
   active", the archive directory, only because a test checks it against
   `**Status:**` in both directions.
-- **The front matter repeats the body.** `title` repeats the heading, `status`
-  is derived from `**Status:**`, and `description` repeats the first sentence of
-  `## Decision`. Each is a second copy, which is theme T-2 unless something
-  checks it.
+- **The front matter repeats the body.** `status` is derived from
+  `**Status:**`, and `description` repeats the first sentence of `## Decision`.
+  Each is a second copy, which is theme T-2 unless something checks it.
+  `adr-toolkit` 1.0.2, installed here on 2026-12-22, stopped writing a `title`
+  key (incubator #1484), because MD025's default counts one as a second
+  heading. OKF v0.3 requires only `type`, and a consumer takes the title from
+  the heading, so the heading stays the only copy of the title.
 - **The toolkit adds front matter only to an ADR it changes, and offers no bulk
-  migration.** Left to that rule alone, this repository's 65 active ADRs, this one included, would
+  migration.** Left to that rule alone, this repository's active ADRs, this one included, would
   carry front matter in whatever order they happened to be edited, and the
   index would list only those.
 
@@ -88,9 +91,9 @@ it says. Every repeated fact is checked against the body it repeats, which is
 what made the archive safe under ADR 0026. The DOC-001 change comes from the
 gate's own release, with a provenance stamp from a real run, not from a hand
 edit.
-**Cons:** It is one large commit touching 64 accepted ADRs, and it departs
-knowingly from the toolkit's "no bulk migration" rule. It also adds three
-second encodings (title, status and description), which are safe only while the
+**Cons:** It is one large commit touching every accepted ADR, and it departs
+knowingly from the toolkit's "no bulk migration" rule. It also adds two
+second encodings (status and description), which are safe only while the
 test exists. A `description` taken mechanically from ADRs whose Decision opens
 "We choose Option 1" reads less well than one that opens "We will".
 
@@ -101,7 +104,7 @@ Keep `.markdownlint.yaml` as it is and put
 and in the index.
 
 **Pros:** No change to the deployed rule set and no gate re-run.
-**Cons:** 66 suppressions of a blocking control, one per ADR and one in the index. The register's
+**Cons:** A suppression of a blocking control in every ADR, and one more in the index. The register's
 `suppression:` list exists because a swallowed failure is the thing a gate must
 never carry. An inline disable is the markdown form of the same thing, even
 though that list does not name it, and any one of them hides a real second
@@ -116,7 +119,7 @@ DOC-001's rule set.**
 
 This is Option 3. Option 2 rebuilds the index ADR 0026 rejected, because it
 is wrong for as long as any ADR goes unedited. Option 4 suppresses a blocking
-control 66 times. Option 1 refuses what the owner asked for, when Option 3
+control once per ADR. Option 1 refuses what the owner asked for, when Option 3
 makes the copies safe the same way ADR 0026 made the archive safe. Its rules:
 
 1. **DOC-001 changes first, through the gate.** `/lint-md` is re-run at its
@@ -128,9 +131,9 @@ makes the copies safe the same way ADR 0026 made the archive safe. Its rules:
    step is done: [PR #393](https://github.com/Eaiger-Ent/ee-standard/pull/393)
    deployed `lint-md` 1.0.28 to `main` on 2026-12-13.
 2. **The front matter is derived, never authored.** `type` is
-   `Architecture Decision Record`. `title` is the heading without its `#`.
-   `status` follows `adr-toolkit`'s mapping from `**Status:**`. `description`
-   is the first sentence of `## Decision`, with its emphasis markup removed.
+   `Architecture Decision Record`. There is no `title` key: the heading is the
+   title, as `adr-toolkit` 1.0.2 writes it. `status` follows `adr-toolkit`'s
+   mapping from `**Status:**`. `description` is the first sentence of `## Decision`, with its emphasis markup removed.
    `generated` is left out of every block written by the migration, because
    the migration writes none of the content.
 3. **`verified` records only approvals stated in a session.** The one entry
@@ -140,10 +143,11 @@ makes the copies safe the same way ADR 0026 made the archive safe. Its rules:
    stays prose.
 4. **A test holds it**, as `tests/test_adr_revisions.py` holds the archive.
    For each ADR in `docs/adr/` it checks that the front matter exists, that
-   `title` matches the heading, that `status` agrees with `**Status:**` by the
-   mapping, and that `description` matches the first sentence of the Decision.
+   any `title` key matches the heading, that `status` agrees with
+   `**Status:**` by the mapping, and that `description` matches the first sentence of the Decision.
    It also checks that `docs/adr/index.md` lists exactly the ADRs in
-   `docs/adr/`, no more and no fewer, each with its own title and description.
+   `docs/adr/`, no more and no fewer, each with its heading's title and its
+   own description.
    The index's long lines are wrapped to stay inside DOC-001's 250-character cap.
 5. **The archive is not migrated.** ADR 0026 freezes archived ADRs, so the three
    in `docs/adr/archive/` keep their form and are not in the index. The bundle
@@ -162,8 +166,7 @@ makes the copies safe the same way ADR 0026 made the archive safe. Its rules:
 
 - Every acceptance from now on is recorded as a `verified` event with a stated
   id and a time, which `/okf-consume` reports as the ADR's trust tier.
-- `docs/adr/index.md` lists all 65 active ADRs, or however many exist when this
-  lands, from its first commit, and a build fails the first time it disagrees
+- `docs/adr/index.md` lists every active ADR from its first commit, and a build fails the first time it disagrees
   with the directory. ADR 0026 Option 4's objection is answered by a test, not
   by care.
 - `/adr-check`, `/adr-review` and `/adr-consistency` stop reporting OKF gaps
@@ -174,20 +177,20 @@ makes the copies safe the same way ADR 0026 made the archive safe. Its rules:
 
 **Trade-offs and risks:**
 
-- **Three new copies of facts in every ADR.** Title, status and description
-  each repeat the body. They are safe only while the rule 4 test runs, and
+- **Two new copies of facts in every ADR.** Status and description each
+  repeat the body. They are safe only while the rule 4 test runs, and
   deleting that test turns them back into the drift this repository exists to
   prevent.
-- **A one-time edit to 64 accepted ADRs.** The diff is large and mechanical,
-  and reviewing it means trusting the generator and the test, not reading 64
-  files. The migration script is not kept: after it runs, the toolkit maintains
+- **A one-time edit to every accepted ADR.** The diff is large and mechanical,
+  and reviewing it means trusting the generator and the test, not reading every
+  file. The migration script is not kept: after it runs, the toolkit maintains
   front matter and the test checks it.
 - **A departure from the toolkit's own rule.** `adr-okf-rules.md` says never to
   offer a bulk migration. This repository migrates anyway, because a partial
   index is the worse failure here. If the toolkit later ships its own migration,
   this ADR does not stop it being used.
-- **`verified` starts nearly empty.** 63 of the 64 accepted ADRs carry no human
-  verification, although 29 of them record a ratification in prose. A reader
+- **`verified` starts nearly empty.** Every accepted ADR but 0067 carries no
+  human verification, although many record a ratification in prose. A reader
   using `/okf-consume` sees them as unverified. That is accurate about the
   record, and will surprise someone who knows they were ratified.
 - **The gate re-run is a deployment.** `/lint-md` writes into this repository
