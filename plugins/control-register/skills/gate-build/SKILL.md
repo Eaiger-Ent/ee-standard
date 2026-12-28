@@ -77,9 +77,10 @@ zero-byte or truncated — from an interrupted prior run — is treated as absen
 ### 1. Resolve and read the register
 
 ```bash
-register-check --repo "$REPO" --register "$REGISTER" explain BLD-001
+cd "$REPO" && <INVOCATION> --repo "$REPO" --register "$REGISTER" explain BLD-001
 ```
 
+`<INVOCATION>`, here and at the verify, is the register's: read `${CLAUDE_PLUGIN_ROOT}/reference/run-the-checker.md`.
 If this fails, stop and show the error. A register that does not load cannot be
 the authority for anything, and every step below reads it.
 
@@ -294,7 +295,7 @@ Stage what you wrote first: read `${CLAUDE_PLUGIN_ROOT}/reference/stage-what-you
 (`plugins/control-register/reference/` in the standard's repository when that is unset) and do what it says, including the one `Staged for the verify:` line it tells you to print.
 
 ```bash
-register-check --repo "$REPO" --register "$REGISTER" \
+cd "$REPO" && <INVOCATION> --repo "$REPO" --register "$REGISTER" \
   run --control BLD-001 --control DEV-001
 ```
 
@@ -401,6 +402,7 @@ Canonical source for the shared standards below:
 `docs/02-skill-family.md`.
 
 - **Answered from the plan** (`reference/pre-answered.md`) — shared with every gate and with register-adopt (ADR 0062). What `--plan` reports and how `--answers` matches are stated there once; change them there, never here.
+- **Running the checker** (`reference/run-the-checker.md`) — shared with every skill that runs `register-check`. Change it there, never here.
 - **Staging before verify** (`reference/stage-what-you-wrote.md`) — shared with every gate. Change it there, never here.
 - **Write narration shape** (`reference/write-narration.md`) — shared with
   `gate-build`, `gate-iac`, `gate-quality`, `gate-repo`, `gate-secrets`,

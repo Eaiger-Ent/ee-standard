@@ -338,9 +338,15 @@ fixes were written as a section pasted into every skill they governed — twelve
 copies of two rules — and the count reached 510 before anything noticed. So
 **prose more than one skill must follow is shipped once**, under
 `plugins/control-register/reference/`, and read at runtime through
-`${CLAUDE_PLUGIN_ROOT}`; the skill carries a pointer and nothing more. Seven
+`${CLAUDE_PLUGIN_ROOT}`; the skill carries a pointer and nothing more. Ten
 files exist: `pre-commit-runner.md`, `write-narration.md`, `unattended.md`,
-`pre-answered.md`, `template-layout.md`, `plan-limits.md` and `gating-job.md`. `plan-limits.md`
+`pre-answered.md`, `template-layout.md`, `plan-limits.md`, `gating-job.md`,
+`stage-what-you-wrote.md`, `run-the-checker.md` and `check-the-remote.md`.
+`run-the-checker.md` says that the register's invocation is the only way to run the
+checker, and that asking whether it is there is one command. `check-the-remote.md`
+is for the two skills whose work ends on a remote, `register-adopt` and
+`register-upgrade`: is the work already done, what may the token do, and what
+cannot be verified on this remote. `plan-limits.md`
 is for the two gates whose controls verify platform state a plan can withhold,
 `gate-repo` and `gate-secrets`. `pre-answered.md` is ADR 0062's: how every gate
 reports its questions to `register-adopt`'s plan, and reads back the plan's

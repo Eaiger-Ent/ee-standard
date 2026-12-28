@@ -82,9 +82,10 @@ zero-byte or truncated — from an interrupted prior run — is treated as absen
 ### 1. Resolve and read the register
 
 ```bash
-register-check --repo "$REPO" --register "$REGISTER" explain SUP-001
+cd "$REPO" && <INVOCATION> --repo "$REPO" --register "$REGISTER" explain SUP-001
 ```
 
+`<INVOCATION>`, here and at the verify, is the register's: read `${CLAUDE_PLUGIN_ROOT}/reference/run-the-checker.md`.
 If this fails, stop and show the error. A register that does not load cannot be
 the authority for anything, and every step below reads it.
 
@@ -374,7 +375,7 @@ SUP-003 gate that could never have failed it.
 Stage what you wrote first: read `${CLAUDE_PLUGIN_ROOT}/reference/stage-what-you-wrote.md` (`plugins/control-register/reference/` in the standard's repository when that is unset) and do what it says, including the one `Staged for the verify:` line it tells you to print. <!-- markdownlint-disable-line MD013 -->
 
 ```bash
-register-check --repo "$REPO" --register "$REGISTER" \
+cd "$REPO" && <INVOCATION> --repo "$REPO" --register "$REGISTER" \
   run --control SUP-001 --control SUP-002 --control SUP-003 --control SUP-004
 ```
 
@@ -481,13 +482,12 @@ Canonical source for the shared standards below:
 `docs/02-skill-family.md`.
 
 - **Answered from the plan** (`reference/pre-answered.md`) — shared with every gate and with register-adopt (ADR 0062). What `--plan` reports and how `--answers` matches are stated there once; change them there, never here.
+- **Running the checker** (`reference/run-the-checker.md`) — shared with every skill that runs `register-check`. Change it there, never here.
 - **Staging before verify** (`reference/stage-what-you-wrote.md`) — shared with every gate. Change it there, never here.
 - **Write narration shape** (`reference/write-narration.md`) — shared with every gate,
-  `register-install` and `register-variance`. Change the shape there, never here;
-  ADR 0036 is the reason it is one file rather than a copy per skill.
-- **Pre-commit runner precondition** (`reference/pre-commit-runner.md`) —
-  shared with every gate skill that writes a pre-commit hook: `gate-build`,
-  `gate-iac`, `gate-quality`, `gate-secrets` and `gate-supply-chain`.
+  `register-install` and `register-variance`. Change it there, never here (ADR 0036).
+- **Pre-commit runner precondition** (`reference/pre-commit-runner.md`) — shared
+  with every gate that writes a pre-commit hook: all of them but `gate-repo`.
 - **Template layout** (`reference/template-layout.md`) — shared with every
   skill that writes a YAML template: all the gates but `gate-repo`, and `register-install`.
 - **Gating job** (`reference/gating-job.md`) — shared with every skill that writes a CI step: all the gates but `gate-repo`, and `register-install`. Which job and file they write into is stated there once; change it there, never here.

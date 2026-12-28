@@ -356,6 +356,10 @@ HANDOVER_COMMANDS = (
     "claude plugin update lint-yaml@ee-standard",
     "claude --permission-mode acceptEdits",
     "/tui default",
+    "! git add -- .devcontainer",
+    '! git commit -m "chore(standard): add the register and the devcontainer"',
+    "! git add -- .claude/skill-config.yaml .claude/settings.json",
+    '! git commit -m "chore(standard): deploy DOC-001 and YML-001"',
     "/register-adopt --repo . --register ./controls.yaml",
 )
 

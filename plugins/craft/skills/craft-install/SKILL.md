@@ -312,8 +312,8 @@ unverifiable.
   `--randomly-seed`, and names its config file as `pyproject.toml`. A failing
   test, a refused connection or a floor not reached is the profile working and
   is reported as such; pytest refusing to start is the install failing.
-- **React:** `npx eslint --print-config <a source file>` resolves without error,
-  and the rules you expect are enabled.
+- **React:** `node_modules/.bin/eslint --print-config <a source file>` resolves
+  without error, and the rules you expect are enabled.
 - **Both:** if `register-check` is installed, run it. Craft must not have broken
   a control. An exit of `3` is *no violation found, something unverified*, and
   is not a failure.

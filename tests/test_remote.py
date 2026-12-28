@@ -108,6 +108,28 @@ def test_no_token_is_no_credentials_not_a_guess(tmp_path: Path) -> None:
     assert "no GitHub token" in outcome.message
 
 
+@pytest.mark.parametrize(
+    ("origin", "says_so"),
+    [
+        (None, True),
+        ("https://gitlab.com/acme/widget.git", True),
+        ("https://github.com/acme/widget", False),
+    ],
+)
+def test_no_token_names_a_remote_a_token_could_not_help(
+    tmp_path: Path, origin: str | None, says_so: bool
+) -> None:
+    """With a git bundle for a remote, "no GitHub token" alone sent the reader
+    after a credential that would have changed nothing (usage review, 2026-12)."""
+    repo = make_repo(tmp_path, {"a.txt": "x"})
+    if origin:
+        subprocess.run(["git", "-C", str(tmp_path), "remote", "add", "origin", origin], check=True)
+    outcome = remote_module.resolve(repo, environ={})
+    assert isinstance(outcome, NoCredentials), "the verdict does not change, only its reason"
+    assert "no GitHub token" in outcome.message
+    assert ("is not a GitHub URL" in outcome.message) is says_so
+
+
 @pytest.mark.parametrize("variable", remote_module.TOKEN_VARIABLES)
 def test_either_token_spelling_is_accepted(tmp_path: Path, variable: str) -> None:
     """`gh` exports one name and GitHub Actions injects the other."""

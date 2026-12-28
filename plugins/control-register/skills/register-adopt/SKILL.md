@@ -80,28 +80,32 @@ shown in the plan, and the plan's one answer is passed back to them (ADR 0062,
 
 ---
 
-## Step 0 — The checker
+## Step 0 — The remote, then the checker
 
-Everything below runs `register-check`, including the pre-flight immediately
-after this. So before anything else:
+**First, the remote**, because installing the checker is already a write. Do §§ 1,
+2 and 4 of `${CLAUDE_PLUGIN_ROOT}/reference/check-the-remote.md`: is this checkout
+behind the default branch, is an `upgrade/*` pull request open, or merged
+ahead of it, can this machine push, and is `origin` on GitHub at all. If the work is already
+done or under way, stop and emit **Blocked** saying where.
+
+**Then the checker**, which everything below runs. It is **this one command, once**:
 
 ```bash
 cd "$REPO" && <INVOCATION> --version
 ```
 
-`<INVOCATION>` is `tools.register-check.invocation`, verbatim. Try no other
-runner: `npx` runs any npm package so named, a bare name answers from `PATH`.
-If that fails, dispatch **`/register-install`** with the same `--repo` and
-`--register`, and let it ask its own question. Do not install the checker here:
-the address, the tag and the ecosystem's spelling are its business, and this
-skill would be a second place any of them could be written (ADR 0032).
+`<INVOCATION>` is `tools.register-check.invocation`, verbatim: for Python the
+command is `uv run register-check --version`. Every command below uses the same
+one. Read `${CLAUDE_PLUGIN_ROOT}/reference/run-the-checker.md`.
 
-**This is dispatched first and it is not a gate.** No control names *the checker
-is installed*, so it deploys nothing, appears in no plan row and writes no
-stamp. It is a precondition of the plan being computable at all — a pre-flight
-that verifies through an instrument it does not have verifies nothing.
+**If it fails, for any reason, go straight to `/register-install`**, with the same
+`--repo` and `--register`, and let it ask its own question. Make no other probe:
+not `PATH`, `pipx` or `npx`, and not the same command again. Do not install the
+checker here: the address, the tag and the spelling are that skill's (ADR 0032).
+It is not a gate: it appears in no plan row and writes no stamp.
 
-If it is already installed, this costs one command and says so.
+**If `/register-install` stops or fails, stop too.** Emit **Blocked**, carrying
+its block word for word: the command, its output and its one next step.
 
 ---
 
@@ -112,13 +116,12 @@ Nothing is written in this phase.
 ### Read the register
 
 ```bash
-register-check --repo "$REPO" --register "$REGISTER" schema
-register-check --repo "$REPO" --register "$REGISTER" run
+cd "$REPO" && <INVOCATION> --repo "$REPO" --register "$REGISTER" schema
+cd "$REPO" && <INVOCATION> --repo "$REPO" --register "$REGISTER" run
 ```
 
 The first tells you the register loads; if it does not, stop and show the error.
-**The second is the starting state**, and it is worth keeping: at the end you
-will want to say what changed, and a run taken afterwards cannot tell you.
+**The second is the starting state**, and Step 5 compares against it.
 
 For every control in the register, record:
 
@@ -147,7 +150,7 @@ Ask the checker, which reads each gate's `deploys.json` and the repository's
 stamps through the one parser everything else reads them through:
 
 ```bash
-register-check --repo "$REPO" --register "$REGISTER" deployments
+cd "$REPO" && <INVOCATION> --repo "$REPO" --register "$REGISTER" deployments
 ```
 
 Record the state it gives each gate. They are not the same act:
@@ -193,19 +196,13 @@ the plan reads as a control that does not apply.
 | **manual** | neither | a pointer to `docs/08-adopting.md` |
 
 **The third row is not a gap in the register.** SEC-003 — *CI carries no
-platform credential the register does not name* — is satisfied by a workflow
-referencing no secret the register does not name, and what it reads,
-`platform_credentials:`, is a register fact rather than an artefact a gate
-writes. There is nothing to write and so no `deployed_by` to name;
-`gate-secrets` verifies it and writes nothing for it.
+platform credential the register does not name* — reads `platform_credentials:`,
+a register fact rather than an artefact. There is nothing to write and so no
+`deployed_by` to name; `gate-secrets` verifies it.
 
-**SEC-002 sat in that row until register contract 32.** From ADR 0039 it declares
-a `pre-push` locus, a hook `gate-secrets` writes and stamps. Which row a control
-belongs in is read from the register at plan time, never remembered: controls move.
-
-A control satisfied by an absence still has to appear in the plan, and has to be
-distinguishable from one nobody has got to yet. Planning it as **manual** would
-tell a reader there is an act they owe, and there is not.
+Which row a control belongs in is read from the register at plan time, never
+remembered: controls move. Planning this one as **manual** would tell a reader
+there is an act they owe, and there is not.
 
 ### A failing *dispatch elsewhere* control stops the run here
 
@@ -267,8 +264,13 @@ platform API state, and with no token they report `SKIPPED (no credentials)` —
 which is never a pass. SEC-001's push protection, SEC-003's token and CI-001's
 ruleset are then deployed and unverified, and GOV-001 can read only the
 file-level half of the chain. Say which, here, before deployment, rather than
-explaining an exit `3` afterwards. What a token needs, and why the scopes differ
-per control, is `docs/08-adopting.md` § 4.1.
+explaining an exit `3` afterwards (`docs/08-adopting.md` § 4.1).
+
+**What cannot be verified here at all.** If `origin` is not a GitHub repository,
+no token helps: list CI-001 and the others as § 4 of `check-the-remote.md` says,
+and plan `gate-repo` as *cannot verify here*, not dispatched. If the token cannot
+push, or cannot write rulesets, plan `gate-repo` as not dispatched and name the
+permission: it runs only after a push, and it is better known now than then.
 
 ---
 
@@ -339,18 +341,16 @@ not write then.
 | 6 | `gate-repo` | Last, because it is the only one whose effect is not a file and cannot be reviewed before it takes effect |
 
 **`gate-repo` runs at Step 4 and the commit is at Step 6, and that order is a
-trap.** The ruleset it applies requires a pull request for the default branch,
-from the moment the API call returns. Everything the five gates before it wrote
-is still uncommitted at that point, so applying first locks the branch against
-this adoption's own commit — and the operator is left with a conformant working
-tree, a protected branch, and no way to land one on the other except a pull
-request nobody set up.
+trap.** Its ruleset requires a pull request for the default branch from the moment
+the API call returns. What the five gates before it wrote is still uncommitted
+then, so applying first locks the branch against this adoption's own commit.
 
 So **before dispatching `gate-repo`, commit and push what the earlier gates
 wrote.** Step 6's commit then has nothing left to do for those files, which is
 the right shape: the branch is protected against everything *after* the
-adoption, not against the adoption. Phase 4 landed its work twenty-one seconds
-before the ruleset applied, and only because the operator was told to.
+adoption, not against the adoption. Stage by name, as § 6 of
+`check-the-remote.md` says. If the push is refused, do § 3 there and stop before
+`gate-repo`, which would protect a branch that lacks the work.
 
 Pass `--repo`, `--register` and `--answers <the file Step 3 wrote>` through to
 each. **Do not batch them**: run one,
@@ -369,7 +369,7 @@ skips the question.
 ## Step 5 — Verify
 
 ```bash
-register-check --repo "$REPO" --register "$REGISTER" run
+cd "$REPO" && <INVOCATION> --repo "$REPO" --register "$REGISTER" run
 ```
 
 Over the **whole register**, not only the controls just deployed. A gate that
@@ -404,8 +404,10 @@ is has not been adopted, whatever was written for it.
 
 Only after Step 5, and only if it did not exit `1` or `2` — with one exception. A
 first adoption can exit `1` on remote blocks awaiting a platform act Step 2 listed
-under *What needs a human*. If those are the only failures, commit: Output's
-**Adopted** block says what runs next.
+under *What needs a human*, or on CI-001 where the plan said `gate-repo` would not
+be dispatched, because nothing recorded its ruleset. If those are the only
+failures, commit: Output's **Adopted** block says what runs next. CI-001 is then
+reported as it reads, `FAIL`, with the reason it could not be deployed.
 
 One commit, conventional format, listing the control IDs deployed:
 
@@ -417,11 +419,10 @@ Verified: register-check → exit <code> (<what was skipped, or "nothing">).
 Still owed, and not this commit's: <the platform acts from Step 2>.
 ```
 
-Show the diff before committing. This is the last moment anyone sees what
-changed as one change rather than as a repository they have to re-read.
+Stage by name, as at Step 4, and show the diff before committing. This is the last
+moment anyone sees it as one change.
 
-Do not push, and do not open a pull request unless asked. Deployment produces a
-reviewable change and a human decides where it goes.
+Do not push, and do not open a pull request unless asked: a human decides.
 
 ---
 
@@ -434,14 +435,17 @@ Read `${CLAUDE_SKILL_DIR}/output-templates.md` and emit the block whose trigger 
 | **Adopted** | Step 5 exited `0` or `3`, or `1` only on what Step 6's exception names, and Step 6 committed |
 | **Failed** | A gate, or `register-install` at row 5a, failed; or Step 5 exited `2`, or `1` on anything else |
 | **Cancelled** | **Cancel** at Step 3 |
-| **Blocked** | A stop before Step 2: no checker, no register, not a git repository, a stamp ahead of the installed contract, or a failing *dispatch elsewhere* control |
+| **Blocked** | A stop before Step 2: no checker, no register, not a git repository, a checkout behind its remote, an open `upgrade/*` pull request, a stamp ahead of the installed contract, or a failing *dispatch elsewhere* control |
 
 ## Error handling
 
 | Condition | Action |
 | ----------- | -------- |
 | `register-check` is not installed | Dispatch `/register-install` at Step 0. Never install it here |
-| `register-install` stops without installing | Emit **Blocked**. Every step below verifies through the checker, so a plan computed without it is a plan nobody checked |
+| `register-install` stops or fails | Emit **Blocked** with its block, unchanged. A plan computed without the checker is a plan nobody checked |
+| The checkout is behind, or an `upgrade/*` pull request is open | Emit **Blocked**, naming the commits or the pull request. Never pull for the person |
+| `origin` is not on GitHub, or there is none | Deploy the file gates and commit. Do not dispatch `gate-repo` and do not push. CI-001 is *cannot verify here* and reads `FAIL` with no recorded ruleset: Step 6's exception commits |
+| The push before `gate-repo` is refused | Emit **Failed**, with the commit, the exact push command and the missing permission. Do not dispatch `gate-repo` |
 | No register found or it fails to load | Emit **Blocked** with the loader's error. There is nothing to plan from |
 | `--register` names a file and `<repo>/controls.yaml` also exists | Plan from `--register`: the explicit path wins, and it is the one passed to every gate, so plan, deployment and audit read one register. Name the path used above the plan table |
 | Not a git repository | Emit **Blocked**. Every assert reads what git tracks |
@@ -449,17 +453,15 @@ Read `${CLAUDE_SKILL_DIR}/output-templates.md` and emit the block whose trigger 
 | A gate reports a failed deployment | Stop the sequence. Do not run the gates after it |
 | `register-install` at row 5a stops, or cannot place the Conformance step | Stop before `gate-repo`, emit **Failed** naming `register-install`, and say the branch is not yet protected. Dispatching `gate-repo` would protect a branch whose required check carries no register verdict (ADR 0057) |
 | A gate asks a question | Answer it or pass it on. Do not re-invoke with the question suppressed |
-| Verify exits `1` | Report a failed adoption and **do not commit** |
+| Verify exits `1` | Report a failed adoption and **do not commit**, unless Step 6's exception holds |
 | Verify exits `3` | Report success at the local loci, naming every skipped block |
 | A stamp names a contract ahead of the register | A defect, not staleness. Emit **Blocked** naming the gate and both contract numbers |
 
 ## Idempotency
 
 Re-running is safe and is how a stale deployment is refreshed: every gate reads
-what is already wired and replaces only its own regions. The plan will show
-`verify only` for controls already passing, and those gates can be deselected in
-Step 3 — but running them changes nothing except a stamp's contract number,
-which is the point of re-running after a register bump.
+what is already wired and replaces only its own regions. A gate whose controls
+already pass changes nothing except its stamp's contract number.
 
 ## Standards
 
@@ -485,16 +487,14 @@ and it disagree. This skill writes no gate configuration itself, so it does
 not follow the write-narration shape the gates share.
 
 - **Answered from the plan** (`reference/pre-answered.md`) — shared with every gate and with register-adopt (ADR 0062). What `--plan` reports and how `--answers` matches are stated there once; change them there, never here.
-- **Pre-commit runner precondition** (`reference/pre-commit-runner.md`) —
-  shared with every gate skill that writes a pre-commit hook: `gate-build`,
-  `gate-iac`, `gate-quality`, `gate-secrets` and `gate-supply-chain`.
+- **Running the checker** (`reference/run-the-checker.md`) — shared with every skill that runs `register-check`. Change it there, never here.
+- **The remote and the token** (`reference/check-the-remote.md`) — shared with `register-upgrade`. Change it there, never here.
+- **Pre-commit runner precondition** (`reference/pre-commit-runner.md`) — shared
+  with every gate that writes a pre-commit hook: all of them but `gate-repo`.
 - **Provenance stamp and verify contract** — every skill here stamps what it
-  writes and verifies through `register-check`. The stamp fields and the
-  checker's exit codes are the register's contract, not any one skill's;
-  co-update all nine when the contract version changes. Canonical source: each
-  gate's `contractVersion` in its own `${CLAUDE_PLUGIN_ROOT}/skills/<gate>/deploys.json` (ADR 0058),
-  and the stamp grammar and exit codes in `register-check`, in the `ee-standard`
-  repository (ADR 0016) — never a skill's restatement of either.
+  writes and verifies through `register-check`; co-update all nine when the
+  contract version changes. Canonical source: each gate's `contractVersion` in its
+  own `${CLAUDE_PLUGIN_ROOT}/skills/<gate>/deploys.json` (ADR 0058), and the stamp
+  grammar and exit codes in `register-check` itself (ADR 0016).
 - **Unattended `--yes`** (`reference/unattended.md`) — shared with
-  `register-install`. Which questions `--yes` answers, and the three kinds it
-  must never answer, are stated there once; change them there, never here.
+  `register-install`. Change it there, never here.

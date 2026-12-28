@@ -574,8 +574,17 @@ what it prints — and this step prints verdicts you will want:
 
   /tui default
 
-First the two controls it cannot deploy, which only you can start:
+First commit what the earlier steps made, so the lint commit below holds only
+lint. .devcontainer/.gitignore keeps your secrets file out:
 
+  ! git add -- .devcontainer
+  ! git commit -m "chore(standard): add the register and the devcontainer"
+
+Then the two controls it cannot deploy, which only you can start. The first
+line makes every hook run the markdownlint-cli2 your lockfile pins; if you already
+have that file, add the lint-md: key to it instead:
+
+  ! test -e .claude/skill-config.yaml || { mkdir -p .claude && printf 'lint-md:\\n  invocation: node_modules/.bin/markdownlint-cli2\\n' > .claude/skill-config.yaml; }
   /lint-md
   /lint-yaml
 
@@ -583,7 +592,11 @@ then node_modules/ in .gitignore and DOC-001's editor extension in
 .devcontainer/devcontainer.json (docs/08-adopting.md § 3, items 1 and 2), and
 commit them from the same prompt:
 
-  ! git add -A && git commit -m "chore(standard): deploy DOC-001 and YML-001"
+  ! git add -- .claude/skill-config.yaml .claude/settings.json .claude/hooks/md-lint.py .claude/hooks/yaml-lint.py package.json package-lock.json .markdownlint.yaml .markdownlint-cli2.yaml .yamllint.yml .pre-commit-config.yaml .github/workflows .gitignore .devcontainer/devcontainer.json .devcontainer/setup.sh pyproject.toml uv.lock
+  ! git commit -m "chore(standard): deploy DOC-001 and YML-001"
+
+The add names what those steps write, and never everything you have. If a path
+did not match any files it staged nothing: take that path out and run it again.
 
 /register-adopt stops while DOC-001 or YML-001 fails: it pushes before it
 protects main, and the pre-push hook refuses that push without lint-md's

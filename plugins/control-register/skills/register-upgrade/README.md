@@ -5,25 +5,29 @@ release, in one command, and ends in one pull request.
 
 ## What it does
 
-1. **Checks the plugin is the release's copy.** A skill cannot update the plugin
+1. **Checks the work is not already done.** It fetches, compares your checkout
+   with the default branch on `origin`, and looks for `upgrade/*` pull requests.
+2. **Checks the plugin is the release's copy.** A skill cannot update the plugin
    it runs from, so it stops and names the update command when they differ.
-2. **Merges your register three ways.** It compares your `controls.yaml` with the
+3. **Merges your register three ways.** It compares your `controls.yaml` with the
    register published at the release you are on and at the release you are
    moving to, using `git merge-file`. A line only the release changed applies by
    itself. A line you both changed is a question for you.
-3. **Moves every pinned tool.** When the release moves a tool's version or
+4. **Moves every pinned tool.** When the release moves a tool's version or
    digest, it rewrites that value in every file your register lists under
    `tools.<tool>.pinned_at`, the way a Renovate bump would.
-4. **Moves the checker**, by running `/register-install`.
-5. **Takes the launcher files you never edited.** `bin/container-session.mjs`
+5. **Moves the checker**, by running `/register-install`.
+6. **Takes the launcher files you never edited.** `bin/container-session.mjs`
    and `bin/devcon-start` are replaced only if your copy matches the old
    release's exactly. An edited copy is kept, and its difference is shown.
-6. **Re-runs the gates that are owed**, from one plan with one answer.
-7. **Opens a pull request**, and never merges it.
+7. **Re-runs the gates that are owed**, from one plan with one answer.
+8. **Opens a pull request**, and never merges it. It asks what your token may do
+   before it writes anything. If the token cannot open a pull request, the plan
+   says so, and you get the pushed branch and the exact command instead.
 
 ## Why a script does half of it
 
-Steps 2, 3 and 5 are decided by `scripts/upgrade.py`, not by the model. Which
+Steps 3, 4 and 6 are decided by `scripts/upgrade.py`, not by the model. Which
 hunks apply, which files repeat a version, and which launcher files are
 unedited are facts a computer can settle, and a model reading prose can get
 them wrong. The script has its own tests in the standard's repository

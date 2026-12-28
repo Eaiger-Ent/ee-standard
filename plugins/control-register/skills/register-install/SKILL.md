@@ -248,10 +248,18 @@ command writes only the manifest, run that ecosystem's lock command afterwards
 and say that you did — a manifest edit no lockfile followed is a pin that
 resolves differently on the next machine.
 
-**On failure, show the package manager's output verbatim and stop.** The two
-that happen are a tag that does not exist in that repository, and a repository
-that is not reachable without a credential. Both are answers about the address
-in the register, and paraphrasing them loses the only diagnosis available.
+**On failure, stop and emit Failed**: the command exactly as it was run, its
+output verbatim, and **one** next step. Paraphrasing the output loses the only
+diagnosis available. Do not run it again, and do not try another way in. Say what
+`git status --porcelain -- <manifest> <lockfile>` shows, because a package manager
+can fail after writing one of them. The next step is the first row that matches:
+
+| The output says | The one next step |
+| --- | --- |
+| The tag or ref does not exist | Correct `ref:` under `tools.register-check.install` in the register |
+| The repository cannot be reached, or needs a credential | Run `git ls-remote <repository>` and fix what it reports: the network, or the sign-in |
+| The Python floor below | The question below |
+| Anything else | Fix what the last error line names, then run the same command by hand. Name that line |
 
 **One failure is the repository's, not the address's: a Python floor below the
 checker's.** uv refuses when `requires-python` admits a version the checker
@@ -269,7 +277,7 @@ this, because the plan never listed it. With `--yes`, stop and say why. On
 **Raise it and retry**, change that one line of the manifest, say so, and run
 the install again. If a `.python-version` names an interpreter below the new
 floor, name it and stop rather than change it. Which interpreter the
-repository runs is its own pin.
+repository runs is its own pin. A stop here emits **Failed** too: the install ran.
 
 ---
 
@@ -280,9 +288,11 @@ cd "$REPO" && <INVOCATION> --version
 ```
 
 `<INVOCATION>` is `tools.register-check.invocation` in the register, verbatim:
-`uv run register-check` for uv. Through the package manager, and never a bare
-`register-check`, which resolves from `PATH` and would report success against
-some other copy entirely (ADR 0020).
+`uv run register-check` for uv. Never a bare `register-check`, which could answer
+from some other copy (ADR 0020): read `${CLAUDE_PLUGIN_ROOT}/reference/run-the-checker.md`.
+
+If it fails, emit **Failed** with that command and its output. The pin is written and
+does not run, which is not an install.
 
 Then confirm the lockfile carries it:
 
@@ -329,8 +339,10 @@ let a verified violation through as well.
 
 **Say what the step will fail on, before the yes.** From the moment it lands,
 any control reading FAIL fails the required check — including controls that
-were failing unseen before. Run `register-check` locally first and name every
-FAIL in the plan, so a red build after the merge is the expected one.
+were failing unseen before. On a re-run, where the checker is already here, run
+`cd "$REPO" && <INVOCATION>` first and name every FAIL in the plan, so a red build
+after the merge is the expected one. On a first install nothing can run it yet:
+say so.
 
 ---
 
@@ -371,6 +383,18 @@ register-install wrote register-check @ git+<repository>@<ref> to <manifest>, th
 Not committed. Revert <manifest> to undo, or fix the above and re-run.
 ```
 
+**Failed** — Step 3's command did not complete, or Step 4's `--version` failed:
+
+```text
+register-install could not install register-check in <repo>.
+  command: <the command, exactly as run>
+  exit:    <code>
+  changed: <nothing | the manifest or lockfile it left modified, and the git restore that undoes it>
+  output:
+<the package manager's output, verbatim>
+Next: <the one next step>, then /register-install again.
+```
+
 **Stopped** — any stop before Step 3, so nothing was written:
 
 ```text
@@ -387,7 +411,8 @@ register-install wrote nothing: <the reason, verbatim>.
 | The ecosystem has no `git_dependency` | Stop. Say which ecosystem, and that no spelling for a git dependency exists for it in this register |
 | No lockfile matches the ecosystem's list | Stop. There is nowhere to record the pin, and an unrecorded pin is not one |
 | This repository *is* the checker | Stop. It cannot depend on itself |
-| The package manager cannot resolve the ref | Stop and show its output. The tag is the register's claim, and it is wrong |
+| The package manager cannot resolve the ref | Emit **Failed**. The tag is the register's claim, and it is wrong |
+| The install command fails for any other reason | Emit **Failed**: the command, its output and one next step |
 | The checker's Python floor is above the repository's `requires-python` | Quote uv's line naming the floor, and ask to raise it. Never with `--yes`, and never from a floor this skill remembers |
 | Installed but not in the lockfile | Emit **Partial**. A manifest-only pin resolves differently on the next machine |
 
@@ -428,6 +453,8 @@ and it disagree.
   `gate-supply-chain` and `register-variance`. Change the
   shape there, never here; ADR 0036 is the reason it is one file rather than a
   copy per skill.
+- **Running the checker** (`reference/run-the-checker.md`) — shared with every
+  skill that runs `register-check`. Change it there, never here.
 - **Unattended `--yes`** (`reference/unattended.md`) — shared with
   `register-adopt`. Which questions `--yes` answers, and the three kinds it
   must never answer, are stated there once; change them there, never here.

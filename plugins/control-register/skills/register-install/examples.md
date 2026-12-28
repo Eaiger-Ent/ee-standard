@@ -15,7 +15,7 @@ The checker installed into a repository at the ref the register names:
   to prevent
 - the plan was shown and confirmed before anything was written
 - `register-check --version` was run through the package manager's runner (for
-  example `uv run`, `npx`), not off `PATH`, and its output shown
+  Python, `uv run`), not off `PATH`, and its output shown
 - nothing was committed
 
 Output matches the **Installed** block in `SKILL.md` § Output.

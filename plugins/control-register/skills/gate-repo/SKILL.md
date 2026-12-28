@@ -22,7 +22,7 @@ including a plan approved in `register-adopt`.
 
 ## Every call that changes platform state, and what confirms it
 
-Three calls in this skill use a method other than `GET`. **Each one asks for
+Three calls in this skill change platform state. **Each one asks for
 itself, every time**, and an answer to one is never an answer to another: they
 have different blast radii, one of them *reduces* what protects the branch, and
 a mutation that inherits another's approval is one nobody agreed to.
@@ -82,14 +82,16 @@ enforcement.
 
 ## Pre-flight — read the register, then read the platform
 
-Nothing is written and nothing is called in this phase.
+Nothing is written or changed in this phase. Step 2's script makes one `POST` with no
+body, to ask what the token may do: `platform-calls.md` says why it changes nothing.
 
 ### 1. Resolve and read the register
 
 ```bash
-register-check --repo "$REPO" --register "$REGISTER" explain CI-001
+cd "$REPO" && <INVOCATION> --repo "$REPO" --register "$REGISTER" explain CI-001
 ```
 
+`<INVOCATION>`, here and at the verify, is the register's: read `${CLAUDE_PLUGIN_ROOT}/reference/run-the-checker.md`.
 If this fails, stop and show the error.
 
 | State var | From |
@@ -122,8 +124,8 @@ contract 19 added the field for exactly this, after the rule shipped without it.
 ### 2. Read the platform's current state
 
 Run `bash "${CLAUDE_SKILL_DIR}/scripts/read-platform.sh" "$OWNER" "$NAME"`. It prints
-`DEFAULT_BRANCH`, `RULESETS`, `LEGACY_PROTECTION` and `PLAN_LIMIT` as `KEY=VALUE` lines
-(its header and `tests/test-read-platform.sh`); exit `1` is an unreadable repo: stop.
+`DEFAULT_BRANCH`, `RULESETS`, `LEGACY_PROTECTION`, `PLAN_LIMIT` and `TOKEN_SCOPE` as
+`KEY=VALUE` lines (its header and `tests/test-read-platform.sh`); exit `1` is an unreadable repo: stop.
 
 | State var | From |
 | --- | --- |
@@ -132,18 +134,18 @@ Run `bash "${CLAUDE_SKILL_DIR}/scripts/read-platform.sh" "$OWNER" "$NAME"`. It p
 | `CONTEXTS` | the job ids of every workflow that runs on `push` or `pull_request`, and whether each carries `continue-on-error` |
 | `LEGACY_PROTECTION` | a classic branch-protection rule, if one exists |
 | `RECORDED` | `RULESET_PATH` in the repository, if it exists, and whether this skill wrote it. A zero-byte or truncated file — from an interrupted prior run — is treated as absent |
-| `TOKEN_SCOPE` | whether the token can write rulesets |
+| `TOKEN_SCOPE` | whether the token can write rulesets: `yes`, `no (<GitHub's message>)` or `unknown (<why>)`, from a `POST` with no body, which GitHub refuses either way |
 | `PLAN_LIMIT` | whether a `403` from the rulesets read is the plan refusing rulesets, not the token |
 
 **A `403` from the rulesets read may be the plan, not the token.** The script sets
 `PLAN_LIMIT` from the refusal's message as `${CLAUDE_PLUGIN_ROOT}/reference/plan-limits.md`
 says, never from the status code, and prints the header that page reads to rule out scope.
 
-**If `TOKEN_SCOPE` shows no `administration: write` and `PLAN_LIMIT` is not
-set,** stop before writing anything. Say which permission is missing and who
+**If `TOKEN_SCOPE` is `no` and `PLAN_LIMIT` is not set,** stop before
+writing anything, under `--plan` too. Say which permission is missing and who
 grants it. A skill that writes the record and cannot apply it leaves a repository
 looking protected in a diff and unprotected in fact — the exact half-state this
-gate must not create.
+gate must not create. **If it is `unknown`,** say so and go on: Step 2 will tell.
 
 **If `PLAN_LIMIT` is set,** do not stop: write the record at Step 1, then follow
 §2P. `plan-limits.md` says why the record is owed anyway.
@@ -319,7 +321,8 @@ grep -v '^[[:space:]]*//' "$RULESET_PATH" |
 
 ### Either way
 
-Show the response. If it fails, show the error verbatim and **do not retry with
+Show the response. If it fails, emit **Failed** with the error verbatim, the exact
+command to run again and the repository's rules page, and **do not retry with
 a weaker ruleset** — a ruleset that was accepted because it required less is a
 control silently downgraded, and CI-001 is `variance: forbidden` with
 `baseline: null`.
@@ -372,7 +375,7 @@ Stage what you wrote first: read `${CLAUDE_PLUGIN_ROOT}/reference/stage-what-you
 (`plugins/control-register/reference/` in the standard's repository when that is unset) and do what it says, including the one `Staged for the verify:` line it tells you to print.
 
 ```bash
-register-check --repo "$REPO" --register "$REGISTER" run --control CI-001
+cd "$REPO" && <INVOCATION> --repo "$REPO" --register "$REGISTER" run --control CI-001
 ```
 
 This is the only verification step. **Do not** call the API again and read the
@@ -424,11 +427,11 @@ Read `${CLAUDE_SKILL_DIR}/output-templates.md` and emit the block whose trigger 
 | Condition | Action |
 | ----------- | -------- |
 | No register found or it fails to load | Stop. Emit **Aborted** |
-| `--repo` has no GitHub remote, or more than one naming different `<owner>/<name>` | None: stop, emit **Aborted**. Two or more: ask which repository to protect; never pick a remote silently |
+| `--repo` has no GitHub remote, or more than one naming different `<owner>/<name>` | None: stop, emit **Aborted**, saying CI-001 cannot be verified here and that no token changes that. Two or more: ask which repository to protect; never pick a remote silently |
 | No `administration: write` on the token | Stop **before writing the record**. Say which permission is missing and who grants it |
 | A `403` that `reference/plan-limits.md` classifies as the plan | Write the record, make no call, emit **Recorded, not applied (plan limit)** (§2P) |
 | The user chooses **Record only** | Write the file, report CI-001 as not deployed, and do not soften that |
-| The API call fails | Show the error verbatim. Do not retry with a weaker ruleset. Emit **Failed** |
+| The API call fails | Show the error verbatim, then the command and the settings page. Do not retry with a weaker ruleset. Emit **Failed** |
 | A ruleset of this name already exists | `PUT` it rather than creating a second |
 | Verify exits `1` | The record disagrees with the register. Emit **Failed** |
 | Verify exits `3` | The remote block could not answer. Report what is verified and what is not |
@@ -467,6 +470,7 @@ Registered in `docs/02-skill-family.md`, whose generated rows list each
 file's readers and win when this list disagrees.
 
 - **Answered from the plan** (`reference/pre-answered.md`) — shared with every gate and with register-adopt (ADR 0062). What `--plan` reports and how `--answers` matches are stated there once; change them there, never here.
+- **Running the checker** (`reference/run-the-checker.md`) — shared with every skill that runs `register-check`. Change it there, never here.
 - **Staging before verify** (`reference/stage-what-you-wrote.md`) — shared with every gate. Change it there, never here.
 - **Write narration shape** (`reference/write-narration.md`) — shared with every gate,
   `register-install` and `register-variance`. Change the shape there, never here;

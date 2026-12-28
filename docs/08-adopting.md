@@ -446,7 +446,16 @@ by what a workflow does **not** reference, so there is nothing to write), and
 **It installs the checker first, and that is not a gate.** Everything it does
 runs `register-check`, including the pre-flight that computes the plan, so Step 0
 dispatches `/register-install` if the checker is not there. It deploys no
-control, appears in no plan row and is not selectable — see § 2.3.
+control, appears in no plan row and is not selectable — see § 2.3. The check is
+one command, run once, `uv run register-check --version`. If the install then
+fails, you get the command, its output and one next step, and nothing else runs.
+
+**Before that it checks the remote.** It stops if your checkout is behind the
+default branch, or if an `upgrade/*` pull request is open. It also asks GitHub
+what your token may do, with a dry-run push and with requests that carry no body,
+so GitHub has nothing to create. The plan then says what the run cannot finish.
+If `origin` is not on GitHub, `gate-repo` does not run, and CI-001 is reported as
+*cannot verify here*. That is not a pass, and not a reason to merge.
 
 If you would rather deploy one gate at a time, each works standalone — § 3.1 to
 § 3.6. `register-adopt` exists to save you knowing which. Each of them needs the
@@ -1195,9 +1204,21 @@ claude plugin install lint-md@ee-standard
 claude plugin install lint-yaml@ee-standard
 ```
 
+**Before `/lint-md`, say which binary its hooks must run**, in
+`.claude/skill-config.yaml`. If you already have that file, add the key to it:
+
+```yaml
+lint-md:
+  invocation: node_modules/.bin/markdownlint-cli2
+```
+
+Without it `lint-md` writes `npx --no-install markdownlint-cli2` at every locus.
+That can run a copy your `package-lock.json` does not pin
+([ADR 0020](adr/0020-a-locus-reaches-the-pinned-artefact.md)), and DOC-001 fails it.
+
 Then, in a session in your repository, run `/lint-md`, then `/lint-yaml`, and
-commit what they wrote — **before** `/register-adopt`. It plans both controls as
-*dispatch elsewhere*: it names the skill and does not run it, so these are two
+commit what they wrote, staged by name — **before** `/register-adopt`. It plans
+both controls as *dispatch elsewhere*: it names the skill and does not run it, so these are two
 commands you run yourself, and it stops while either fails. That order is not a
 preference. `/register-adopt` pushes before it protects `main`, and the `pre-push`
 hook `gate-supply-chain` installs runs SUP-001, which fails until `lint-md`'s
@@ -2687,6 +2708,20 @@ different releases. That pairing has already failed in practice, so do every ste
 **Everything here runs inside the container**, as `START-HERE.md` § 5 does. On
 your Mac, `uv run` resolves to a different uv (§ 2.0a). Work on a branch: an
 upgrade is a reviewable change like any other.
+
+**First, check the work is not already done.** Plan from an up-to-date default
+branch, and look for an upgrade somebody has open or has merged:
+
+```bash
+git fetch origin
+default=$(git ls-remote --symref origin HEAD | awk '/^ref:/ {sub("refs/heads/", "", $2); print $2}')
+git rev-list --count "HEAD..origin/$default"
+gh pr list --state all --search 'head:upgrade/' --limit 50
+```
+
+The count must be `0`. If it is not, pull first and read what landed. If the list
+shows an open `upgrade/*` pull request, finish or close that one. If it shows a
+merged one for the release you want, there is nothing to do.
 
 ### A.1 — Update the plugin
 

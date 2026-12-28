@@ -32,8 +32,7 @@ are the verdict. This skill writes, dispatches and reports. It never merges.
 
 - The repository has not adopted the standard yet. Use `/register-adopt`.
 - You want to re-run one gate. Call it directly.
-- The repository is not on GitHub, or the machine has no network. The release
-  files come from the release tag, so use the manual route in
+- The machine has no network. The release files come from the release tag, so use the manual route in
   `docs/08-adopting.md` of the standard's repository instead.
 
 ## Inputs
@@ -50,13 +49,13 @@ The release the repository is on now is not an input. It is the `ref:` under
 
 1. Nothing was written before the plan was shown and answered.
 2. Every conflict in the register was answered by the person, not by you.
-3. No file the plan names was edited by hand: the script, `/register-install` or
+3. No file the plan names was edited by hand, except 4d's one key: the script, `/register-install` or
    a gate wrote each one. No provenance stamp was changed except by the gate it
    names, writing its artefact.
 4. `register-check` was run over the whole register afterwards, and its verdict
    reported as given.
-5. The work is on a new branch, committed, and a pull request is open. Nothing
-   was merged.
+5. The work is on a new branch, committed, and a pull request is open, or the
+   person has the exact command that opens it. Nothing was merged.
 
 ---
 
@@ -67,16 +66,17 @@ Stop with **Blocked** if any of these fails. Nothing has been written.
 ```bash
 git -C "$REPO" rev-parse --is-inside-work-tree
 git -C "$REPO" status --porcelain
-git -C "$REPO" fetch --quiet
-git -C "$REPO" rev-list --count 'HEAD..@{upstream}'
 ```
 
 The first must print `true`. The second must print nothing: an upgrade on top of
 uncommitted work mixes two changes into one pull request, and the person
-reviewing it cannot tell them apart. The last must print `0`: a checkout behind
-its remote plans from a register that is no longer the one on the branch, and
-can plan an upgrade that is already merged. If the branch has no upstream, say
-so and go on.
+reviewing it cannot tell them apart.
+
+**Then do § 1 of `${CLAUDE_PLUGIN_ROOT}/reference/check-the-remote.md`.** It
+fetches, compares this checkout with `origin`'s default branch, and lists every
+`upgrade/*` pull request, open and merged. A checkout behind its remote plans from
+a register that is no longer the one on the branch, and can plan an upgrade that
+is already merged. Keep the list: Step 1 reads it again.
 
 ## Step 1 — Plan, and write nothing
 
@@ -105,7 +105,10 @@ git -C "$REPO" show-ref --verify --quiet "refs/heads/upgrade/$NEW_REF"
 git -C "$REPO" ls-remote --exit-code --heads origin "upgrade/$NEW_REF"
 ```
 
-Either exiting `0` means the branch exists.
+Either exiting `0` means the branch exists. A branch deleted after its merge does
+not show there, so look in Step 0's list too: a **merged** pull request from
+`upgrade/<new_ref>` means the work is done, or was done and undone. Emit
+**Blocked** and name it either way.
 
 **If `plugin.status` is `unmatchable`**, the plugin came from the `ee-skills`
 marketplace, which numbers releases separately, so the script cannot tell which
@@ -117,8 +120,11 @@ release it is. Ask via **AskUserQuestion**: *"Your control-register plugin is
 nothing:
 
 ```bash
-uv run register-check --repo "$REPO" deployments --plugin "${CLAUDE_PLUGIN_ROOT}"
+cd "$REPO" && <INVOCATION> --repo "$REPO" deployments --plugin "${CLAUDE_PLUGIN_ROOT}"
 ```
+
+`<INVOCATION>` is `tools.register-check.invocation` in the register, here and
+below: read `${CLAUDE_PLUGIN_ROOT}/reference/run-the-checker.md`.
 
 Every gate with a `→` line is owed a run. Dispatch each owed gate with `--plan`,
 as `register-adopt` does, and keep its `QUESTIONS` block
@@ -126,6 +132,10 @@ as `register-adopt` does, and keep its `QUESTIONS` block
 *Deployed by a skill this plugin does not ship* with a `→` line, such as
 `lint-md` for DOC-001 or `lint-yaml` for YML-001, is owed a run too. It belongs
 to another plugin and asks its own questions.
+
+**Then ask what the token can do**, before anything is written: do § 2 of
+`check-the-remote.md`, or § 4 if `origin` is not on GitHub. Step 3 shows the
+answer.
 
 ## Step 2 — Answer each conflict
 
@@ -162,9 +172,12 @@ Print one plan, in plain English, in this order:
 6. **Gates owed a run:** each gate's `QUESTIONS` rows, numbered, with the answer
    each will get, as `register-adopt` shows them.
 7. **Other plugins' skills owed a run:** each by name. They ask their own
-   questions.
-8. **The pull request:** the branch name `upgrade/<new_ref>`, and that nothing
-   will be merged.
+   questions. If `/lint-md` is one, say whether 4d adds its key to
+   `.claude/skill-config.yaml`.
+8. **The pull request:** the branch name `upgrade/<new_ref>`, that nothing will
+   be merged, and how far this run can take it: a pull request opened, a branch
+   pushed for the person to open one from, or a commit for them to push. Name the
+   missing permission, or the remote, that makes it less than the first.
 
 Then one **AskUserQuestion**. Options: **Upgrade all** / **Change an answer** /
 **Cancel**. On **Change an answer**, ask which numbered gate rows to change, then
@@ -222,14 +235,17 @@ claims an output nobody wrote. `register-check deployments` then reads
 tell. If a gate cannot be dispatched, emit **Failed** and name it.
 
 **4d. Each other plugin's skill owed a run**, such as `/lint-md` or
-`/lint-yaml`. They ask their own questions.
+`/lint-yaml`. They ask their own questions. **Before `/lint-md`**, make sure
+`.claude/skill-config.yaml` has `lint-md:` with `invocation:` set to the register's
+`tools.markdownlint-cli2.invocation`. Add that one key if it is missing, and keep
+the rest of the file. Without it `lint-md` writes `npx`, which DOC-001 fails.
 
 ## Step 5 — Verify
 
 First the two controls the tool-version rewrite answers to:
 
 ```bash
-uv run register-check --repo "$REPO" run --control SUP-001 --control SUP-004
+cd "$REPO" && <INVOCATION> --repo "$REPO" run --control SUP-001 --control SUP-004
 ```
 
 SUP-001 fails a file that still repeats an old version, and SUP-004 fetches each
@@ -237,7 +253,7 @@ release's published digests, so a wrong digest fails here rather than in a
 build. Then the whole register:
 
 ```bash
-uv run register-check --repo "$REPO"
+cd "$REPO" && <INVOCATION> --repo "$REPO"
 ```
 
 | Exit | Meaning | What to say |
@@ -247,13 +263,18 @@ uv run register-check --repo "$REPO"
 | `2` | Usage error | Nothing was verified. Fix the invocation |
 | `3` | Nothing failed, something could not be verified | Upgraded at the local loci. Name each unverified block. Locally this is expected: SEC-003's remote blocks answer only in CI |
 
-Then run `register-check deployments` again. The launcher files the plan took
+**One exit `1` is not a failed upgrade.** If CI-001 is the only failure, and
+`origin` is not on GitHub, no gate could have deployed it: go on to Step 6 and
+report the `FAIL` with that reason.
+
+Then run the `deployments` command from Step 1 again. The launcher files the plan took
 read `CURRENT`, and no gate the plan ran is still owed.
 
 ## Step 6 — Commit and open the pull request
 
-Only after Step 5 exited `0` or `3`. Show `git diff --stat` first, then one
-commit:
+Only after Step 5 exited `0` or `3`, or `1` as it allows. Stage by name, as § 6 of
+`check-the-remote.md` says: the files 4a, 4b, 4c and 4d reported writing, and
+nothing else. Show `git diff --cached --stat`, then one commit:
 
 ```text
 chore(standard): upgrade to <new_ref>
@@ -270,6 +291,11 @@ Step 3 as its body. **Do not merge it.** The CI conformance job on the pull
 request runs the register with the credential this machine does not hold, and
 that run is the verdict.
 
+**If GitHub refuses the push or the pull request**, or Step 1 found that it
+would, do § 3 of `check-the-remote.md`: push the branch if that is allowed, and
+print the exact command that finishes the job. If `origin` is not on GitHub, push
+nothing and do § 4. Either way emit **Committed, no pull request**.
+
 ---
 
 ## Output
@@ -280,6 +306,7 @@ matches:
 | State | Trigger |
 | --- | --- |
 | **Upgraded** | Step 5 exited `0` or `3`, and the pull request is open |
+| **Committed, no pull request** | Step 5 exited `0` or `3`, or `1` as it allows, and GitHub refused the push or the pull request, or `origin` is not on GitHub |
 | **Already current** | The repository's `ref:` is already the release |
 | **Failed** | The script's `apply`, `/register-install` or a gate failed, or Step 5 exited `1` or `2` |
 | **Cancelled** | **Cancel** at Step 1 or Step 3 |
@@ -290,16 +317,18 @@ matches:
 | Condition | Action |
 | --- | --- |
 | Uncommitted changes in the repository | **Blocked.** Ask the person to commit or stash them first |
-| The checkout is behind its remote | **Blocked.** Ask the person to pull first. Do not pull for them |
-| `upgrade/<new_ref>` already exists | **Blocked.** Name it, and say whether its pull request is open or merged |
+| The checkout is behind `origin`'s default branch | **Blocked.** Ask the person to pull first. Do not pull for them |
+| An `upgrade/*` pull request is open | **Blocked.** Name it and its URL |
+| `upgrade/<new_ref>` already exists, or its pull request was merged | **Blocked.** Name it, and say whether its pull request is open or merged |
 | The plugin is not the release's copy | **Blocked**, naming the update command the script prints |
 | A release file cannot be fetched | **Blocked**, naming the manual route |
 | A conflict in the register | Ask the person. Never choose a side |
 | A site where the old value was not found, and not because the file pins by version only | List it in the plan. Do not edit it: SUP-001 reports it if it matters |
 | An edited launcher file | Keep it and show its diff. Do not overwrite it |
 | `apply` exits `1` | **Failed.** Do not finish its work by hand |
+| The push or the pull request gets a `403` | **Committed, no pull request**, with the exact command and the missing permission. Do not retry |
 | A gate fails | Stop the sequence. Do not run the gates after it |
-| Step 5 exits `1` | **Failed.** Do not commit or open a pull request |
+| Step 5 exits `1`, other than on CI-001 alone where `origin` is not on GitHub | **Failed.** Do not commit or open a pull request |
 
 ## Idempotency
 
@@ -330,6 +359,10 @@ Canonical source for the shared standards below:
 - **Answered from the plan** (`reference/pre-answered.md`) — shared with every
   gate and with `register-adopt` (ADR 0062). This skill uses it the way
   `register-adopt` does, to pass the plan's answers to each owed gate.
+- **Running the checker** (`reference/run-the-checker.md`) — shared with every
+  skill that runs `register-check`. Change it there, never here.
+- **The remote and the token** (`reference/check-the-remote.md`) — shared with
+  `register-adopt`. Change it there, never here.
 - **Write narration shape** (`reference/write-narration.md`) — shared with every
   skill that writes into the target repository (ADR 0036).
 - **The launcher files** — the script's `VERBATIM` list is the files
