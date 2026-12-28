@@ -1,6 +1,6 @@
 # ADR 0071: Replace gitleaks with Betterleaks v2
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-28
 **Revision:** 1
 
@@ -168,6 +168,10 @@ three layers, and only the scanner in two of them changes. Its rules:
    is tagged until `ee-skills` has published the matching `gate-secrets`,
    because the published gate writes commands that v2 rejects. That amendment
    follows incubator#1628, which changes the same skill and is in review.
+
+Ratified on 2026-12-28 by the repository owner, choosing Option 4. They accepted
+the risk of depending on a project this young, and declined Option 2 as an
+interim step: the gitleaks commands are replaced, not hardened first.
 
 ## Consequences
 
