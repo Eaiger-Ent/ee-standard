@@ -396,7 +396,7 @@ meta:
   #     block carries the whole scan command for each local locus, and a locus
   #     that runs anything else fails: the scanner's options decide whether it
   #     scans at all. `secrets_gate_wired_at_all_loci` gains `commands`,
-  #     `forbidden_env` and `config`, and a new assert,
+  #     `forbidden_env`, `forbidden_arguments` and `config`, and a new assert,
   #     `ignored_secrets_are_not_tracked`, reads the new ignore file, whose
   #     entries are hashes. An adopter re-runs `/gate-secrets`. One with a
   #     `.gitleaks.toml` or `.gitleaksignore` moves it first, because v2 reads
@@ -1237,8 +1237,10 @@ controls:
       # chose, so all of it is here and none in the checker (ADR 0018). Each
       # locus must run its command word for word. In the hook, `pipefail` is what
       # makes a failed `git diff` fail the commit, and `--text` is what scans a
-      # file marked `-diff`. A repository with rules of its own adds
-      # `--config <file>` to both commands, and to `scan` below.
+      # file marked `-diff`. The hook must also set `always_run`, or an `exclude`
+      # for the whole file skips it. A repository with rules of its own adds
+      # `--config <file>` to `run:` above, to `pre-commit` before its closing
+      # quote, and to `tracked-files`, which the block after this one runs.
       - kind: file
         assert: secrets_gate_wired_at_all_loci
         args:
@@ -1251,6 +1253,11 @@ controls:
               --analyze=false --validate=false
               --ignore-file .betterleaksignore'
             ci: *secret_scan_ci
+            tracked-files: &secret_scan_tracked >-
+              betterleaks fs --silent --redact --analyze=false --validate=false
+          # Each of these sends what is found to its provider, in any hook or
+          # step. An option set to `false` does not.
+          forbidden_arguments: [-a, --analyze, -v, --validate, analyze, validate, revoke]
           forbidden_env:
             - BETTERLEAKS_ANALYZE
             - BETTERLEAKS_CONFIG
@@ -1259,9 +1266,9 @@ controls:
             - BETTERLEAKS_IGNORE_FILE
             - BETTERLEAKS_VALIDATE
           config:
-            option: --config
+            options: [--config, -c]
             must_be_true: extend.useDefault
-            must_be_absent: [extend.disabledRules]
+            must_be_absent: [extend.disabledRules, filter, prefilter]
       # SEC-001 is `variance: forbidden` with `baseline: null`, so an entry
       # hiding a secret in a file git tracks is a weakening (ADR 0019), and one
       # that matches only history scopes the tool and is allowed. An entry is a
@@ -1271,7 +1278,7 @@ controls:
         args:
           tool: betterleaks
           ignore_file: .betterleaksignore
-          scan: betterleaks fs --silent --redact --analyze=false --validate=false
+          scan: *secret_scan_tracked
       # The rule that acts before a credential is a git object. Every other
       # block above and below reads what git or the remote already has;
       # `fetch-secrets.sh` writes these two files on the host at every container

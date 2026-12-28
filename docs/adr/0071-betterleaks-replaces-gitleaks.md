@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-12-28
-**Revision:** 1
+**Revision:** 2
 
 ## Background
 
@@ -191,8 +191,9 @@ interim step: the gitleaks commands are replaced, not hardened first.
   project stalls, the scanner is again one register entry and one gate to
   replace.
 - **An Azure client secret on its own is no longer found.** gitleaks finds it.
-  This is a real loss, accepted because three kinds are gained. The owner of the
-  implementing change reports it upstream.
+  This is a real loss, accepted because three kinds are gained. It is not
+  reported upstream: the repository owner decided on 2026-12-28 that it need not
+  be, because Azure is not in use here.
 - **More false alarms, in a control that allows no exemption for a tracked file.** DeployHQ's test
   found 442 results in Laravel's history, against 35 from gitleaks, 367 of them
   low confidence. An adopter with an existing codebase clears its own before the
@@ -205,10 +206,19 @@ interim step: the gitleaks commands are replaced, not hardened first.
   Inline `gitleaks:allow` comments keep working.
 - **Two kinds of checkout stop scanning.** v2 exits `1` on a
   `git clone --shared` checkout and on a repository using reftable. Both fail
-  closed, and gitleaks scans both.
+  closed, and gitleaks scans both. A checkout of a submodule fails the same way.
 - **A version bump is still part manual.** Renovate proposes it, and a person
   copies the digests, as for gitleaks today. The gitleaks rules in
   `renovate.json` and `CLAUDE.md` are rewritten for the new name.
+- **CI misses a secret in a committed binary file.** `git log` shows no text for
+  one, so neither gitleaks nor Betterleaks reads it there. The hook does, so it
+  takes a skipped hook. `--include=objects` would close it and is not used: it
+  also reads content git staged and then dropped, so a developer whose commit was
+  rightly blocked would keep failing. It gave five false alarms in this
+  repository's history.
+- **A few evasions stay open.** The check reads configuration, so it cannot judge
+  an `if:` that is never true, a workflow limited to paths or branches nobody
+  uses, or a custom rule that replaces a default one by reusing its id.
 - **The hook needs `bash`,** because plain `sh` does not promise `pipefail`.
 
 ## Related ADRs
@@ -236,3 +246,10 @@ interim step: the gitleaks commands are replaced, not hardened first.
   the `textconv` flaw, fixed in Betterleaks 1.10.0.
 - [DeployHQ's comparison](https://www.deployhq.com/blog/gitleaks-vs-trufflehog):
   the Laravel figures, from its own test on 2026-12-21.
+
+## Revision History
+
+| Rev | Date | What changed | Ratified by |
+| --- | --- | --- | --- |
+| 1 | 2026-12-28 | Original decision: Betterleaks v2 replaces gitleaks, under nine rules. | Repository owner |
+| 2 | 2026-12-28 | The missed Azure client secret is not reported upstream. An independent review of the implementation added three limits to the trade-offs. The decision and its nine rules are unchanged. | Repository owner |

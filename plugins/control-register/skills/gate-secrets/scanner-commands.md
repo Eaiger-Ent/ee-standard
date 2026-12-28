@@ -33,10 +33,12 @@ run. Look for its hook, its CI steps and its `setup.sh` block whether or not the
 are stamped: an unstamped one is a file to take over, so it needs the § 3 question.
 Look for `.gitleaks.toml` and `.gitleaksignore` too, even where nothing runs it.
 
-Replace its hook, its CI install
-and scan steps, and its `.devcontainer/setup.sh` block. Leaving one behind runs
-an unpinned scanner nobody audits. Name what was replaced in the report. The old
-binary stays on this machine and does no harm.
+Replace its hook, its CI install and scan steps, and its
+`.devcontainer/setup.sh` block. Leaving one behind runs an unpinned scanner
+nobody audits. Name what was replaced in the report. The old binary stays on this
+machine and does no harm. Say too that everyone else's existing container lacks
+the new scanner until it is rebuilt, and that their commits are blocked until
+then.
 
 ## A rule file
 
@@ -49,12 +51,39 @@ a `.betterleaks.toml` is tracked and the register's commands do not name it. Say
 so. Show the file, and say what the owner has to do:
 
 1. Move its rules to `.betterleaks.toml`, with `useDefault = true` under
-   `[extend]` and no `disabledRules`. The
+   `[extend]`, and no `disabledRules`, `filter` or `prefilter`. Give each rule an
+   id of its own: one that reuses a default rule's id replaces that rule, and
+   `register-check` cannot see it. The
    [v2 migration guide](https://github.com/betterleaks/betterleaks/blob/main/docs/v2_migration.md)
    lists the renamed fields.
-2. Add `--config .betterleaks.toml` to three commands in `controls.yaml`:
-   SEC-001's `run:`, its `args.commands.pre-commit`, and the `scan:` of
-   `ignored_secrets_are_not_tracked`.
+2. Add `--config .betterleaks.toml` to three of SEC-001's commands in
+   `controls.yaml`. In the hook's it goes **before the closing quote**: after it,
+   bash takes the option and the scanner never sees it. The aliases carry the
+   first and the third to where they are repeated. For the commands of register
+   contract 41, the result is:
+
+   ```yaml
+   run: &secret_scan_ci >-
+     betterleaks git --no-banner --redact --analyze=false --validate=false
+     --include=merges --git-max-blob-mib=4096
+     --ignore-file .betterleaksignore --config .betterleaks.toml .
+   ```
+
+   ```yaml
+   pre-commit: >-
+     bash -o pipefail -c 'git diff --cached --text --no-ext-diff
+     --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ |
+     betterleaks stdin --git-diff --no-banner --redact
+     --analyze=false --validate=false
+     --ignore-file .betterleaksignore --config .betterleaks.toml'
+   ```
+
+   ```yaml
+   tracked-files: &secret_scan_tracked >-
+     betterleaks fs --silent --redact --analyze=false --validate=false
+     --config .betterleaks.toml
+   ```
+
 3. Delete the old file, commit, and run this gate again.
 
 The commands in step 2 exist only in a register at contract 41. So an adopter
@@ -90,9 +119,11 @@ missing. So it is always written, even empty.
   secret, and never compute the hash from a redacted value. Delete the old file
   after its entries are dealt with, and say which were dropped.
 
-A secret in a tracked file is never ignored. It is removed and rotated, or, when
-it is not a secret, marked on its own line with `betterleaks:allow`. An old
-`gitleaks:allow` comment still works.
+A secret in a tracked file is never ignored. It is removed and rotated. When it
+is not a secret, mark its line with `betterleaks:allow`; an old `gitleaks:allow`
+comment still works. If the line was already committed without the marker, CI
+still reports the old commit, so **it needs the marker and an ignore entry**. The
+entry then matches only history, and is allowed.
 
 **An ignore file that names locations**, one `commit:path:rule:line` to a line, is
 gitleaks' form. An entry for a file git tracks must go, and whatever it hid must

@@ -54,6 +54,8 @@ repos:
           --analyze=false --validate=false --ignore-file .betterleaksignore'
         language: system
         pass_filenames: false
+        # Without this, an `exclude` for the whole file skips the scan.
+        always_run: true
       # ee-control: LNT-001  ee-skill: gate-quality@0.6.9  gate-contract: 7  register: v0.34.0  register-contract: 40
       #
       # Adopted rather than deployed from nothing, as SEC-001's hook above was:

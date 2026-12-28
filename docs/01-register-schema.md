@@ -174,12 +174,13 @@ The first assert takes:
 | Argument | Meaning |
 | --- | --- |
 | `tool` | The scanner, a key of `tools:` |
-| `commands` | `pre-commit:` and `ci:`, each the exact command that locus runs. A missing option and an added one both fail. Without this argument the assert looks for the tool's name alone, as registers before contract 41 expect |
-| `forbidden_env` | Variables no workflow or pre-commit configuration may name, because each changes what the scan does |
-| `config` | `option:` names the flag that loads a rule file. The file must be tracked, set `must_be_true`, and set none of `must_be_absent` |
+| `commands` | `pre-commit:` and `ci:`, each the exact command that locus runs. A missing option and an added one both fail. The hook must set `always_run: true`, and the CI command must be the whole of its step. `tracked-files:` is the command the second assert runs, kept here so all three can be compared. Without this argument the assert looks for the tool's name alone, as registers before contract 41 expect |
+| `forbidden_arguments` | Arguments that send a finding to its provider. No hook or step may give one to the scanner |
+| `forbidden_env` | Variables no workflow or pre-commit configuration may set, because each changes what the scan does |
+| `config` | `options:` names the flags that load a rule file. Every command must give the same one. The file must be tracked, set `must_be_true`, and set none of `must_be_absent` |
 | `ignore_file` | Only for a scanner whose ignore entries name a location. Betterleaks' are hashes, so the second assert reads them |
 
-The second takes `tool`, `ignore_file` and `scan`. It runs `scan` over the files
+The second takes `tool`, `ignore_file` and `scan`. It runs `scan` over the content
 git tracks and fails an entry that hides a secret in one. It runs nothing when
 the file has no entries, and reports `UNCLASSIFIED` when there are entries and
 the scanner is not installed.

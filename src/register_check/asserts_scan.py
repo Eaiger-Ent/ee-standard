@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import tempfile
 from collections.abc import Iterator, Mapping
@@ -28,10 +29,6 @@ if TYPE_CHECKING:
 #: it hides, and it fails.
 _HASH_ENTRY = re.compile(r"[0-9a-f]{64}")
 
-#: Files per scan, so a large repository does not exceed the system's limit on
-#: the length of a command line.
-_BATCH = 500
-
 _TIMEOUT = 300
 
 
@@ -46,8 +43,8 @@ def ignored_secrets_are_not_tracked(
 ) -> AssertResult:
     """No ignore entry hides a secret in a file git tracks (ADR 0019, ADR 0071).
 
-    The tracked files are scanned without the ignore file, and an entry whose
-    fingerprint the scan reports is hiding tracked content. One that matches only
+    The tracked content is scanned without the ignore file, and an entry whose
+    fingerprint the scan reports is hiding some of it. One that matches only
     history passes. Untracked files are never scanned: they include the
     credentials `secret_files_are_gitignored` keeps out of git.
     """
@@ -82,39 +79,76 @@ def ignored_secrets_are_not_tracked(
 
 
 def _fingerprints(repo: Repo, scan: list[str]) -> Iterator[str]:
-    """Every fingerprint in the tracked files, of a finding or of a part of one."""
-    paths = [
-        f"./{path}"
-        for path in sorted(repo.tracked)
-        if (repo.root / path).is_file() and not (repo.root / path).is_symlink()
-    ]
+    """Every fingerprint in the tracked content, of a finding or of a part of one."""
+    if shutil.which(scan[0]) is None:
+        raise ScanUnanswered(f"tool not installed: {scan[0]} — cannot verify")
     # The scanner's own variables can point it at another configuration.
     prefix = Path(scan[0]).name.upper().replace("-", "_") + "_"
     environ = {k: v for k, v in os.environ.items() if not k.startswith(prefix)}
     with tempfile.TemporaryDirectory() as work:
-        for start in range(0, len(paths), _BATCH):
-            report = Path(work) / f"{start}.json"
-            try:
-                subprocess.run(
-                    [*scan, "--output", str(report), *paths[start : start + _BATCH]],
-                    cwd=repo.root,
-                    env=environ,
-                    capture_output=True,
-                    timeout=_TIMEOUT,
-                    check=False,
-                )
-            except FileNotFoundError as exc:
-                raise ScanUnanswered(f"tool not installed: {scan[0]} — cannot verify") from exc
-            except subprocess.TimeoutExpired as exc:
-                raise ScanUnanswered(f"{scan[0]} did not finish in {_TIMEOUT}s") from exc
-            try:
-                document = json.loads(report.read_text(encoding="utf-8"))
-                complete = document["scan"]["state"] == "complete"
-            except (OSError, ValueError, KeyError, TypeError) as exc:
-                raise ScanUnanswered(f"{scan[0]} wrote no readable report") from exc
-            if not complete:
-                raise ScanUnanswered(f"{scan[0]} did not finish its scan")
-            yield from _values(document["findings"], "fingerprint")
+        content, report = Path(work) / "tracked", Path(work) / "report.json"
+        content.mkdir()
+        _write_index(repo.root, content)
+        try:
+            subprocess.run(
+                [*scan, "--output", str(report), str(content)],
+                cwd=repo.root,  # where a relative rule file is
+                env=environ,
+                capture_output=True,
+                timeout=_TIMEOUT,
+                check=False,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise ScanUnanswered(f"{scan[0]} did not finish in {_TIMEOUT}s") from exc
+        try:
+            document = json.loads(report.read_text(encoding="utf-8"))
+            complete = document["scan"]["state"] == "complete"
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise ScanUnanswered(f"{scan[0]} wrote no readable report") from exc
+        if not complete:
+            raise ScanUnanswered(f"{scan[0]} did not finish its scan")
+        yield from _values(document["findings"], "fingerprint")
+
+
+#: A submodule's entry in the index: a commit of another repository, not content.
+_GITLINK = b"160000"
+
+
+def _write_index(root: Path, target: Path) -> None:
+    """Write each blob in git's index under `target`, byte for byte.
+
+    The working tree is not what git tracks. A tracked file can be missing from
+    it or re-encoded in it, and a symlink's content is its target's name. So the
+    blobs are written as they are stored, a symlink as a plain file.
+    """
+    listing = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "--stage", "-z"], capture_output=True, check=True
+    ).stdout
+    with subprocess.Popen(
+        ["git", "-C", str(root), "cat-file", "--batch"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    ) as git:
+        assert git.stdin is not None and git.stdout is not None
+        for number, record in enumerate(filter(None, listing.split(b"\0"))):
+            entry, _, name = record.partition(b"\t")
+            mode, sha, _stage = entry.split()
+            if mode == _GITLINK:
+                continue
+            path = os.fsdecode(name)
+            git.stdin.write(sha + b"\n")
+            git.stdin.flush()
+            header = git.stdout.readline().split()
+            if len(header) != 3:
+                raise ScanUnanswered(f"git cannot read the tracked content of {path}")
+            blob = git.stdout.read(int(header[2]))
+            git.stdout.read(1)
+            # A folder per blob: two sides of a conflict share a name, and so do
+            # names that differ only in case on some filesystems.
+            file = target / str(number) / path
+            file.parent.mkdir(parents=True)
+            file.write_bytes(blob)
 
 
 def _values(node: object, key: str) -> Iterator[str]:

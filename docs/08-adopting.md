@@ -2892,21 +2892,25 @@ adds a `.betterleaksignore`. Three things can need you:
 
 - **You have a `.gitleaks.toml`.** Betterleaks does not read it, so the gate
   stops before it writes anything. Before step A.5, move the rules to
-  `.betterleaks.toml` with `useDefault = true` under `[extend]`, following the
-  [v2 migration guide](https://github.com/betterleaks/betterleaks/blob/main/docs/v2_migration.md).
-  Add `--config .betterleaks.toml` to SEC-001's three commands in
-  `controls.yaml`: `run:`, `commands.pre-commit` and `scan:`. Then delete the
-  old file. `/register-upgrade` cannot do this part, so upgrade by hand.
+  `.betterleaks.toml` and name it in three of SEC-001's commands. The gate's
+  [`scanner-commands.md`](../plugins/control-register/skills/gate-secrets/scanner-commands.md)
+  § A rule file shows each command in full. In the hook's, `--config` goes
+  **before the closing quote**. Then delete the old file. `/register-upgrade`
+  cannot do this part, so upgrade by hand.
 - **You have a `.gitleaksignore`.** Its entries name places, and the new file's
   are hashes of exact secrets. The gate asks about each one that still matters.
-  A secret in a tracked file cannot be ignored: remove it, or mark the line
-  `betterleaks:allow` when it is not a secret. Old `gitleaks:allow` comments
-  still work.
+  A secret in a tracked file cannot be ignored: remove it and rotate it.
 - **The first scan reports more.** Betterleaks finds kinds gitleaks missed, such
   as database URLs, and it scans your whole history. Rotate what is real before
-  you ignore it.
+  you ignore it. When something is not a secret, mark its line
+  `betterleaks:allow`. If that line was committed before you marked it, CI still
+  reports the old commit, so add its hash to `.betterleaksignore` as well. Old
+  `gitleaks:allow` comments still work.
 
-**Done when** `uv run register-check run --control SEC-001` shows
+Everyone else rebuilds their container after the merge. Until then it lacks
+`betterleaks`, and the hook blocks their commits.
+
+**Done when**, after step A.5, `uv run register-check run --control SEC-001` shows
 `✓ file: secrets_gate_wired_at_all_loci` and `✓ file: ignored_secrets_are_not_tracked`.
 
 ### A.4 — Move the checker

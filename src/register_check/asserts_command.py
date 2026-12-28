@@ -49,6 +49,9 @@ class WorkflowStep:
     uses: str
     suppressed: bool  # continue-on-error on the step or its job
     gating: bool = True  # the workflow runs on push or pull_request
+    shell: str = ""  # the step's own, else its job's or workflow's default
+    directory: str = ""  # `working-directory`, resolved the same way
+    never: bool = False  # `if:` on the step or its job is the literal false
 
 
 def _truthy(value: object) -> bool:
@@ -77,6 +80,24 @@ def _is_gating(doc: dict[Any, Any]) -> bool:
     if isinstance(triggers, dict):
         return any(str(t) in ("push", "pull_request", "pull_request_target") for t in triggers)
     return False
+
+
+def _never(node: Mapping[str, Any]) -> bool:
+    """`if: false`, however it is spelled. Any other condition is not judged."""
+    condition = str(node.get("if", "")).strip().removeprefix("${{").removesuffix("}}")
+    return condition.strip().lower() == "false"
+
+
+def _run_setting(key: str, step: Mapping[str, Any], *owners: Mapping[str, Any]) -> str:
+    """A step's `shell` or `working-directory`, else its job's or workflow's default."""
+    if step.get(key):
+        return str(step[key])
+    for owner in owners:
+        defaults = owner.get("defaults")
+        run = defaults.get("run") if isinstance(defaults, dict) else None
+        if isinstance(run, dict) and run.get(key):
+            return str(run[key])
+    return ""
 
 
 def _workflow_steps(repo: Repo) -> Iterator[WorkflowStep]:
@@ -114,6 +135,9 @@ def _workflow_steps(repo: Repo) -> Iterator[WorkflowStep]:
                     uses=str(step.get("uses") or ""),
                     suppressed=job_suppressed or _truthy(step.get("continue-on-error")),
                     gating=gating,
+                    shell=_run_setting("shell", step, job, doc),
+                    directory=_run_setting("working-directory", step, job, doc),
+                    never=_never(job) or _never(step),
                 )
 
 
@@ -453,8 +477,12 @@ def _hook_stages(hook: dict[str, Any], default_stages: object) -> frozenset[str]
     """
     for candidate in (hook.get("stages"), default_stages):
         if isinstance(candidate, list) and candidate:
-            return frozenset(str(x) for x in candidate)
+            return frozenset(_LEGACY_STAGES.get(str(x), str(x)) for x in candidate)
     return frozenset(LOCAL_STAGES)
+
+
+#: The names pre-commit gave these stages before 3.2.0, which it still accepts.
+_LEGACY_STAGES = {"commit": "pre-commit", "push": "pre-push"}
 
 
 #: The git stages a hook with no declared `stages` runs at. Only the two this
@@ -1605,11 +1633,6 @@ def _fingerprint_paths(line: str, tracked: set[str]) -> list[str]:
     return [field for field in line.split(":") if field in tracked]
 
 
-#: Hook keys that make pre-commit skip a hook for some commits. A secret scan
-#: that runs only when a matching file is staged is not the pre-commit locus.
-_HOOK_FILTERS = ("files", "exclude", "types", "types_or", "exclude_types")
-
-
 def _words(command: str) -> list[str]:
     """A command as the shell splits it, or nothing when it cannot be split."""
     try:
@@ -1631,10 +1654,11 @@ def _scan_command_problems(repo: Repo, commands: Mapping[str, object]) -> list[s
     `pre-commit run --all-files` is not credited as the ci locus here, as it is
     for other tools: this hook reads what is staged, and in CI nothing is.
     """
-    problems: list[str] = []
-    for locus in ("pre-commit", "ci"):
-        if not _words(str(commands.get(locus) or "")):
-            problems.append(f"{locus} locus — the register's 'commands' names no command for it")
+    problems = [
+        f"{locus} locus — the register's 'commands' names no command for it"
+        for locus in ("pre-commit", "ci")
+        if not _words(str(commands.get(locus) or ""))
+    ]
     if problems:
         return problems
 
@@ -1646,38 +1670,58 @@ def _scan_command_problems(repo: Repo, commands: Mapping[str, object]) -> list[s
     ]
     if not running:
         problems.append(
-            f"pre-commit locus — no hook's entry is exactly the register's command: {hook_command}"
+            "pre-commit locus — no hook at that stage has the register's command as its "
+            f"entry: {hook_command}"
         )
-    elif all(any(key in hook for key in _HOOK_FILTERS) for hook in running):
+    elif not any(_truthy(hook.get("always_run")) for hook in running):
         problems.append(
-            "pre-commit locus — the scan hook is limited by "
-            + ", ".join(key for key in _HOOK_FILTERS if any(key in hook for hook in running))
-            + ", so some commits are not scanned"
+            "pre-commit locus — the scan hook does not set always_run: true, so pre-commit "
+            "skips it when a files or exclude pattern leaves no staged file"
         )
 
     ci_command = str(commands["ci"])
-    if not any(
-        step.gating and not step.suppressed and _words(line) == _words(ci_command)
+    steps = [
+        step
         for step in _workflow_steps(repo)
-        for line in _logical_lines(step.run)
-    ):
+        if step.gating and not step.suppressed and _is_whole_step(step.run, ci_command)
+    ]
+    if not steps:
         problems.append(
-            f"ci locus — no gating step runs exactly the register's command: {ci_command}"
+            "ci locus — no gating step runs the register's command, and nothing else: "
+            f"{ci_command}"
+        )
+    elif not any(_runs_as_written(step) for step in steps):
+        problems.append(
+            "ci locus — the scan step never runs, or runs under another shell or in another "
+            "directory: check its if, shell and working-directory, and its job's"
         )
     return problems
 
 
-def _strings(node: object) -> Iterator[str]:
-    """Every key and scalar in a parsed YAML document. Comments are not in one."""
+def _is_whole_step(run: str, command: str) -> bool:
+    """The step runs this command alone. A line before it can stop or disarm it."""
+    lines = [line for line in _logical_lines(run) if line.strip()]
+    return len(lines) == 1 and _words(lines[0]) == _words(command)
+
+
+def _runs_as_written(step: WorkflowStep) -> bool:
+    return (
+        not step.never and step.shell in ("", "bash", "sh") and step.directory in ("", ".", "./")
+    )
+
+
+def _forbidden_names(node: object, names: list[str]) -> Iterator[str]:
+    """The names a parsed YAML document sets: as a key, or as `NAME=` in text."""
     if isinstance(node, Mapping):
         for key, value in node.items():
-            yield str(key)
-            yield from _strings(value)
+            if str(key) in names:
+                yield str(key)
+            yield from _forbidden_names(value, names)
     elif isinstance(node, list):
         for item in node:
-            yield from _strings(item)
-    elif node is not None:
-        yield str(node)
+            yield from _forbidden_names(item, names)
+    elif isinstance(node, str):
+        yield from (n for n in names if re.search(rf"\b{re.escape(n)}=", node))
 
 
 def _scan_environment_problems(repo: Repo, args: Mapping[str, object]) -> list[str]:
@@ -1688,30 +1732,81 @@ def _scan_environment_problems(repo: Repo, args: Mapping[str, object]) -> list[s
     variables is the register's `forbidden_env` (ADR 0018). One set outside the
     repository, such as an organisation's Actions variable, is not visible here.
     """
-    names = args.get("forbidden_env")
-    if not isinstance(names, list):
-        return []
+    listed = args.get("forbidden_env")
+    names = [str(n) for n in listed] if isinstance(listed, list) else []
     problems: list[str] = []
     paths = [p for p in (".pre-commit-config.yaml",) if repo.exists(p)]
     for path in [*paths, *repo.workflow_files()]:
-        text = "\n".join(_strings(yaml.safe_load(repo.read(path))))
-        found = [str(n) for n in names if re.search(rf"\b{re.escape(str(n))}\b", text)]
+        found = sorted(set(_forbidden_names(yaml.safe_load(repo.read(path)), names)))
         if found:
-            problems.append(f"{path} names {', '.join(found)}, which changes what the scan does")
+            problems.append(f"{path} sets {', '.join(found)}, which changes what the scan does")
     return problems
 
 
-def _option_value(words: list[str], option: str) -> str | None:
+def _scanner_arguments(command: str, tool: str) -> Iterator[list[str]]:
+    """The arguments of each call to `tool`, inside a `bash -c '…'` script too.
+
+    Only the tool's own: a word after the script's closing quote goes to bash,
+    and the scanner never sees it.
+    """
+    words = _words(command)
     for index, word in enumerate(words):
-        if word == option and index + 1 < len(words):
-            return words[index + 1]
-        if word.startswith(option + "="):
-            return word[len(option) + 1 :]
-        if " " in word:  # the script in `bash -c '…'`
-            inner = _option_value(_words(word), option)
-            if inner is not None:
-                return inner
-    return None
+        if PurePosixPath(word).name == tool:
+            arguments: list[str] = []
+            for argument in words[index + 1 :]:
+                if argument in ("|", "||", "&&", ";", "&"):
+                    break
+                arguments.append(argument)
+            yield arguments
+        elif " " in word:
+            yield from _scanner_arguments(word, tool)
+
+
+def _gives(argument: str, option: str) -> bool:
+    """Whether an argument is this option: `--x`, `--x=y`, or `-x` in `-ax`."""
+    if argument.startswith(option + "="):
+        return argument.removeprefix(option + "=").lower() != "false"
+    if re.fullmatch(r"-[A-Za-z]", option):
+        return bool(re.fullmatch(r"-[A-Za-z]+", argument)) and option[1] in argument[1:]
+    return argument == option
+
+
+def _provider_problems(repo: Repo, tool: str, args: Mapping[str, object]) -> list[str]:
+    """No hook or step sends what it finds to a provider (ADR 0071, rule 4).
+
+    Every call to the scanner is read, not only the one that is the locus: a
+    second step beside a correct one would send secrets just the same. The
+    arguments that do it are the register's `forbidden_arguments` (ADR 0018).
+    """
+    listed = args.get("forbidden_arguments")
+    forbidden = [str(a) for a in listed] if isinstance(listed, list) else []
+    calls = [
+        (".pre-commit-config.yaml", " ".join([str(h.get("entry", "")), *map(str, h_args)]))
+        for h in _precommit_hooks(repo)
+        for h_args in [h.get("args") or []]
+    ]
+    calls += [(s.path, line) for s in _workflow_steps(repo) for line in _logical_lines(s.run)]
+    return [
+        f"{path} runs {tool} with {argument}, which sends secrets to their provider"
+        for path, command in calls
+        for arguments in _scanner_arguments(command, tool)
+        for argument in arguments
+        if any(_gives(argument, option) for option in forbidden)
+    ]
+
+
+def _named_file(arguments: list[str], options: list[str]) -> str | None:
+    """The file the last of these options names. The last is the one that counts."""
+    named = None
+    for index, argument in enumerate(arguments):
+        for option in options:
+            if argument == option and index + 1 < len(arguments):
+                named = arguments[index + 1]
+            elif argument.startswith(option + "="):
+                named = argument.removeprefix(option + "=")
+            elif len(option) == 2 and re.match(rf"{re.escape(option)}[^-=]", argument):
+                named = argument[2:]
+    return named
 
 
 def _toml_path(document: Mapping[str, Any], dotted: str) -> object:
@@ -1724,28 +1819,32 @@ def _toml_path(document: Mapping[str, Any], dotted: str) -> object:
 
 
 def _scan_config_problems(
-    repo: Repo, commands: Mapping[str, object], args: Mapping[str, object]
+    repo: Repo, tool: str, commands: Mapping[str, object], args: Mapping[str, object]
 ) -> list[str]:
-    """A custom rule file is used at both loci, is tracked, and only adds rules.
+    """A custom rule file is used by every scan, is tracked, and only adds rules.
 
-    The option that names the file, and the keys that keep the default rules,
-    are the scanner's own and come from `args.config` (ADR 0018).
+    The options that name the file, and the keys that keep the default rules,
+    are the scanner's own and come from `args.config` (ADR 0018). One loosening
+    is not seen: a rule that reuses a default rule's id replaces it, and nothing
+    here knows the default ids.
     """
     rule = args.get("config")
     if not isinstance(rule, Mapping):
         return []
-    option = str(rule.get("option", ""))
+    options = [str(o) for o in rule.get("options") or []]
     named = {
-        locus: _option_value(_words(str(commands.get(locus) or "")), option)
-        for locus in ("pre-commit", "ci")
+        str(name): _named_file(next(_scanner_arguments(str(command), tool), []), options)
+        for name, command in commands.items()
     }
     if not any(named.values()):
+        if any(option in str(c).split() for c in commands.values() for option in options[:1]):
+            return [f"{options[0]} is in a command but {tool} is not given it: check the quotes"]
         return []
     if len(set(named.values())) != 1:
-        return [f"the two scan commands name different rule files with {option}: {named}"]
-    path = str(named["ci"]).removeprefix("./")
+        return [f"the scan commands do not all give {tool} one rule file: {named}"]
+    path = str(next(iter(named.values()))).removeprefix("./")
     if path not in repo.tracked:
-        return [f"{path} is named with {option} and git does not track it"]
+        return [f"{path} is the scan's rule file and git does not track it"]
     try:
         document = tomllib.loads(repo.read(path))
     except tomllib.TOMLDecodeError as exc:
@@ -1756,7 +1855,7 @@ def _scan_config_problems(
         problems.append(f"{path} does not set {extends} = true, so the default rules are dropped")
     for key in rule.get("must_be_absent") or []:
         if _toml_path(document, str(key)):
-            problems.append(f"{path} sets {key}, which drops default rules")
+            problems.append(f"{path} sets {key}, which can drop what the default rules find")
     return problems
 
 
@@ -1797,10 +1896,13 @@ def secrets_gate_wired_at_all_loci(
 
     problems: list[str] = []
     commands = args.get("commands")
-    if isinstance(commands, Mapping):
+    if "commands" in args and not isinstance(commands, Mapping):
+        problems.append("the register's 'commands' is not a mapping of a locus to its command")
+    elif isinstance(commands, Mapping):
         problems.extend(_scan_command_problems(repo, commands))
         problems.extend(_scan_environment_problems(repo, args))
-        problems.extend(_scan_config_problems(repo, commands, args))
+        problems.extend(_provider_problems(repo, tool, args))
+        problems.extend(_scan_config_problems(repo, tool, commands, args))
     else:
         # A register before contract 41 names the tool and not its commands.
         if not _hook_mentions(repo, invocation):

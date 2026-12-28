@@ -50,16 +50,23 @@ IGNORE_FILE: str = IGNORE_ARGS["ignore_file"]
 
 
 def _files(
-    hook: str = HOOK, ci: str = CI, hook_keys: str = "", step_keys: str = ""
+    hook: str = HOOK,
+    ci: str = CI,
+    hook_keys: str = "        always_run: true\n",
+    step_keys: str = "",
+    top: str = "",
+    job_keys: str = "",
+    more: str = "",
 ) -> dict[str, str]:
     return {
         ".pre-commit-config.yaml": (
-            "repos:\n  - repo: local\n    hooks:\n      - id: scan\n        name: scan\n"
+            f"{top}repos:\n  - repo: local\n    hooks:\n      - id: scan\n        name: scan\n"
             f"        entry: >-\n          {hook}\n        language: system\n{hook_keys}"
         ),
         ".github/workflows/ci.yml": (
-            "on: [push, pull_request]\njobs:\n  scan:\n    runs-on: ubuntu-latest\n    steps:\n"
-            f"      - name: scan\n{step_keys}        run: >-\n          {ci}\n"
+            "on: [push, pull_request]\njobs:\n  scan:\n    runs-on: ubuntu-latest\n"
+            f"{job_keys}    steps:\n"
+            f"      - name: scan\n{step_keys}        run: >-\n          {ci}\n{more}"
         ),
     }
 
@@ -87,8 +94,19 @@ def test_the_registers_commands_pass(tmp_path: Path) -> None:
         ({"ci": CI + " --exit-code=0"}, "ci locus"),
         ({"ci": CI + " || true"}, "ci locus"),
         ({"ci": "pre-commit run --all-files"}, "ci locus"),
-        ({"hook_keys": "        files: \\.py$\n"}, "limited by files"),
-        ({"hook_keys": "        stages: [manual]\n"}, "pre-commit locus"),
+        ({"hook_keys": ""}, "always_run"),
+        ({"hook_keys": "        always_run: true\n        stages: [manual]\n"}, "pre-commit locus"),
+        ({"step_keys": "        if: false\n"}, "never runs"),
+        ({"step_keys": "        if: ${{ false }}\n"}, "never runs"),
+        ({"job_keys": "    if: false\n"}, "never runs"),
+        ({"step_keys": "        shell: 'true {0}'\n"}, "another shell"),
+        ({"job_keys": "    defaults:\n      run:\n        shell: 'true {0}'\n"}, "another shell"),
+        ({"step_keys": "        working-directory: docs\n"}, "another directory"),
+        ({"ci": "exit 0\n\n          " + CI}, "ci locus"),
+        ({"ci": "cd /tmp\n\n          " + CI}, "ci locus"),
+        ({"more": "      - run: betterleaks git -sv .\n"}, "sends secrets"),
+        ({"more": "      - run: betterleaks git --validate=true .\n"}, "sends secrets"),
+        ({"more": "      - run: betterleaks analyze x\n"}, "sends secrets"),
         ({"step_keys": "        continue-on-error: true\n"}, "ci locus"),
     ],
 )
@@ -106,6 +124,30 @@ def test_a_variable_that_changes_the_scan_fails(tmp_path: Path, name: str) -> No
     assert name in result.message
 
 
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"top": "default_stages: [commit, push]\n"},
+        {"top": "exclude: ^legacy/\n"},
+        {"step_keys": "        if: ${{ !cancelled() }}\n        shell: bash\n"},
+        {"more": "      - name: check BETTERLEAKS_CONFIG is unset\n        run: 'true'\n"},
+        {"more": "      - run: sudo install betterleaks /usr/local/bin/betterleaks\n"},
+        {"more": "      - run: betterleaks -V\n"},
+    ],
+)
+def test_a_correct_repository_is_not_failed(tmp_path: Path, change: dict[str, str]) -> None:
+    result = _wired(tmp_path, **change)
+    assert result.passed, result.message
+
+
+@pytest.mark.parametrize("commands", [None, [], "betterleaks git ."])
+def test_commands_that_are_not_a_mapping_fail(tmp_path: Path, commands: object) -> None:
+    """Not read as a register with no commands, whose check is only the name."""
+    repo = make_repo(tmp_path, _files(hook="betterleaks version", ci="betterleaks version"))
+    args = {**WIRED_ARGS, "commands": commands}
+    assert not secrets_gate_wired_at_all_loci(repo, a_register(), args).passed
+
+
 def test_the_version_pin_is_not_a_forbidden_variable(tmp_path: Path) -> None:
     result = _wired(tmp_path, step_keys="        env:\n          BETTERLEAKS_VERSION: 2.0.3\n")
     assert result.passed, result.message
@@ -117,6 +159,8 @@ def test_the_version_pin_is_not_a_forbidden_variable(tmp_path: Path) -> None:
         ("[extend]\nuseDefault = true\n", None),
         ("title = 'mine'\n", "does not set extend.useDefault"),
         ("[extend]\nuseDefault = true\ndisabledRules = ['x']\n", "sets extend.disabledRules"),
+        ("filter = 'true'\n[extend]\nuseDefault = true\n", "sets filter"),
+        ("prefilter = 'true'\n[extend]\nuseDefault = true\n", "sets prefilter"),
         ("[extend\n", "not valid TOML"),
         (None, "git does not track it"),
     ],
@@ -124,24 +168,56 @@ def test_the_version_pin_is_not_a_forbidden_variable(tmp_path: Path) -> None:
 def test_a_rule_file_must_keep_the_default_rules(
     tmp_path: Path, text: str | None, problem: str | None
 ) -> None:
-    hook = HOOK.removesuffix("'") + " --config .betterleaks.toml'"
-    ci = CI + " --config .betterleaks.toml"
-    files = _files(hook=hook, ci=ci)
+    files = _files(**{k: v for k, v in _CUSTOM.items() if k != "tracked-files"})
     if text is not None:
-        files[".betterleaks.toml"] = text
-    args = {**WIRED_ARGS, "commands": {"pre-commit": hook, "ci": ci}}
-    result = secrets_gate_wired_at_all_loci(make_repo(tmp_path, files), a_register(), args)
+        files[RULES] = text
+    result = _with_rules(tmp_path, files, _CUSTOM)
     assert result.passed is (problem is None), result.message
     assert (problem or "") in result.message
 
 
-def test_one_locus_with_a_rule_file_and_one_without_fails(tmp_path: Path) -> None:
-    ci = CI + " --config .betterleaks.toml"
-    files = {**_files(ci=ci), ".betterleaks.toml": "[extend]\nuseDefault = true\n"}
-    args = {**WIRED_ARGS, "commands": {"pre-commit": HOOK, "ci": ci}}
-    result = secrets_gate_wired_at_all_loci(make_repo(tmp_path, files), a_register(), args)
+RULES = ".betterleaks.toml"
+_TRACKED: str = WIRED_ARGS["commands"]["tracked-files"]
+_CUSTOM = {
+    "hook": HOOK.removesuffix("'") + f" --config {RULES}'",
+    "ci": f"{CI} --config {RULES}",
+    "tracked-files": f"{_TRACKED} --config {RULES}",
+}
+
+
+def _with_rules(root: Path, files: dict[str, str], commands: dict[str, str]) -> Any:
+    named = {"pre-commit" if k == "hook" else k: v for k, v in commands.items()}
+    args = {**WIRED_ARGS, "commands": named}
+    return secrets_gate_wired_at_all_loci(make_repo(root, files), a_register(), args)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"hook": HOOK},
+        {"hook": f"{HOOK} --config {RULES}"},  # after the closing quote: bash takes it
+        {"ci": CI},
+        {"tracked-files": _TRACKED},
+        {"ci": f"{CI} -c other.toml"},
+    ],
+)
+def test_every_scan_must_be_given_the_same_rule_file(
+    tmp_path: Path, change: dict[str, str]
+) -> None:
+    commands = {**_CUSTOM, **change}
+    files = _files(hook=commands["hook"], ci=commands["ci"])
+    files[RULES] = "[extend]\nuseDefault = true\n"
+    result = _with_rules(tmp_path, files, commands)
     assert not result.passed
-    assert "different rule files" in result.message
+    assert "one rule file" in result.message
+
+
+def test_a_short_flag_names_a_rule_file_too(tmp_path: Path) -> None:
+    commands = {k: v.replace("--config ", "-c ") for k, v in _CUSTOM.items()}
+    files = _files(hook=commands["hook"], ci=commands["ci"])
+    files[RULES] = "title = 'mine'\n"
+    result = _with_rules(tmp_path, files, commands)
+    assert "does not set extend.useDefault" in result.message
 
 
 # --- the checker: what an ignore entry hides ----------------------------------
@@ -207,6 +283,65 @@ def test_an_entry_for_a_secret_only_in_history_passes(tmp_path: Path) -> None:
     repo = make_repo(tmp_path, {IGNORE_FILE: _hash(secret) + "\n", "a.txt": "T=\n"})
     assert _ignored(repo).passed
     assert _ci(tmp_path) == 0, "the entry does what it is for"
+
+
+@requires_tool(SCANNER)
+@pytest.mark.parametrize("how", ["symlink", "utf-16", "deleted", "unreadable", "skipped"])
+def test_an_entry_hiding_what_the_working_tree_does_not_show_fails(
+    tmp_path: Path, how: str
+) -> None:
+    """The index is what git tracks. The working tree can lack it or re-encode it."""
+    secret = fake_github_token()
+    attributes = "a.txt working-tree-encoding=UTF-16\n" if how == "utf-16" else "\n"
+    _start(tmp_path, **{".gitattributes": attributes})
+    file = tmp_path / "a.txt"
+    if how == "symlink":
+        file.symlink_to(f"T={secret}")
+    else:
+        file.write_text(f"T={secret}\n", encoding="utf-16" if how == "utf-16" else "utf-8")
+    (tmp_path / IGNORE_FILE).write_text(_hash(secret) + "\n", encoding="utf-8")
+    _commit(tmp_path)
+    if how == "skipped":
+        _git(tmp_path, "update-index", "--skip-worktree", "a.txt")
+    if how in ("deleted", "skipped"):
+        file.unlink()
+    if how == "unreadable":
+        file.chmod(0)
+    assert not _ignored(Repo(tmp_path)).passed
+
+
+@requires_tool(SCANNER)
+def test_content_git_cannot_read_is_unclassified(tmp_path: Path) -> None:
+    _start(tmp_path, **{"a.txt": "x\n", IGNORE_FILE: "a" * 64 + "\n"})
+    blob = _git(tmp_path, "rev-parse", "HEAD:a.txt")
+    (tmp_path / ".git/objects" / blob[:2] / blob[2:]).unlink()
+    with pytest.raises(ScanUnanswered):
+        _ignored(Repo(tmp_path))
+
+
+@requires_tool(SCANNER)
+def test_an_entry_hiding_a_custom_rules_secret_fails(tmp_path: Path) -> None:
+    """The relative rule file is found, though the content is scanned elsewhere."""
+    secret = "acme-" + _random(24)
+    rules = "[extend]\nuseDefault = true\n[[rules]]\nid = 'acme'\nregex = 'acme-[A-Za-z0-9]{24}'\n"
+    files = {RULES: rules, IGNORE_FILE: _hash(secret) + "\n", "a.txt": f"{secret}\n"}
+    repo = make_repo(tmp_path, files)
+    args = {**IGNORE_ARGS, "scan": _CUSTOM["tracked-files"]}
+    assert not ignored_secrets_are_not_tracked(repo, a_register(), args).passed
+
+
+@requires_tool(SCANNER)
+def test_a_marked_line_already_in_history_needs_an_entry_too(tmp_path: Path) -> None:
+    """What the upgrade guide tells an adopter to do with a false alarm."""
+    value = fake_github_token()
+    _start(tmp_path, **{"a.txt": f"T={value}\n"})
+    (tmp_path / "a.txt").write_text(f"T={value} # betterleaks:allow\n", encoding="utf-8")
+    _commit(tmp_path)
+    assert _ci(tmp_path) == 1
+    (tmp_path / IGNORE_FILE).write_text(_hash(value) + "\n", encoding="utf-8")
+    _commit(tmp_path)
+    assert _ci(tmp_path) == 0
+    assert _ignored(Repo(tmp_path)).passed
 
 
 @requires_tool(SCANNER)

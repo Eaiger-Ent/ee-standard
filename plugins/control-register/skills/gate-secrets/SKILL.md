@@ -435,7 +435,7 @@ gate-secrets stopped at <phase>: <reason>. Nothing was written.
 | No register found or it fails to load | Stop. Emit **Aborted**; there is nothing to derive pins from |
 | `args.tool` names a tool `tools:` does not pin | Stop. The register mandates a scanner it does not pin — fix it there |
 | Checksum mismatch on the downloaded release | Stop. Do not run the binary or write any artefact |
-| A tracked rule file no scan command names | Stop before writing. `scanner-commands.md` § A rule file says what to show |
+| The register has `args.commands`, and a tracked rule file is in none of them | Stop before writing. `scanner-commands.md` § A rule file says what to show |
 | `GATING_JOB` is in a workflow that does not run on `push` or `pull_request` | Write the pre-commit hook, then report SEC-001 as **not deployed** — one locus of two is a partial deployment and is reported as one |
 | Verify exits `1` | Report a failed deployment. Do not retry with a narrower check |
 | Verify exits `3` | Report success at the local loci, naming the skipped block |
