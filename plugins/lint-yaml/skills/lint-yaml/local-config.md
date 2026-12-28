@@ -14,7 +14,7 @@ is now a pinned invocation, resolved in Step 1.
 
 ```yaml
 lint-yaml:
-  invocation: python3 -c "import yaml, sys; yaml.safe_load(open(sys.argv[1]))"
+  invocation: uv run python tools/parse_yaml.py
 ```
 
 Read it once at pre-flight. If the file is absent, unparseable, or has no
@@ -29,6 +29,11 @@ configuration is a fact worth reporting, not a reason to stop.
 
 Store it as `YAMLLINT_INVOCATION`.
 
+**What the command must accept.** The hook passes it one file, pre-commit passes it several, and
+CI passes it `.`. So it has to take one or more files or directories, and exit non-zero when one
+of them is bad. A one-liner that opens `sys.argv[1]` checks only the first file in pre-commit
+and fails in CI on a directory.
+
 **Write it verbatim.** A key that is present replaces the default entirely; a key
 that is absent takes it.
 
@@ -41,9 +46,8 @@ places, and one of them pinned nothing.
 ## Why a repository would set it
 
 A repository that wants feedback on every save but cannot take `yamllint` as a
-dependency can point every locus at a command it already has. A
-syntax-only `python3 -c "import yaml, sys; yaml.safe_load(open(sys.argv[1]))"`
-catches the class of error that actually breaks a build, without asserting a
+dependency can point every locus at a command it already has. A script of its own that only
+parses each file catches the class of error that actually breaks a build, without asserting a
 style the repository never adopted — which is the honest option for a repository
 with a large body of YAML written before any linter was chosen.
 
@@ -51,14 +55,12 @@ The alternative is not "configure nothing": it is a hook that reports a few
 hundred pre-existing style violations on every save, which is a hook everybody
 learns to ignore.
 
-A configured value that is not `yamllint` still receives `-c .yamllint.yml` when
-that file exists, because the hook passes the config through the same argument
-list. A repository that sets both is asking for a command it did not mean; keep
-one or the other.
+The hook adds `-c .yamllint.yml` only to a command that runs yamllint. Any other command gets
+the file name and nothing else, so `.yamllint.yml` has no effect on it.
 
 ## Report what you used
 
 In the run's output, name the value when it came from configuration rather than
-from the default — `invocation: python3 -c "…" (from .claude/skill-config.yaml)`.
+from the default — `invocation: uv run python tools/parse_yaml.py (from .claude/skill-config.yaml)`.
 The person approving a write sees a diff and nothing else, and a value that
 differs from this skill's default is exactly the thing they need told.

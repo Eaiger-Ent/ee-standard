@@ -90,8 +90,8 @@
       ]
     },
     "lint-yaml": {
-      "version": "0.1.22",
-      "commit": "3c141f90dce638ebcc10f490e8851d6a91f6040f",
+      "version": "0.1.26",
+      "commit": "22383f9aa4adce9200f1d2c05639f27eab535d4c",
       "differences": {
         ".claude-plugin/plugin.json": {
           "stance": "by-design",
@@ -104,8 +104,8 @@
       "files": [
         {
           "path": ".claude-plugin/plugin.json",
-          "sha256": "0ee2e3bcf9729e7e1c399ba6e25501a682403aca212dbaad13e841792f6a7167",
-          "mirrored_sha256": "d7cf53496f755ca8356e3d2714743d2ecdf992312a556e7db5c441a7011ca096"
+          "sha256": "68eb2ad3506a3b561a0740c48de471880b817ffc08020b81c1bcf77eb703d702",
+          "mirrored_sha256": "1bcde5bd4a5c26169feabc7188b0fa56b3d22663113e11d2a8a1d46415bb8b59"
         },
         {
           "path": "LICENSE",
@@ -117,11 +117,11 @@
         },
         {
           "path": "skills/lint-yaml/README.md",
-          "sha256": "9b72550cdd9f34ec9e79c82eed85771f512c9072aaf741e26ecbfaaf3f799310"
+          "sha256": "3fc9c819db29f5738d63342bf2623f492070cfae98083116bf706d8c2a7b578c"
         },
         {
           "path": "skills/lint-yaml/SKILL.md",
-          "sha256": "25a84a1608669656dc5fbb31078fecda611187255e468312b3cfeedfe8c8d347"
+          "sha256": "65191b4b95ff8c00f876505f91b41b22903e78761368d116bcf9f9f950fbd99d"
         },
         {
           "path": "skills/lint-yaml/examples.md",
@@ -129,11 +129,15 @@
         },
         {
           "path": "skills/lint-yaml/local-config.md",
-          "sha256": "7cd297f8f615e1df66b734f7d8d40392be72e191da97562ed2bf2be3d65031d4"
+          "sha256": "c9fe8fe707779b167f48c94eecc7081fa10f9a16ae085b6a2e218ab77f186bde"
         },
         {
           "path": "skills/lint-yaml/output-templates.md",
-          "sha256": "d6bf5460ae42ec47e01170fdaf4f329e4a26a5dffc6af6732164e6d0e76e7969"
+          "sha256": "061698ef5a8781faa16ae77130874c6d18194846bf73d5fcfefef534e2ed0ac4"
+        },
+        {
+          "path": "skills/lint-yaml/provenance-stamp.md",
+          "sha256": "41f5138d9cf813a1d490f65766e701a5cdf35ac70f7fae70dec02de7acb56190"
         },
         {
           "path": "skills/lint-yaml/scripts/config-state.sh",
@@ -157,7 +161,15 @@
         },
         {
           "path": "skills/lint-yaml/scripts/yaml-lint-hook.py",
-          "sha256": "c61d82e5a2c49baeba0891591a9743f503f4a041b5163df3b8b6f6152807ae50"
+          "sha256": "6524a751795ca583e5e5c1272c8d8d95391d766560b5d5828f9dfcb6ba6584bf"
+        },
+        {
+          "path": "skills/lint-yaml/scripts/yaml-set-invocation.py",
+          "sha256": "250b7af5cb2107026d03583e2e591f9d4e71aafda233432bb763446acc725aa0"
+        },
+        {
+          "path": "skills/lint-yaml/scripts/yaml-stamp-line.py",
+          "sha256": "3375e361cb5857ee099c7820da6c39d22078aca691442b167fb068cc6972553d"
         },
         {
           "path": "skills/lint-yaml/scripts/yaml-validate-config.py",
