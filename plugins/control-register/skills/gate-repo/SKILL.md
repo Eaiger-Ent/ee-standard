@@ -182,6 +182,12 @@ Read `${CLAUDE_SKILL_DIR}/templates/default-branch.json` and substitute
 to `RULESET_PATH` and **git-add it**; a ruleset git does not carry is not one
 anybody can review.
 
+**`<<RULESET_NAME>>` is the `name` already in `RECORDED`, if it has one; otherwise
+`default-branch-protection`.** Never choose one per run. Step 2 updates the platform's
+ruleset of this name rather than creating one, so the name is what stops a re-run
+adding a second ruleset to the same branch. When `RECORDED` is adopted from the
+platform, as below, the name is the one it transcribes.
+
 `<<REQUIRED_CHECKS>>` becomes one `{ "context": "<job id>" }` object per entry
 in `REQUIRED_CHECKS`, comma-separated. Before writing them, check each against
 `CONTEXTS`:

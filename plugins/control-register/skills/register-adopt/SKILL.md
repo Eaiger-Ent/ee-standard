@@ -488,7 +488,7 @@ not follow the write-narration shape the gates share.
 
 - **Answered from the plan** (`reference/pre-answered.md`) — shared with every gate and with register-adopt (ADR 0062). What `--plan` reports and how `--answers` matches are stated there once; change them there, never here.
 - **Running the checker** (`reference/run-the-checker.md`) — shared with every skill that runs `register-check`. Change it there, never here.
-- **The remote and the token** (`reference/check-the-remote.md`) — shared with `register-upgrade`. Change it there, never here.
+- **The remote and the token** (`reference/check-the-remote.md`) — shared with every skill whose work ends on a remote. Change it there, never here.
 - **Pre-commit runner precondition** (`reference/pre-commit-runner.md`) — shared
   with every gate that writes a pre-commit hook: all of them but `gate-repo`.
 - **Provenance stamp and verify contract** — every skill here stamps what it

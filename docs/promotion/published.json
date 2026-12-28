@@ -1,8 +1,8 @@
 {
   "plugin": "control-register",
   "marketplace": "EqualExperts/ee-skills",
-  "version": "0.1.34",
-  "commit": "b288b0e844d499a57273558b624ecf3426647b28",
+  "version": "0.1.35",
+  "commit": "22383f9aa4adce9200f1d2c05639f27eab535d4c",
   "differences": {
     ".claude-plugin/plugin.json": {
       "stance": "by-design",
@@ -22,71 +22,55 @@
     },
     "skills/gate-*/SKILL.md": {
       "stance": "owed-upstream",
-      "why": "Each gate runs the checker as the register's invocation, from reference/run-the-checker.md, where it ran a bare register-check that is not on PATH. gate-repo also reads TOKEN_SCOPE from its script and names the next step on a refusal. The docs/02-skill-family.md link and the staging line's wrap differ by design, as for register-variance. From the usage review of 2026-12-28. Not yet submitted: owed in one incubator amendment to control-register."
+      "why": "Each gate runs the checker as the register's invocation, from reference/run-the-checker.md, where it ran a bare register-check that is not on PATH. gate-repo also reads TOKEN_SCOPE from its script and names the next step on a refusal. The docs/02-skill-family.md link and the staging line's wrap differ by design, as for register-variance. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
     },
     "skills/register-[aiu]*/SKILL.md": {
       "stance": "owed-upstream",
-      "why": "register-adopt asks for the checker with one command, once, and checks the remote and the token before it plans. register-install reports a failed install with its command, output and one next step. register-upgrade compares with origin's default branch, looks for upgrade/* pull requests, and ends with an exact command when the token may not open one. Both name what a remote that is not GitHub cannot verify, and stage by name. The docs/02-skill-family.md link differs by design. From the usage review of 2026-12-28. Not yet submitted: owed in one incubator amendment to control-register."
+      "why": "register-adopt asks for the checker with one command, once, and checks the remote and the token before it plans. register-install reports a failed install with its command, output and one next step. register-upgrade compares with origin's default branch, looks for upgrade/* pull requests, and ends with an exact command when the token may not open one. Both name what a remote that is not GitHub cannot verify, and stage by name. The docs/02-skill-family.md link differs by design. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
     },
     "skills/register-[au]*/output-templates.md": {
       "stance": "owed-upstream",
-      "why": "Merge only once CI-001 is verified, a block for a refused push or pull request, and register-install's own block passed through. From the usage review of 2026-12-28. Not yet submitted: owed in one incubator amendment to control-register."
+      "why": "Merge only once CI-001 is verified, a block for a refused push or pull request, and register-install's own block passed through. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
     },
     "skills/register-install/examples.md": {
       "stance": "owed-upstream",
-      "why": "npx is no longer given as an example runner: no node git dependency exists. From the usage review of 2026-12-28. Not yet submitted: owed in one incubator amendment to control-register."
+      "why": "npx is no longer given as an example runner: no node git dependency exists. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
     },
     "skills/register-upgrade/README.md": {
       "stance": "owed-upstream",
-      "why": "The new first check, and what happens when the token cannot open a pull request. From the usage review of 2026-12-28. Not yet submitted: owed in one incubator amendment to control-register."
+      "why": "The new first check, and what happens when the token cannot open a pull request. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
     },
     "skills/gate-repo/output-templates.md": {
       "stance": "owed-upstream",
-      "why": "Failed names the exact command and settings page; Aborted covers a remote that is not GitHub. From the usage review of 2026-12-28. Not yet submitted: owed in one incubator amendment to control-register."
+      "why": "Failed names the exact command and settings page; Aborted covers a remote that is not GitHub. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
     },
     "skills/gate-repo/platform-calls.md": {
       "stance": "owed-upstream",
-      "why": "Records the bodiless POST that asks what the token may do and changes nothing. From the usage review of 2026-12-28. Not yet submitted: owed in one incubator amendment to control-register."
+      "why": "Records the bodiless POST that asks what the token may do and changes nothing. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
     },
     "skills/gate-repo/scripts/read-platform.sh": {
       "stance": "owed-upstream",
-      "why": "Prints TOKEN_SCOPE, which SKILL.md read and nothing produced. From the usage review of 2026-12-28. Not yet submitted: owed in one incubator amendment to control-register."
+      "why": "Prints TOKEN_SCOPE, which SKILL.md read and nothing produced. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
     },
     "skills/gate-repo/tests/test-read-platform.sh": {
       "stance": "owed-upstream",
-      "why": "Tests for TOKEN_SCOPE. From the usage review of 2026-12-28. Not yet submitted: owed in one incubator amendment to control-register."
+      "why": "Tests for TOKEN_SCOPE. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
     },
     "reference/run-the-checker.md": {
       "stance": "owed-upstream",
-      "why": "New shared file: the register's invocation is the only way to run the checker. From the usage review of 2026-12-28. Not yet submitted: owed in one incubator amendment to control-register."
+      "why": "New shared file: the register's invocation is the only way to run the checker. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
     },
     "reference/check-the-remote.md": {
       "stance": "owed-upstream",
-      "why": "New shared file: is the work done, what may the token do, what cannot be verified here. From the usage review of 2026-12-28. Not yet submitted: owed in one incubator amendment to control-register."
+      "why": "New shared file: is the work done, what may the token do, what cannot be verified here. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
     },
     "reference/pre-answered.md": {
       "stance": "owed-upstream",
-      "why": "--plan makes no call that changes anything, with gate-repo's bodiless POST named as the one that is not a GET. From the usage review of 2026-12-28. Not yet submitted: owed in one incubator amendment to control-register."
+      "why": "--plan makes no call that changes anything, with gate-repo's bodiless POST named as the one that is not a GET. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
     },
     "templates/adopt/guided.sh": {
       "stance": "owed-upstream",
-      "why": "Writes lint-md's invocation before /lint-md, and stages by name instead of git add -A. From the usage review of 2026-12-28. Not yet submitted: owed in one incubator amendment to control-register."
-    },
-    "templates/devcontainer/bin/container-session.mjs": {
-      "stance": "owed-upstream",
-      "why": "ADR 0070: every `up` and every `stop` runs `container clean`, so the disk blocks the guest has freed return to macOS rather than staying allocated in the container's sparse disk files. A clean that fails warns and does not refuse. Identical to .devcontainer/bin/. Not yet submitted: owed in an incubator amendment to control-register."
-    },
-    "templates/devcontainer/README.md": {
-      "stance": "owed-upstream",
-      "why": "ADR 0070: one paragraph saying that `up` and `stop` run `container clean`, and that `up` warns below `container` 1.4.1. Not yet submitted: owed with the launcher above."
-    },
-    "skills/gate-repo/templates/default-branch.json": {
-      "stance": "owed-upstream",
-      "why": "A comment explained the required-checks rule by spelling its own placeholder, so the skill's no-placeholder-survives check fired on the gate's own template and the gate reworded the comment in the file it wrote (#434, found building the register-upgrade-from-v0.13.3 eval fixture, 2026-12-21). The comment no longer uses the placeholder syntax. Comment only, so its submission carries a Contract-Unchanged trailer (docs/05-promotion.md row 18). Not yet submitted."
-    },
-    "templates/devcontainer/package*.json": {
-      "stance": "owed-upstream",
-      "why": "Dependabot moved the pinned @devcontainers/cli from 0.92.0 to 0.93.0 in .devcontainer/ and in this template together (#444, 2026-12-21); the template stays identical to .devcontainer/. Not yet submitted: owed in an incubator amendment to control-register, with the ADR 0070 launcher above."
+      "why": "Writes lint-md's invocation before /lint-md, and stages by name instead of git add -A. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
     },
     "evals/*": {
       "stance": "by-design",
