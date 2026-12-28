@@ -75,9 +75,9 @@ That is a floating tag. `devcontainer-lock.json` pins the *features* by digest �
 input to the environment is the one thing left unpinned. Two engineers running
 `devcontainer build` a month apart get different images, and neither can tell.
 
-**Fix:** pin the image by digest in `devcontainer.json`, and let the automated
-dependency updater (SUP-002) propose digest bumps as reviewable PRs. This is the
-same discipline SUP-003 applies to CI actions, applied to the one image
+**Fix:** pin the image by digest in `devcontainer.json`, and let a bot propose
+digest bumps as reviewable PRs. Dependabot's `devcontainers` ecosystem updates
+features and not images, so that bot is Renovate, or a person. This is the same discipline SUP-003 applies to CI actions, applied to the one image
 everything else runs inside.
 
 This is why control **DEV-001** verifies both halves: `devcontainer-lock.json`
@@ -149,7 +149,7 @@ Minimal, and honest about what it does not yet know:
 {
   "name": "<repo> Dev Environment",
 
-  // Pinned by digest — DEV-001. Bumps arrive as PRs via SUP-002.
+  // Pinned by digest — DEV-001. Dependabot does not bump an image; Renovate can.
   "image": "mcr.microsoft.com/devcontainers/base:trixie@sha256:<digest>",
 
   "features": {

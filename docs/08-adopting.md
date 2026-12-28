@@ -1676,8 +1676,9 @@ the Renovate app is installed and its onboarding pull request is left open
 rather than closed — both platform acts, both in § 1.1. The gate writes the
 file and says which act you now owe it. **A pin nothing updates rots at a known
 version**, which is a different failure from an unpinned one and not a better
-one, so SUP-002 exists to keep SUP-003's SHAs and DEV-001's digests current
-rather than merely fixed.
+one, so SUP-002 exists to keep SUP-003's SHAs and DEV-001's feature digests
+current rather than merely fixed. The devcontainer's base image is not covered:
+Dependabot updates features only, so have Renovate watch it or check it by hand.
 
 **Wiring by hand instead?** Stamp what you write, and stamp **each control's
 own artefacts**. All three read back a stamp naming themselves, so recording

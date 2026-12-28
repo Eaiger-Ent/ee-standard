@@ -10,8 +10,11 @@
   //
   // DEV-001 — the image is pinned by digest, not by floating tag. No lock file
   // covers images, so this is the one pin that must live inline.
-  // mcr.microsoft.com/devcontainers/base:trixie, resolved 2026-08-16.
-  "image": "mcr.microsoft.com/devcontainers/base:trixie@sha256:025b74bb5f7ac53edd77e01aa7188c359aab100e23a2f6220bde50bbb9fd31dd",
+  // Renovate proposes the digest `trixie` serves (renovate.json), here and in the
+  // adopter template together. Dependabot does not: its `devcontainers`
+  // ecosystem updates features only, and this sat four months behind unnoticed.
+  // CI does not build the container, so rebuild it before merging a bump.
+  "image": "mcr.microsoft.com/devcontainers/base:trixie@sha256:41ff7ce12ec45f2704f27a6e091831186ad922ec8112e6339425bfefdf5a70f9",
 
   // Features are pinned by devcontainer-lock.json, which the CLI writes on
   // every build. To move the pins forward without building:

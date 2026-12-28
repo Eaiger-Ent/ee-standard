@@ -219,6 +219,29 @@ def test_the_manager_count_matches_the_sites_the_register_implies() -> None:
     )
 
 
+def test_the_base_image_is_managed_in_both_files_that_pin_it() -> None:
+    """Dependabot updates features and not the image, so nothing else watches it.
+
+    It sat four months behind, with the template telling adopters that a bot
+    would move it. One dependency at one digest is what makes it one proposal.
+    """
+    managers = _config()["customManagers"]
+    assert isinstance(managers, list)
+    (manager,) = [m for m in managers if m.get("datasourceTemplate") == "docker"]
+    (pattern,) = [re.compile(s.replace("(?<", "(?P<")) for s in manager["matchStrings"]]
+    paths = [
+        ".devcontainer/devcontainer.json",
+        "plugins/control-register/templates/devcontainer/devcontainer.json",
+    ]
+    files = [re.compile(p.strip("/")) for p in manager["managerFilePatterns"]]
+    pins = set()
+    for path in paths:
+        assert any(f.search(path) for f in files), f"no managerFilePattern matches {path}"
+        (match,) = pattern.finditer((REPO_ROOT / path).read_text(encoding="utf-8"))
+        pins.add((match["depName"], match["currentValue"], match["currentDigest"]))
+    assert len(pins) == 1, pins
+
+
 def test_renovate_is_narrowed_so_the_two_bots_do_not_overlap() -> None:
     """Renovate covers what Dependabot cannot, and nothing Dependabot can.
 

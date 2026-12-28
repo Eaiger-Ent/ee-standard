@@ -197,8 +197,9 @@ can install `control-register` can start a conformant container.
 ## What it pins, and what it refuses to
 
 **The image, by digest.** No lock file covers images, so this is the one pin
-that lives inline. The digest was resolved from the registry on 2026-08-21 and
-is the same one `mcr.microsoft.com/devcontainers/base:trixie` served then.
+that lives inline. It is the one `mcr.microsoft.com/devcontainers/base:trixie`
+served when this template was last updated. Dependabot does not move it: it
+updates features, not images.
 
 **The features, by digest**, in `devcontainer-lock.json`. Regenerate with
 `devcontainer upgrade --workspace-folder .` after adding one. **A lock file
