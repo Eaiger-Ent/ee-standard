@@ -10,7 +10,7 @@
 # as `${<<PM_ENV>>_VERSION}`, so the version is stated once, on the line
 # SUP-001 reads and Renovate's annotation names.
 #
-# The archive's layout is the project's: gitleaks ships the binary at the top,
+# The archive's layout is the project's: betterleaks ships the binary at the top,
 # uv inside a directory. `tar -O --no-anchored` extracts the member named
 # <<PM>> from either, and nothing else.
 # --- the gating workflow: items of the gating job's `steps:` ---

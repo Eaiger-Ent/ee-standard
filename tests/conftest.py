@@ -6,7 +6,9 @@ import copy
 import json
 import os
 import re
+import secrets
 import shutil
+import string
 import subprocess
 from collections.abc import Mapping
 from pathlib import Path
@@ -146,7 +148,7 @@ def requires_tool(name: str) -> pytest.MarkDecorator:
 
     That is not hypothetical: `support-floor.yml` installs uv and nothing else,
     because its subject is the interpreter, and these two tests failed there
-    over an absent `gitleaks` while passing on both interpreters. Declaring the
+    over an absent scanner while passing on both interpreters. Declaring the
     dependency is what makes the suite say which of the two happened.
 
     Skipping rather than tolerating UNCLASSIFIED: a test that accepted it would
@@ -157,6 +159,12 @@ def requires_tool(name: str) -> pytest.MarkDecorator:
         shutil.which(name) is None,
         reason=f"{name} is not on PATH — this test asserts a verdict that binary produces",
     )
+
+
+def fake_github_token() -> str:
+    """A token-shaped string made at run time, so no file here holds one."""
+    alphabet = string.ascii_letters + string.digits
+    return "ghp_" + "".join(secrets.choice(alphabet) for _ in range(36))
 
 
 def make_repo(root: Path, files: dict[str, str], commit: bool = True) -> Repo:

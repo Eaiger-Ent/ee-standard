@@ -1,7 +1,7 @@
 """Every gate writes CI into the one job the register requires, and creates it.
 
 The published register records `.github/workflows/register-check.yml` as a pin
-site for `gitleaks` and `uv`, and requires a job `register-check` before a merge.
+site for `betterleaks` and `uv`, and requires a job `register-check` before a merge.
 ADR 0048 rule 3 assumed every adopter has that file "because four gates write
 it", and every gate's `deploys.json` declared it. Their prose said to write into
 *any* gating job and create `register-check.yml` only when no workflow existed.
@@ -155,19 +155,28 @@ def _supply_chain_steps(register: Register) -> str:
     )
 
 
+def _scan_commands(register: Register) -> dict[str, str]:
+    control = next(c for c in register.controls if c.id == "SEC-001")
+    block = next(b for b in control.verify if b.assert_name == "secrets_gate_wired_at_all_loci")
+    commands = block.args["commands"]
+    assert isinstance(commands, dict)
+    return {str(k): str(v) for k, v in commands.items()}
+
+
 def _secrets_steps(register: Register) -> str:
-    gitleaks = register.tools["gitleaks"]
+    betterleaks = register.tools["betterleaks"]
     template = template_payload(
         (PLUGIN / "skills/gate-secrets/templates/ci-steps.yaml").read_text(), 6
     )
     return _fill(
         template,
         {
-            "<<TOOL_VERSION>>": gitleaks.version or "",
-            "<<TOOL_SHA256>>": gitleaks.sha256 or "",
-            "<<TOOL_REPO>>": gitleaks.release_repo or "",
-            "<<TOOL_ENV>>": "GITLEAKS",
-            "<<TOOL>>": "gitleaks",
+            "<<TOOL_VERSION>>": betterleaks.version or "",
+            "<<TOOL_SHA256>>": betterleaks.sha256 or "",
+            "<<TOOL_REPO>>": betterleaks.release_repo or "",
+            "<<TOOL_ENV>>": "BETTERLEAKS",
+            "<<TOOL>>": "betterleaks",
+            "<<CI_COMMAND>>": _scan_commands(register)["ci"],
             "<<CHECKER_INVOCATION>>": register.tools["register-check"].invocation or "",
             **_stamp_values(register, "gate-secrets"),
         },
@@ -255,7 +264,7 @@ def test_the_package_manager_step_is_valid_shell() -> None:
 def test_the_documented_route_ends_with_both_pins_readable(
     tmp_path: Path, with_package_manager: bool
 ) -> None:
-    """`lint-md` first, then the gates: SUP-001 reads uv and gitleaks in the right file.
+    """`lint-md` first, then the gates: SUP-001 reads uv and betterleaks in the right file.
 
     The register is the published one, narrowed to the two literal tools pinned
     in the workflow alone: `.devcontainer/setup.sh` is the other site, and a
@@ -280,7 +289,7 @@ def test_the_documented_route_ends_with_both_pins_readable(
 
     doc = yaml.safe_load((tmp_path / workflow).read_text(encoding="utf-8"))
     names = [s.get("name") for s in doc["jobs"][_gating_job(register)]["steps"]]
-    assert names.index("Install dependencies (frozen)") < names.index("Install gitleaks")
+    assert names.index("Install dependencies (frozen)") < names.index("Install betterleaks")
     if with_package_manager:
         assert names.index("Install uv") < names.index("Install dependencies (frozen)")
     assert (tmp_path / ".github/workflows/lint.yml").read_text() == LINT_MD_WORKFLOW
@@ -289,7 +298,7 @@ def test_the_documented_route_ends_with_both_pins_readable(
         register,
         tools={
             name: replace(register.tools[name], pinned_at=(workflow,))
-            for name in ("gitleaks", _package_manager(register))
+            for name in ("betterleaks", _package_manager(register))
         },
     )
     result = tool_versions_match_register(Repo(tmp_path), narrowed, {})

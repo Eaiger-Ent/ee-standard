@@ -98,7 +98,7 @@ git config --global --add safe.directory "$PWD"
 # A feature was considered and rejected: the community uv feature curls the same
 # tarball with no checksum and no signature, so `devcontainer-lock.json` would
 # pin the installer and not the artefact — the measurement Phase 0.5 already
-# made for uv and gitleaks (docs/adr/0034-the-template-bootstraps-uv.md).
+# made for uv and the secret scanner (docs/adr/0034-the-template-bootstraps-uv.md).
 # renovate: datasource=pypi depName=uv
 UV_VERSION="{{UV_VERSION}}"
 case "$(uname -m)" in

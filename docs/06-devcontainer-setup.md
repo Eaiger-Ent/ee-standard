@@ -358,7 +358,7 @@ Four files, plus the lock file you generate in step 4.
 | --- | --- | --- |
 | [`devcontainer.json`](../.devcontainer/devcontainer.json) | — | Digest-pinned image, four pinned features, `remoteUser: vscode`, one persistent volume |
 | [`fetch-secrets.sh`](../.devcontainer/fetch-secrets.sh) | Host, before start | Keychain → `.devcontainer/.env`, then → `.env.docker` |
-| [`setup.sh`](../.devcontainer/setup.sh) | Container, on create | Volume ownership, workspace `safe.directory`, the Claude Code package handed to `vscode`, `npm ci`, uv and gitleaks from pinned releases against their checksums, `uv sync --frozen`, the pre-commit and pre-push hooks, the gh credential helper, the `bin/` wrappers, and the ee-skills plugins |
+| [`setup.sh`](../.devcontainer/setup.sh) | Container, on create | Volume ownership, workspace `safe.directory`, the Claude Code package handed to `vscode`, `npm ci`, uv and betterleaks from pinned releases against their checksums, `uv sync --frozen`, the pre-commit and pre-push hooks, the gh credential helper, the `bin/` wrappers, and the ee-skills plugins |
 | [`check-auth.sh`](../.devcontainer/check-auth.sh) | Container, every start | Re-sources `.env`, prints the auth banner |
 
 Three things differ from the target file sketched in
@@ -376,7 +376,7 @@ sketch rather than a deviation from it:
 be, carrying `installTools: false` to stop it installing an unpinned grab-bag of
 linters, and it existed to supply the `python3` that ran one line of `setup.sh`
 — `pip install uv`. `setup.sh` now installs uv from its pinned release against a
-published checksum, the way it already installed gitleaks, and `uv sync` fetches
+published checksum, the way it already installed the secret scanner, and `uv sync` fetches
 the interpreter `.python-version` names. **Nothing we install puts a second
 interpreter in the container** — but the base image ships one. `base:trixie`
 installs `python3-minimal`, so `/usr/bin/python3` is Python 3.13.5, and the

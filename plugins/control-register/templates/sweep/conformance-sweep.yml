@@ -18,7 +18,7 @@
 # **It runs one command, and deliberately not the other.** `register-check
 # deployments` reads the sidecar, the stamps and the declination record — files,
 # with no external tool involved — so this job needs uv and nothing else.
-# Running the full conformance audit here would mean installing gitleaks,
+# Running the full conformance audit here would mean installing betterleaks,
 # markdownlint and the rest, which is a second copy of `register-check.yml`'s
 # setup free to drift from it. Conformance drift is caught instead by that
 # workflow's own `schedule:` trigger, added with this one: the run that already

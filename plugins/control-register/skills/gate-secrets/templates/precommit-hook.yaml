@@ -11,9 +11,12 @@
 # ee-control: SEC-001  ee-skill: gate-secrets@<<SKILL_VERSION>>  gate-contract: <<GATE_CONTRACT>>  register: v<<REGISTER_VERSION>>  register-contract: <<REGISTER_CONTRACT>>
 - id: <<TOOL>>
   name: <<TOOL>> (SEC-001)
-  entry: <<TOOL>> protect --staged --no-banner --redact
+  entry: >-
+    <<HOOK_COMMAND>>
   language: system
   pass_filenames: false
+  # Without this, an `exclude` for the whole file skips the scan.
+  always_run: true
 
 # ee-control: SEC-002  ee-skill: gate-secrets@<<SKILL_VERSION>>  gate-contract: <<GATE_CONTRACT>>  register: v<<REGISTER_VERSION>>  register-contract: <<REGISTER_CONTRACT>>
 #

@@ -18,6 +18,7 @@ verified, and which remote blocks could not answer and why.
 | --- | --- | --- |
 | pre-commit | `.pre-commit-config.yaml` | The scanner as a `local` hook, stamped at the hook |
 | ci | the gating workflow | A pinned install and a scan step, stamped |
+| (exemptions) | `.betterleaksignore` | Written even when empty, because the scan commands name it |
 | remote | — | Nothing. Push protection is a platform act only an admin can take |
 | (dev environment) | `.devcontainer/setup.sh`, if it exists | A pinned install block under a `# renovate:` line, stamped at the block |
 | (register) | `controls.yaml` | Each file above that repeats the version, added to `tools.<tool>.pinned_at` |
@@ -43,6 +44,14 @@ the tool meant to prevent it.
 The consequence is worth stating plainly: **this skill cannot deploy without a
 register.** That is deliberate. There is no default to fall back on, because a
 default is a decision nobody recorded.
+
+### Why it writes the register's command word for word
+
+A scanner's options decide whether it scans. One missing option passes a scan
+that never finished, and one extra option can drop every rule. So the register
+holds each locus's whole command, the gate copies it, and `register-check` fails
+a locus that runs anything else. `scanner-commands.md` has the detail, and what
+happens when the register changes scanner.
 
 ### Why it verifies through `register-check`
 

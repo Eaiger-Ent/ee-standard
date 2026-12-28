@@ -1,15 +1,16 @@
 {
   "schemaVersion": 3,
-  "contractVersion": 10,
+  "contractVersion": 11,
   "controls": [
     "SEC-001",
     "SEC-002",
     "SEC-003"
   ],
   "artifacts": [
-    ".pre-commit-config.yaml#gitleaks",
+    ".pre-commit-config.yaml#betterleaks",
     ".github/workflows/register-check.yml#secret-scan",
-    ".devcontainer/setup.sh#gitleaks",
+    ".devcontainer/setup.sh#betterleaks",
+    ".betterleaksignore",
     ".pre-commit-config.yaml#secrets-pre-push",
     ".github/workflows/register-check.yml#secrets-conformance"
   ]

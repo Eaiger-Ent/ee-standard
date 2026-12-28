@@ -42,7 +42,7 @@ jobs:
   register-check:
     runs-on: ubuntu-latest
     steps:
-      # SUP-003 — pinned to a commit SHA. Full history: gitleaks scans
+      # SUP-003 — pinned to a commit SHA. Full history: Betterleaks scans
       # commits (SEC-001) and GOV-002 compares baselines against main.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,36 +72,33 @@ jobs:
         # SUP-001 — install from the committed lockfile, never re-resolve.
         run: uv sync --frozen
 
-      # ee-control: SEC-001  ee-skill: gate-secrets@0.6.9  gate-contract: 10  register: v0.34.0  register-contract: 40
+      # ee-control: SEC-001  ee-skill: gate-secrets@0.6.12  gate-contract: 11  register: v0.34.0  register-contract: 41
       #
-      # Adopted, not deployed: hand-written in Phase 0.5 and stamped when the
-      # gate that owns it was built. The version and digest below are the
-      # register's, and `tool_versions_match_register` holds them to it. The
-      # gate was re-run 2026-12-01 at gate contract 9, which replaced the install
-      # step with the template's: four attempts, and the job token offered to
-      # github.com only (ee-skills-pat#57). The version and digest are unchanged.
-      - name: Install gitleaks
+      # The gate replaced its own gitleaks install here (ADR 0071). The version
+      # and digest are the register's, and `tool_versions_match_register` holds
+      # them to it.
+      - name: Install betterleaks
         # The job token, for the download only: read-only under the workflow's own
         # `permissions:`, offered to github.com and never echoed.
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          # renovate: datasource=github-releases depName=gitleaks/gitleaks
-          GITLEAKS_VERSION=8.30.1
-          url="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          # renovate: datasource=github-releases depName=betterleaks/betterleaks
+          BETTERLEAKS_VERSION=2.0.3
+          url="https://github.com/betterleaks/betterleaks/releases/download/v${BETTERLEAKS_VERSION}/betterleaks_${BETTERLEAKS_VERSION}_linux_x64.tar.gz"
           # Four attempts, as register-check makes: --retry alone skips a 618.
-          fetch() { curl -sSfL --retry 3 --retry-all-errors -w '%{http_code}' -o gitleaks.tgz "$@" "$url"; }
+          fetch() { curl -sSfL --retry 3 --retry-all-errors -w '%{http_code}' -o betterleaks.tgz "$@" "$url"; }
           status=""
           if [ -z "${GITHUB_TOKEN:-}" ] || ! status=$(printf 'Authorization: Bearer %s\n' "$GITHUB_TOKEN" | fetch -H @-); then
             case "$status" in
               ""|401|403|404) fetch >/dev/null || exit 1 ;;
-              *) echo "gitleaks download answered ${status} after 4 attempts" >&2; exit 1 ;;
+              *) echo "betterleaks download answered ${status} after 4 attempts" >&2; exit 1 ;;
             esac
           fi
-          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tgz" | sha256sum -c -
-          tar -xzf gitleaks.tgz gitleaks
-          sudo install gitleaks /usr/local/bin/gitleaks
-          rm gitleaks gitleaks.tgz
+          echo "08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac  betterleaks.tgz" | sha256sum -c -
+          tar -xzf betterleaks.tgz betterleaks
+          sudo install betterleaks /usr/local/bin/betterleaks
+          rm betterleaks betterleaks.tgz
 
       - name: Install markdownlint
         # DOC-001 — the full conformance run below re-verifies the markdown
@@ -161,10 +158,12 @@ jobs:
         if: ${{ !cancelled() && steps.installed.outcome == 'success' }}
         run: uv run pytest
 
-      # ee-control: SEC-001  ee-skill: gate-secrets@0.6.9  gate-contract: 10  register: v0.34.0  register-contract: 40
+      # ee-control: SEC-001  ee-skill: gate-secrets@0.6.12  gate-contract: 11  register: v0.34.0  register-contract: 41
       - name: Secret scan
         if: ${{ !cancelled() && steps.installed.outcome == 'success' }}
-        run: gitleaks detect --no-banner --redact
+        run: >-
+          betterleaks git --no-banner --redact --analyze=false --validate=false --include=merges
+          --git-max-blob-mib=4096 --ignore-file .betterleaksignore .
 
       # ee-control: SUP-003  ee-skill: gate-supply-chain@0.6.9  gate-contract: 9  register: v0.34.0  register-contract: 40
       # ee-control: SUP-004  ee-skill: gate-supply-chain@0.6.9  gate-contract: 9  register: v0.34.0  register-contract: 40

@@ -78,8 +78,8 @@ npm ci --prefix .devcontainer --no-audit --no-fund
 # The base image's stays where it is; ADR 0030 revision 2 records why it is
 # neither upgraded nor removed, and why the shebang rule is what makes it safe.
 #
-# Same shape as the gitleaks install below: pinned release, checksum verified.
-# Unlike gitleaks, the checksum is published beside the artefact
+# Same shape as the betterleaks install below: pinned release, checksum verified.
+# Unlike betterleaks, the checksum is published beside the artefact
 # (`<asset>.sha256`), so a bump can fetch and compare it rather than needing a
 # human to derive one. It still needs one — an unrevised digest fails the
 # install rather than passing it.
@@ -88,7 +88,7 @@ npm ci --prefix .devcontainer --no-audit --no-fund
 # datasource is where Renovate *discovers* versions, and uv publishes the same
 # numbers to both. Using `github-releases` here would split uv into two
 # dependencies bumped by two proposals — and would silently find none, because
-# that manager strips a leading `v` for gitleaks' tags and uv's carry none.
+# that manager strips a leading `v` for betterleaks' tags and uv's carry none.
 # Where the artefact is fetched from is recorded in `controls.yaml` as
 # `tools.uv.release_repo`.
 # renovate: datasource=pypi depName=uv
@@ -130,26 +130,27 @@ if [ -f .pre-commit-config.yaml ]; then
   fi
 fi
 
-# ee-control: SEC-001  ee-skill: gate-secrets@0.6.9  gate-contract: 10  register: v0.34.0  register-contract: 40
+# ee-control: SEC-001  ee-skill: gate-secrets@0.6.12  gate-contract: 11  register: v0.34.0  register-contract: 41
 #
 # The third of SEC-001's three sites for this version, and the one the Phase 2
 # review recorded as belonging to no gate. `gate-secrets` writes and stamps it;
-# `gate-build`, which owns the file, leaves it alone. The gate was re-run 2026-12-01 at gate contract 9, which rewrote this stamp and adopted the block as it stands.
+# `gate-build`, which owns the file, leaves it alone. The gate replaced its own
+# gitleaks block here (ADR 0071).
 #
-# gitleaks at SEC-001's shared pin, verified by checksum (a pinned release
+# betterleaks at SEC-001's shared pin, verified by checksum (a pinned release
 # artefact — preference 3 in docs/03-devcontainer.md). Same version as CI.
-# renovate: datasource=github-releases depName=gitleaks/gitleaks
-GITLEAKS_VERSION=8.30.1
+# renovate: datasource=github-releases depName=betterleaks/betterleaks
+BETTERLEAKS_VERSION=2.0.3
 case "$(uname -m)" in
-  aarch64|arm64) GL_ARCH=arm64 GL_SHA=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080 ;;
-  *)             GL_ARCH=x64   GL_SHA=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb ;;
+  aarch64|arm64) BL_ARCH=arm64 BL_SHA=8790663ed57553f56aa8b750773c745fc900a5bf88055a224317fea37f096927 ;;
+  *)             BL_ARCH=x64   BL_SHA=08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac ;;
 esac
-curl -sSfL -o /tmp/gitleaks.tgz \
-  "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_${GL_ARCH}.tar.gz"
-echo "${GL_SHA}  /tmp/gitleaks.tgz" | sha256sum -c --quiet -
-tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
-sudo install /tmp/gitleaks /usr/local/bin/gitleaks
-rm /tmp/gitleaks.tgz /tmp/gitleaks
+curl -sSfL -o /tmp/betterleaks.tgz \
+  "https://github.com/betterleaks/betterleaks/releases/download/v${BETTERLEAKS_VERSION}/betterleaks_${BETTERLEAKS_VERSION}_linux_${BL_ARCH}.tar.gz"
+echo "${BL_SHA}  /tmp/betterleaks.tgz" | sha256sum -c --quiet -
+tar -xzf /tmp/betterleaks.tgz -C /tmp betterleaks
+sudo install /tmp/betterleaks /usr/local/bin/betterleaks
+rm /tmp/betterleaks.tgz /tmp/betterleaks
 
 # The host ~/.gitconfig may name a Homebrew gh path that does not exist here.
 GH_BIN="$(command -v gh)"

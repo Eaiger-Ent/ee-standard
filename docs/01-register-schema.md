@@ -131,7 +131,7 @@ removed — a retired ID is simply never reissued.
 `title` states the property in terms a reviewer can agree or disagree with:
 *"A commit containing a secret cannot reach the remote."*
 
-`enforces` states the mechanism: *"gitleaks runs as a pre-commit hook and as a
+`enforces` states the mechanism: *"Betterleaks runs as a pre-commit hook and as a
 CI job, and push protection is enabled."*
 
 Keeping them separate is what lets you notice that the mechanism no longer
@@ -153,10 +153,10 @@ A list of blocks, each with a `kind`:
 ```yaml
 verify:
   - kind: command          # exit code is the verdict
-    run: gitleaks detect --no-banner --redact
+    run: betterleaks git --no-banner --redact .
   - kind: file             # a file exists and matches a shape
     assert: precommit_hook_present
-    args: {id: gitleaks}
+    args: {id: betterleaks}
   - kind: remote           # platform API state
     assert: github_push_protection_enabled
 ```
@@ -164,6 +164,26 @@ verify:
 All applicable blocks must pass for the control to pass. The `assert` names are
 implemented in the checker and are a closed set — an unknown assert name is a
 schema error, not a skipped check, so a typo cannot silently disable a control.
+
+#### `secrets_gate_wired_at_all_loci` and `ignored_secrets_are_not_tracked`
+
+A secret scanner's options decide whether it scans, so SEC-001 records whole
+commands, not a tool name ([ADR 0071](adr/0071-betterleaks-replaces-gitleaks.md)).
+The first assert takes:
+
+| Argument | Meaning |
+| --- | --- |
+| `tool` | The scanner, a key of `tools:` |
+| `commands` | `pre-commit:` and `ci:`, each the exact command that locus runs. A missing option and an added one both fail. The hook must set `always_run: true`, and the CI command must be the whole of its step. `tracked-files:` is the command the second assert runs, kept here so all three can be compared. Without this argument the assert looks for the tool's name alone, as registers before contract 41 expect |
+| `forbidden_arguments` | Arguments that send a finding to its provider. No hook or step may give one to the scanner |
+| `forbidden_env` | Variables no workflow or pre-commit configuration may set, because each changes what the scan does |
+| `config` | `options:` names the flags that load a rule file. Every command must give the same one. The file must be tracked, set `must_be_true`, and set none of `must_be_absent` |
+| `ignore_file` | Only for a scanner whose ignore entries name a location. Betterleaks' are hashes, so the second assert reads them |
+
+The second takes `tool`, `ignore_file` and `scan`. It runs `scan` over the content
+git tracks and fails an entry that hides a secret in one. It runs nothing when
+the file has no entries, and reports `UNCLASSIFIED` when there are entries and
+the scanner is not installed.
 
 #### `provenance_stamp_present` and `deployed_by`
 
@@ -313,11 +333,11 @@ tools:
   markdownlint-cli2:
     source: lockfile              # a package manager owns the version
     lockfile: package-lock.json
-  gitleaks:
+  betterleaks:
     source: literal               # nothing owns it; the value lives here
-    release_repo: gitleaks/gitleaks
-    version: "8.30.1"
-    sha256: 551f6f...
+    release_repo: betterleaks/betterleaks
+    version: "2.0.3"
+    sha256: 083009...
 ```
 
 Under `source: lockfile` no `version` may be recorded — the loci invoke the tool
@@ -438,9 +458,9 @@ assert checks each declared locus against this form, so a locus reverting to
 `npx` fails with the locus named.
 
 ```yaml
-  gitleaks:
+  betterleaks:
     source: literal
-    version: "8.30.1"
+    version: "2.0.3"
     pinned_at:
       - .devcontainer/setup.sh
       - .github/workflows/register-check.yml

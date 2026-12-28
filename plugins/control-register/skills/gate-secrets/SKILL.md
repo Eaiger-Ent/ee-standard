@@ -84,12 +84,12 @@ verify block names in `args.tool`:
 | State var | From |
 | --- | --- |
 | `TOOL` | SEC-001's `secrets_gate_wired_at_all_loci` block, `args.tool` |
-| `IGNORE_FILE` | the same block, `args.ignore_file` |
+| `HOOK_COMMAND`, `CI_COMMAND`, `IGNORE_FILE` | as `${CLAUDE_SKILL_DIR}/scanner-commands.md` says. **Read it now**: it is also what to do about a scanner this one replaces |
 | `SECRET_PATHS` | SEC-001's `secret_files_are_gitignored` block, `args.paths` |
 | `TOOL_VERSION` | `tools.<TOOL>.version` |
 | `TOOL_SHA256`, `TOOL_SHA256_ARM64` | `tools.<TOOL>.sha256` (the x64 build); the `checksums.also` entry for the `linux_arm64` asset, which an Apple silicon container runs |
 | `TOOL_REPO` | `tools.<TOOL>.release_repo` — `owner/name`, where the release is fetched from |
-| `TOOL_ENV` | `TOOL` upper-cased, any other character an underscore (`GITLEAKS`): the pin's variable is `<TOOL_ENV>_VERSION`, because SUP-001 reads a pin only where the tool's name and version share a line |
+| `TOOL_ENV` | `TOOL` upper-cased, any other character an underscore (`BETTERLEAKS`): the pin's variable is `<TOOL_ENV>_VERSION`, because SUP-001 reads a pin only where the tool's name and version share a line |
 | `PINNED_AT` | `tools.<TOOL>.pinned_at` — the paths that must repeat the version |
 | `CHECKER` | SEC-002's `gate_wired_at_declared_loci` block, `args.tool` — the checker, not the scanner |
 | `CHECKER_INVOCATION` | `tools.<CHECKER>.invocation` — how a locus reaches it; a bare name resolves from `PATH` (ADR 0020) |
@@ -124,6 +124,7 @@ register to fix there, not to paper over here.
 | `AUDIT_STATE` | whether a gating CI step already runs `CHECKER_INVOCATION` with no `--control` |
 | `WORKFLOWS` | `ls .github/workflows/ 2>/dev/null \|\| echo NONE` |
 | `IGNORE_STATE` | `test -f "$IGNORE_FILE" && echo EXISTS \|\| echo ABSENT` |
+| `OLD_SCANNER` | another secret scanner in a hook, a CI step or `setup.sh`, stamped or not, as `scanner-commands.md` says; and, wired or not, its tracked rule and ignore files |
 | `IGNORED_STATE` | for each `SECRET_PATHS` entry: `git check-ignore --no-index -v -- "$p"` — record the matching rule's **source file**, or `UNIGNORED` |
 | `LEGACY_STATE` | `test -f .git/hooks/pre-commit && ! test -f .pre-commit-config.yaml && echo LEGACY \|\| echo ABSENT` |
 
@@ -200,9 +201,9 @@ failing: an unverified secret scanner is a gate in name only.
 ## Step 2 — Write the local hooks
 
 Read `${CLAUDE_SKILL_DIR}/templates/precommit-hook.yaml` and substitute
-`<<TOOL>>`, `<<CHECKER>>`, `<<CHECKER_INVOCATION>>`, `<<SKILL_VERSION>>`,
-`<<GATE_CONTRACT>>`, `<<REGISTER_VERSION>>` and `<<REGISTER_CONTRACT>>` from the
-values stored in pre-flight. Two blocks: SEC-001's pre-commit hook, and SEC-002's
+`<<TOOL>>`, `<<HOOK_COMMAND>>`, `<<CHECKER>>`, `<<CHECKER_INVOCATION>>`,
+`<<SKILL_VERSION>>`, `<<GATE_CONTRACT>>`, `<<REGISTER_VERSION>>` and
+`<<REGISTER_CONTRACT>>` from the values stored in pre-flight. Two blocks: SEC-001's pre-commit hook, and SEC-002's
 pre-push hook where the register gives that control a `pre-push` locus. Keep the
 second block's `stages:` key — without it the hook runs at every stage the
 repository has installed.
@@ -216,8 +217,8 @@ says: the payload below its `# ---` marker, indented to the list it joins.
   to the existing `repo: local` hooks list, preserving every other hook. Do not
   reformat the file — other controls' hooks live there and a wholesale rewrite
   makes this gate's change unreviewable.
-- **`HOOK_STATE` is `WIRED`:** replace only the hook's own lines and its stamp,
-  and record in the stamp comment that an existing hook was adopted.
+- **`HOOK_STATE` is `WIRED`, or `OLD_SCANNER` has a hook:** replace only that
+  hook's own lines and its stamp, and record that an existing hook was adopted.
 
 One stamp per hook and per control, never one at the top of the file. A stamp
 naming SEC-001 must not be credited for SEC-002's artefact.
@@ -227,7 +228,8 @@ naming SEC-001 must not be credited for SEC-002's artefact.
 ## Step 3 — Wire the ci locus
 
 Read `${CLAUDE_SKILL_DIR}/templates/ci-steps.yaml` and substitute the same
-values plus `<<TOOL_VERSION>>`, `<<TOOL_SHA256>>`, `<<TOOL_REPO>>` and `<<TOOL_ENV>>`.
+values plus `<<CI_COMMAND>>`, `<<TOOL_VERSION>>`, `<<TOOL_SHA256>>`, `<<TOOL_REPO>>`
+and `<<TOOL_ENV>>`. Replace `OLD_SCANNER`'s install and scan steps, never add beside them.
 
 Write the `Credentials` step only if `AUDIT_STATE` shows no gating step already
 running the checker with no `--control`: a full audit reaches SEC-002 already, a
@@ -272,7 +274,7 @@ into it; a stamp at the top would claim their blocks as SEC-001's.
 
 **Annotate the version, then record the site.** Write
 `# renovate: datasource=github-releases depName=<TOOL_REPO>` directly above
-`<TOOL_ENV>_VERSION=<version>`, as `templates/ci-steps.yaml` does: `GITLEAKS_VERSION=`, never a literal `TOOL_VERSION=`, which names no tool and fails SUP-001.
+`<TOOL_ENV>_VERSION=<version>`, as `templates/ci-steps.yaml` does: `BETTERLEAKS_VERSION=`, never a literal `TOOL_VERSION=`, which names no tool and fails SUP-001.
 No Dependabot manager reads a shell literal, and Renovate's custom manager reads only an annotation with that `UPPER_SNAKE_CASE` assignment on the next line.
 Then, if the file is not already in `tools.<tool>.pinned_at`, append its
 path: that one field of `controls.yaml`, never a removal, and no stamp (ADR 0045,
@@ -322,12 +324,8 @@ in particular, and a whole-file stamp would claim them for SEC-001. Same rule as
   only for whoever has that clone and is invisible to review. Show its contents,
   and offer via **AskUserQuestion** to remove it now that the pre-commit
   framework covers the same ground. Options: Remove / Keep. *Answerable from the plan: `removal`, subject `.git/hooks/pre-commit`.*
-- **`IGNORE_STATE` is `EXISTS`:** read every entry. An entry that suppresses a
-  finding in a file **git tracks** hides authored content from a control whose
-  `baseline` is `null` and whose `variance` is `forbidden` — it must go, and
-  whatever it hid must be dealt with. An entry naming nothing git tracks scopes
-  the scanner rather than weakening it, and stays
-  (ADR 0019, *Exemptions cannot hide tracked files*).
+- **`IGNORE_FILE`, and `OLD_SCANNER`'s ignore file:** create, check or migrate
+  them as `scanner-commands.md` § The ignore file says (ADR 0019).
 
 Do not delete an entry silently in either direction. List what is going, what is
 staying, and why each.
@@ -437,6 +435,7 @@ gate-secrets stopped at <phase>: <reason>. Nothing was written.
 | No register found or it fails to load | Stop. Emit **Aborted**; there is nothing to derive pins from |
 | `args.tool` names a tool `tools:` does not pin | Stop. The register mandates a scanner it does not pin — fix it there |
 | Checksum mismatch on the downloaded release | Stop. Do not run the binary or write any artefact |
+| The register has `args.commands`, and a tracked rule file is in none of them | Stop before writing. `scanner-commands.md` § A rule file says what to show |
 | `GATING_JOB` is in a workflow that does not run on `push` or `pull_request` | Write the pre-commit hook, then report SEC-001 as **not deployed** — one locus of two is a partial deployment and is reported as one |
 | Verify exits `1` | Report a failed deployment. Do not retry with a narrower check |
 | Verify exits `3` | Report success at the local loci, naming the skipped block |
@@ -456,8 +455,8 @@ decides whether it lands (`docs/00-concepts.md` § Notify, never redeploy).
 
 - Human-readable overview, and why this gate takes no opinions of its own:
   `${CLAUDE_SKILL_DIR}/README.md`
-- The artefacts it writes: `${CLAUDE_SKILL_DIR}/templates/precommit-hook.yaml`
-  and `${CLAUDE_SKILL_DIR}/templates/ci-steps.yaml`
+- What it writes: `${CLAUDE_SKILL_DIR}/templates/precommit-hook.yaml` and
+  `${CLAUDE_SKILL_DIR}/templates/ci-steps.yaml`
 
 ## Calibration
 

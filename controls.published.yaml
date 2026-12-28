@@ -402,7 +402,16 @@ meta:
   #     `exclude_directories`, which a skill reading the register must honour.
   #     Renovate configs that cover every ecosystem are unaffected: Renovate
   #     finds nested package files itself.
-  register_contract: 40
+  # 41: SEC-001's scanner is Betterleaks v2, not gitleaks (ADR 0071). Its verify
+  #     block carries the whole scan command for each local locus, and a locus
+  #     that runs anything else fails: the scanner's options decide whether it
+  #     scans at all. `secrets_gate_wired_at_all_loci` gains `commands`,
+  #     `forbidden_env`, `forbidden_arguments` and `config`, and a new assert,
+  #     `ignored_secrets_are_not_tracked`, reads the new ignore file, whose
+  #     entries are hashes. An adopter re-runs `/gate-secrets`. One with a
+  #     `.gitleaks.toml` or `.gitleaksignore` moves it first, because v2 reads
+  #     neither. A register without `commands` is still read as before.
+  register_contract: 41
 
 # ---------------------------------------------------------------------------
 # Stack predicates. A control whose `applies_to` names a predicate that this
@@ -487,28 +496,28 @@ tools:
     source: lockfile
     lockfile: uv.lock
     invocation: uv run yamllint
-  gitleaks:
+  betterleaks:
     source: literal
     # Where the release is fetched from. It lived only inside the `depName=`
     # annotation below — a value for a bot to read, which `gate-secrets` then
     # could not. A fork or an internal mirror is a reasonable thing for a
     # repository to differ on without the checker changing (ADR 0018).
-    release_repo: gitleaks/gitleaks
-    # renovate: datasource=github-releases depName=gitleaks/gitleaks
-    version: "8.30.1"
+    release_repo: betterleaks/betterleaks
+    # renovate: datasource=github-releases depName=betterleaks/betterleaks
+    version: "2.0.3"
     # A bumped version needs a bumped digest, and no bot can compute one. The
     # proposal carries that instruction in its body (renovate.json), and an
     # unrevised digest fails the install rather than passing it.
-    sha256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
-    # gitleaks tags its releases `v{version}` where uv's tag is the bare number,
-    # which is why the tag form is a register fact rather than a rule in the
-    # checker — it is a property of each project's release process.
+    sha256: 08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac
+    # betterleaks tags its releases `v{version}` where uv's tag is the bare
+    # number, which is why the tag form is a register fact rather than a rule in
+    # the checker — it is a property of each project's release process.
     checksums:
       tag: "v{version}"
-      manifest: "gitleaks_{version}_checksums.txt"
-      asset: "gitleaks_{version}_linux_x64.tar.gz"
+      manifest: "checksums.txt"
+      asset: "betterleaks_{version}_linux_x64.tar.gz"
       also:
-        "gitleaks_{version}_linux_arm64.tar.gz": e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
+        "betterleaks_{version}_linux_arm64.tar.gz": 8790663ed57553f56aa8b750773c745fc900a5bf88055a224317fea37f096927
     pinned_at:
       - .devcontainer/setup.sh
       - .github/workflows/register-check.yml
@@ -550,7 +559,7 @@ tools:
       ref: v0.13.7
   uv:
     source: literal
-    # Where the release artefact is fetched from, as for gitleaks. The
+    # Where the release artefact is fetched from, as for betterleaks. The
     # devcontainer installs uv from a checksum-verified release rather than with
     # `pip install`, because after ADR 0030 nothing in the container can pip:
     # the only Python left is the base image's `python3-minimal`, which carries
@@ -563,18 +572,18 @@ tools:
     # publishes the same numbers to both. One dependency, one proposal, all four
     # sites bumped together — which is what `tool_versions_match_register` then
     # holds. `github-releases` would split it in two and find nothing, since
-    # that manager strips a leading `v` for gitleaks' tags and uv's carry none.
+    # that manager strips a leading `v` for betterleaks' tags and uv's carry none.
     # renovate: datasource=pypi depName=uv
     version: "0.14.0"
-    # The x86_64 asset's checksum, matching the `gitleaks` entry's convention;
-    # `.devcontainer/setup.sh` carries both architectures. Unlike gitleaks, uv
+    # The x86_64 asset's checksum, matching the `betterleaks` entry's convention;
+    # `.devcontainer/setup.sh` carries both architectures. Unlike betterleaks, uv
     # publishes this beside the artefact as `<asset>.sha256` — so a bump can
     # fetch and compare it rather than deriving it, but still needs a human to
     # do so, and an unrevised digest fails the install rather than passing it.
     sha256: 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
     # Where the project publishes its digests, so the pin above can be compared
     # against what was actually released (SUP-004, ADR 0041). A **manifest**
-    # rather than a per-asset `.sha256`: uv publishes both forms and gitleaks
+    # rather than a per-asset `.sha256`: uv publishes both forms and betterleaks
     # publishes only the manifest, so the per-asset form would have covered one
     # pinned tool of two.
     #
@@ -1201,7 +1210,7 @@ controls:
   - id: SEC-001
     title: A commit containing a secret cannot reach the remote
     enforces: >
-      gitleaks runs as a pre-commit hook and as a CI job, and GitHub secret
+      Betterleaks runs as a pre-commit hook and as a CI job, and GitHub secret
       scanning push protection is enabled on the repository.
     standard:
       name: OWASP Secrets Management Cheat Sheet
@@ -1217,21 +1226,67 @@ controls:
     applies_to: [always]
     verify:
       - kind: command
-        run: gitleaks detect --no-banner --redact
+        # The one copy of the ci locus's command: the alias below compares the
+        # workflow with it, and `gate-secrets` writes it. History is scanned with
+        # merges, and with the size limit raised, because the default skips a
+        # file over 64 MiB and still exits 0. The two `=false` options override
+        # the variables that would send each secret to its provider (ADR 0071).
+        run: &secret_scan_ci >-
+          betterleaks git --no-banner --redact --analyze=false --validate=false
+          --include=merges --git-max-blob-mib=4096
+          --ignore-file .betterleaksignore .
       # Three loci are declared above, and until contract 11 one was read:
       # `precommit_hook_present` checked the hook, the remote block defers to
       # Phase 3, and nothing at all read the ci locus. Deleting the secret-scan
       # job left SEC-001 green. `secrets_gate_wired_at_all_loci` subsumes the
       # hook check and adds the job, so both local loci now fail when deleted.
       #
-      # `ignore_file` is here rather than in the checker because where a
-      # scanner keeps its suppressions is a property of the scanner a repository
-      # chose (ADR 0018). SEC-001 is `variance: forbidden` with `baseline: null`,
-      # so an entry hiding a file git tracks is a weakening (ADR 0019); one
-      # naming nothing tracked scopes the tool and is allowed.
+      # What a scanner is run with is a property of the scanner a repository
+      # chose, so all of it is here and none in the checker (ADR 0018). Each
+      # locus must run its command word for word. In the hook, `pipefail` is what
+      # makes a failed `git diff` fail the commit, and `--text` is what scans a
+      # file marked `-diff`. The hook must also set `always_run`, or an `exclude`
+      # for the whole file skips it. A repository with rules of its own adds
+      # `--config <file>` to `run:` above, to `pre-commit` before its closing
+      # quote, and to `tracked-files`, which the block after this one runs.
       - kind: file
         assert: secrets_gate_wired_at_all_loci
-        args: {tool: gitleaks, ignore_file: .gitleaksignore}
+        args:
+          tool: betterleaks
+          commands:
+            pre-commit: >-
+              bash -o pipefail -c 'git diff --cached --text --no-ext-diff
+              --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ |
+              betterleaks stdin --git-diff --no-banner --redact
+              --analyze=false --validate=false
+              --ignore-file .betterleaksignore'
+            ci: *secret_scan_ci
+            tracked-files: &secret_scan_tracked >-
+              betterleaks fs --silent --redact --analyze=false --validate=false
+          # Each of these sends what is found to its provider, in any hook or
+          # step. An option set to `false` does not.
+          forbidden_arguments: [-a, --analyze, -v, --validate, analyze, validate, revoke]
+          forbidden_env:
+            - BETTERLEAKS_ANALYZE
+            - BETTERLEAKS_CONFIG
+            - BETTERLEAKS_CONFIG_TOML
+            - BETTERLEAKS_FINGERPRINT_HMAC_KEY
+            - BETTERLEAKS_IGNORE_FILE
+            - BETTERLEAKS_VALIDATE
+          config:
+            options: [--config, -c]
+            must_be_true: extend.useDefault
+            must_be_absent: [extend.disabledRules, filter, prefilter]
+      # SEC-001 is `variance: forbidden` with `baseline: null`, so an entry
+      # hiding a secret in a file git tracks is a weakening (ADR 0019), and one
+      # that matches only history scopes the tool and is allowed. An entry is a
+      # hash and names no file, so this block scans to find out.
+      - kind: file
+        assert: ignored_secrets_are_not_tracked
+        args:
+          tool: betterleaks
+          ignore_file: .betterleaksignore
+          scan: *secret_scan_tracked
       # The rule that acts before a credential is a git object. Every other
       # block above and below reads what git or the remote already has;
       # `fetch-secrets.sh` writes these two files on the host at every container

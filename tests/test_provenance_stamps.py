@@ -106,6 +106,9 @@ def test_the_deployed_artefacts_are_the_ones_that_carry_stamps() -> None:
         # adopted by `gate-secrets` rather than deployed from nothing — the
         # stamps say so, which is what keeps them from claiming otherwise.
         ".github/workflows/register-check.yml",
+        # The ignore file both scan commands name, written even when empty
+        # because the scanner refuses to run without it (ADR 0071).
+        ".betterleaksignore",
         # `gate-quality`'s editor locus, which is two files rather than one.
         # `devcontainer.json` installs the extension; `.vscode/settings.json`
         # says that extension holds the file type, which from register contract

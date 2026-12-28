@@ -92,7 +92,7 @@ The failing test names the command. What each kind of bump owes:
 | --- | --- |
 | Any change to `controls.yaml`, including a Renovate tool bump | `uv run register-check publish` (`controls.published.yaml`) |
 | `uv` (Renovate) | Both digests: `tools.uv.sha256` and `checksums.also` in `controls.yaml`, and the two in `.devcontainer/setup.sh`, from the release's `uv-<arch>-unknown-linux-gnu.tar.gz.sha256`, checked against its `sha256.sum`. Then `register-check publish` |
-| `gitleaks` (Renovate) | The four digests the PR body lists, then `register-check publish` |
+| `betterleaks` (Renovate) | The digests the PR body lists, then `register-check publish` |
 | `ruff` (Dependabot, `uv.lock`) | `uv run python scripts/craft_publish.py`: the Craft manifest records the ruff version its profiles were read from |
 
 Then, on the bot's branch, merged with `main`: `uv run pytest` and

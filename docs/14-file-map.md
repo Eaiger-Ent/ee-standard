@@ -49,6 +49,7 @@ One file cannot hold both policies.
 | `.markdownlint-cli2.yaml` | DOC-001's runner config — `gitignore: true`, `ignores: []` |
 | `.yamllint.yml` | YML-001's rule set: `extends: default`, the floor stated at error, and `ignore-from-file: .gitignore`. Deployed by `lint-yaml` 0.1.16, with `line-length` and `document-start` changed by hand |
 | `.pre-commit-config.yaml` | Both local loci. A hook's `stages:` says which ([ADR 0039](adr/0039-a-push-is-a-locus.md)) |
+| `.betterleaksignore` | The secret scanner's ignore file, a stamped SEC-001 artefact. Empty, and present because both scan commands name it ([ADR 0071](adr/0071-betterleaks-replaces-gitleaks.md)) |
 | `.gitignore` | Two of its lines are a stamped SEC-001 artefact |
 | `renovate.json` | Update proposals for what Dependabot cannot see |
 

@@ -42,20 +42,20 @@ repos:
         entry: uv run yamllint
         language: system
         types: [yaml]
-      # ee-control: SEC-001  ee-skill: gate-secrets@0.6.9  gate-contract: 10  register: v0.34.0  register-contract: 40
+      # ee-control: SEC-001  ee-skill: gate-secrets@0.6.12  gate-contract: 11  register: v0.34.0  register-contract: 41
       #
-      # Adopted rather than deployed from nothing: this hook was hand-wired in
-      # Phase 0.5, before there was a gate to write it, and the stamp records
-      # that rather than claiming a deployment that never happened. Its content
-      # is byte-identical to what templates/precommit-hook.yaml renders, and the
-      # gate was re-run 2026-12-01 at gate contract 9, which rewrote this stamp and found the block already correct.
-      #
-      # SEC-001 — same pinned binary as .devcontainer/setup.sh and CI.
-      - id: gitleaks
-        name: gitleaks (SEC-001)
-        entry: gitleaks protect --staged --no-banner --redact
+      # The gate replaced its own gitleaks hook here (ADR 0071). The entry is the
+      # register's whole command, compared word for word: change it there.
+      - id: betterleaks
+        name: betterleaks (SEC-001)
+        entry: >-
+          bash -o pipefail -c 'git diff --cached --text --no-ext-diff --no-textconv --no-color
+          --src-prefix=a/ --dst-prefix=b/ | betterleaks stdin --git-diff --no-banner --redact
+          --analyze=false --validate=false --ignore-file .betterleaksignore'
         language: system
         pass_filenames: false
+        # Without this, an `exclude` for the whole file skips the scan.
+        always_run: true
       # ee-control: LNT-001  ee-skill: gate-quality@0.6.9  gate-contract: 7  register: v0.34.0  register-contract: 40
       #
       # Adopted rather than deployed from nothing, as SEC-001's hook above was:
@@ -159,7 +159,7 @@ repos:
         always_run: true
         stages: [pre-push]
 
-      # ee-control: SEC-002  ee-skill: gate-secrets@0.6.9  gate-contract: 10  register: v0.34.0  register-contract: 40
+      # ee-control: SEC-002  ee-skill: gate-secrets@0.6.12  gate-contract: 11  register: v0.34.0  register-contract: 41
       #
       # Hand-written first, then confirmed: the gate's template carries this
       # block, and the gate was re-run 2026-12-01 at gate contract 9, which rewrote this stamp and found the block already correct.

@@ -23,7 +23,7 @@ that no longer matches what was published is reported stale. That is the day
 upstream drops the key, and the declaration goes with it.
 
 Unlike `published.json`, the digests sit in the JSON. Its keys are `path` and
-`sha256`, and gitleaks (SEC-001) reads a digest as a secret only where the
+`sha256`, and the secret scanner (SEC-001) reads a digest as a secret only where the
 assignment it follows names a keyword. `record_published.py` keys a digest by
 its path, and one of those paths contains `credentials`.
 

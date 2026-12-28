@@ -20,7 +20,7 @@ patterns. Every match is blanked on both sides before comparing, so the docs
 link can differ and nothing else may. The published side's normalised digests
 are in `published.normalised.sha256`.
 
-The digests are not in the JSON because gitleaks (SEC-001) reads
+The digests are not in the JSON because the secret scanner (SEC-001) reads
 `"templates/adopt/25-credentials.sh": "<64 hex>"` as a generic API key: a
 keyword, an assignment, then a high-entropy value. In `sha256sum` order the
 path follows the digest, so nothing matches. The alternative was an allow-list

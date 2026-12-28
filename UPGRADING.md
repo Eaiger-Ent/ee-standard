@@ -69,6 +69,7 @@ is also green when CI-001 could not be read, so the colour alone is not enough.
 | **Blocked**: `upgrade/<tag>` exists, or was merged | An earlier run made it | Merge, close or delete that branch and its pull request first |
 | **Blocked**: the plugin is not the release's copy | Step 1 was skipped, or not reloaded | Run the commands it names, then `/reload-plugins` |
 | **Blocked**: a release file cannot be fetched | The network, or GitHub | Try again, or upgrade by hand: Appendix A |
+| **Failed**: `/gate-secrets` stopped at a `.gitleaks.toml` | From register contract 41 the scanner is Betterleaks, which does not read it | Upgrade by hand: Appendix A.3, *Moving past register contract 40* |
 | **Already current** | Your register already names the newest release | Nothing |
 | **Committed, no pull request** | Your token may not push or open one, or `origin` is not on GitHub. The plan said so before anything was written | Run the exact command it prints. Do not merge while CI-001 cannot be verified |
 | **Cancelled** | You chose **Cancel** | Nothing was written |

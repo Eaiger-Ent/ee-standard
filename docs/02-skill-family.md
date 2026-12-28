@@ -219,7 +219,7 @@ neither current nor stale.
   "contractVersion": 7,
   "controls": ["SEC-001", "SEC-002", "SEC-003"],
   "artifacts": [
-    ".pre-commit-config.yaml#gitleaks",
+    ".pre-commit-config.yaml#betterleaks",
     ".github/workflows/register-check.yml#secret-scan"
   ]
 }

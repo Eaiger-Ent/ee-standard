@@ -85,7 +85,7 @@ Tier 1.
 
 | Kind | Verdict comes from | Example |
 | --- | --- | --- |
-| `command` | Process exit code | `gitleaks detect` |
+| `command` | Process exit code | `betterleaks git .` |
 | `file` | A file exists and matches a shape | Dockerfile's final `USER` is non-root |
 | `remote` | Platform API state | Branch protection requires a passing check |
 

@@ -505,8 +505,8 @@ the version quietly ages. It has no equivalent of a custom manager.
 above each literal:
 
 ```bash
-# renovate: datasource=github-releases depName=gitleaks/gitleaks
-GITLEAKS_VERSION=8.30.1
+# renovate: datasource=github-releases depName=betterleaks/betterleaks
+BETTERLEAKS_VERSION=2.0.3
 ```
 
 Renovate is a **GitHub App**, so it must be installed through the web at
@@ -690,7 +690,7 @@ step is a `uv run`
 
 **Three of the four have a source you can read; the fourth has a source you must
 fetch.** The register you took in § 0.1 holds uv's version and **one** checksum,
-for x86_64 — the convention `tools.gitleaks` already used. The aarch64 checksum
+for x86_64 — the convention `tools.betterleaks` uses too. The aarch64 checksum
 is not in the register and never was, so an adopter on an arm64 host who is only
 told to "substitute the placeholders" has nowhere to get it. It comes from the
 same release, where uv publishes a `.sha256` beside every asset:
@@ -2882,6 +2882,36 @@ that covers every ecosystem is unaffected: Renovate finds nested lockfiles
 itself.
 
 **Done when** `uv run register-check run --control SUP-002` passes.
+
+#### Moving past register contract 40: the secret scanner changes
+
+Register contract 41 replaces gitleaks with Betterleaks v2
+([ADR 0071](adr/0071-betterleaks-replaces-gitleaks.md)). Step A.5 re-runs
+`/gate-secrets`, which swaps the hook, the CI steps and the `setup.sh` block, and
+adds a `.betterleaksignore`. Three things can need you:
+
+- **You have a `.gitleaks.toml`.** Betterleaks does not read it, so the gate
+  stops before it writes anything. Before step A.5, move the rules to
+  `.betterleaks.toml` and name it in three of SEC-001's commands. The gate's
+  [`scanner-commands.md`](../plugins/control-register/skills/gate-secrets/scanner-commands.md)
+  § A rule file shows each command in full. In the hook's, `--config` goes
+  **before the closing quote**. Then delete the old file. `/register-upgrade`
+  cannot do this part, so upgrade by hand.
+- **You have a `.gitleaksignore`.** Its entries name places, and the new file's
+  are hashes of exact secrets. The gate asks about each one that still matters.
+  A secret in a tracked file cannot be ignored: remove it and rotate it.
+- **The first scan reports more.** Betterleaks finds kinds gitleaks missed, such
+  as database URLs, and it scans your whole history. Rotate what is real before
+  you ignore it. When something is not a secret, mark its line
+  `betterleaks:allow`. If that line was committed before you marked it, CI still
+  reports the old commit, so add its hash to `.betterleaksignore` as well. Old
+  `gitleaks:allow` comments still work.
+
+Everyone else rebuilds their container after the merge. Until then it lacks
+`betterleaks`, and the hook blocks their commits.
+
+**Done when**, after step A.5, `uv run register-check run --control SEC-001` shows
+`✓ file: secrets_gate_wired_at_all_loci` and `✓ file: ignored_secrets_are_not_tracked`.
 
 ### A.4 — Move the checker
 
