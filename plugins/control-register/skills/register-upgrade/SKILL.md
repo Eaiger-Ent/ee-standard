@@ -362,7 +362,7 @@ Canonical source for the shared standards below:
 - **Running the checker** (`reference/run-the-checker.md`) — shared with every
   skill that runs `register-check`. Change it there, never here.
 - **The remote and the token** (`reference/check-the-remote.md`) — shared with
-  `register-adopt`. Change it there, never here.
+  every skill whose work ends on a remote. Change it there, never here.
 - **Write narration shape** (`reference/write-narration.md`) — shared with every
   skill that writes into the target repository (ADR 0036).
 - **The launcher files** — the script's `VERBATIM` list is the files
