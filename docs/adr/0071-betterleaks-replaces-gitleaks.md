@@ -210,15 +210,18 @@ interim step: the gitleaks commands are replaced, not hardened first.
 - **A version bump is still part manual.** Renovate proposes it, and a person
   copies the digests, as for gitleaks today. The gitleaks rules in
   `renovate.json` and `CLAUDE.md` are rewritten for the new name.
-- **CI misses a secret in a committed binary file.** `git log` shows no text for
-  one, so neither gitleaks nor Betterleaks reads it there. The hook does, so it
-  takes a skipped hook. `--include=objects` would close it and is not used: it
-  also reads content git staged and then dropped, so a developer whose commit was
-  rightly blocked would keep failing. It gave five false alarms in this
-  repository's history.
+- **Neither locus reads every kind of file.** CI misses a secret in a file with a
+  NUL byte near its start, which gitleaks also misses, and the hook finds it. The
+  hook misses one inside a zip or gzip file, and CI finds it. Both miss UTF-16
+  text. `--include=objects` would close the first in CI and is not used: SEC-001
+  runs the same command on a developer's machine, where it also reads content git
+  staged and then dropped, so a developer whose commit was rightly blocked would
+  keep failing. It also gives false alarms in this repository's history.
 - **A few evasions stay open.** The check reads configuration, so it cannot judge
   an `if:` that is never true, a workflow limited to paths or branches nobody
-  uses, or a custom rule that replaces a default one by reusing its id.
+  uses, a step's `PATH` or `BASH_ENV` that swaps the scanner for something else,
+  the scanner run from a container image, or a custom rule that replaces a
+  default one by reusing its id. Each takes a deliberate edit a reviewer sees.
 - **The hook needs `bash`,** because plain `sh` does not promise `pipefail`.
 
 ## Related ADRs

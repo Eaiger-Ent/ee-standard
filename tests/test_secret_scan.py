@@ -21,6 +21,7 @@ import secrets
 import shlex
 import string
 import subprocess
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -76,6 +77,14 @@ def _wired(root: Path, **files: str) -> Any:
     return secrets_gate_wired_at_all_loci(repo, a_register(), WIRED_ARGS)
 
 
+def test_a_hook_that_is_not_run_as_a_command_fails(tmp_path: Path) -> None:
+    files = _files()
+    config = ".pre-commit-config.yaml"
+    files[config] = files[config].replace("language: system", "language: pygrep")
+    result = secrets_gate_wired_at_all_loci(make_repo(tmp_path, files), a_register(), WIRED_ARGS)
+    assert not result.passed
+
+
 def test_the_registers_commands_pass(tmp_path: Path) -> None:
     result = _wired(tmp_path)
     assert result.passed, result.message
@@ -107,6 +116,10 @@ def test_the_registers_commands_pass(tmp_path: Path) -> None:
         ({"more": "      - run: betterleaks git -sv .\n"}, "sends secrets"),
         ({"more": "      - run: betterleaks git --validate=true .\n"}, "sends secrets"),
         ({"more": "      - run: betterleaks analyze x\n"}, "sends secrets"),
+        ({"more": "      - run: betterleaks git -v|tee x\n"}, "sends secrets"),
+        ({"more": "      - run: betterleaks git . >out -v; echo\n"}, "sends secrets"),
+        ({"more": "      - run: x=$(betterleaks git -v .)\n"}, "sends secrets"),
+        ({"more": "      - run: echo 'BETTERLEAKS_CONFIG_TOML<<E' >> $GITHUB_ENV\n"}, "sets "),
         ({"step_keys": "        continue-on-error: true\n"}, "ci locus"),
     ],
 )
@@ -161,6 +174,12 @@ def test_the_version_pin_is_not_a_forbidden_variable(tmp_path: Path) -> None:
         ("[extend]\nuseDefault = true\ndisabledRules = ['x']\n", "sets extend.disabledRules"),
         ("filter = 'true'\n[extend]\nuseDefault = true\n", "sets filter"),
         ("prefilter = 'true'\n[extend]\nuseDefault = true\n", "sets prefilter"),
+        ("Filter = 'true'\n[extend]\nuseDefault = true\n", "sets filter"),
+        ("[extend]\nuseDefault = true\ndisabledrules = ['x']\n", "sets extend.disabledRules"),
+        (
+            "[extend]\nuseDefault = true\n[EXTEND]\nDisabledRules = ['x']\n",
+            "sets extend.disabledRules",
+        ),
         ("[extend\n", "not valid TOML"),
         (None, "git does not track it"),
     ],
@@ -308,6 +327,31 @@ def test_an_entry_hiding_what_the_working_tree_does_not_show_fails(
     if how == "unreadable":
         file.chmod(0)
     assert not _ignored(Repo(tmp_path)).passed
+
+
+@requires_tool(SCANNER)
+@pytest.mark.parametrize("name", ["a.zip", "a.tar", "a.7z", "a.xz", "a.gz", "plain"])
+def test_an_entry_hiding_text_named_as_an_archive_fails(tmp_path: Path, name: str) -> None:
+    secret = fake_github_token()
+    repo = make_repo(tmp_path, {IGNORE_FILE: _hash(secret) + "\n", name: f"T={secret}\n"})
+    assert not _ignored(repo).passed
+
+
+@requires_tool(SCANNER)
+def test_which_locus_reads_a_binary_and_an_archive(tmp_path: Path) -> None:
+    """ADR 0071's recorded limit. A release that changes it changes the record."""
+    for name in ("nul", "zip"):
+        root = _start(tmp_path / name)
+        body = f"T={fake_github_token()}\n".encode()
+        if name == "nul":
+            (root / "a.bin").write_bytes(b"x\0y\n" + body)
+        else:
+            with zipfile.ZipFile(root / "a.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+                archive.writestr("a.txt", body)
+        _git(root, "add", "-A")
+        hook = _hook(root)
+        _commit(root)
+        assert (hook, _ci(root)) == ((1, 0) if name == "nul" else (0, 1)), name
 
 
 @requires_tool(SCANNER)

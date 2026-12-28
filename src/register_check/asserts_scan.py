@@ -149,6 +149,11 @@ def _write_index(root: Path, target: Path) -> None:
             file = target / str(number) / path
             file.parent.mkdir(parents=True)
             file.write_bytes(blob)
+            # Again under a plain name: a scanner that takes `a.zip` for an
+            # archive skips it when it is not one, and still says it finished.
+            plain = target / "plain" / str(number)
+            plain.parent.mkdir(exist_ok=True)
+            plain.write_bytes(blob)
 
 
 def _values(node: object, key: str) -> Iterator[str]:

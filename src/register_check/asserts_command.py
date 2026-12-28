@@ -1667,11 +1667,12 @@ def _scan_command_problems(repo: Repo, commands: Mapping[str, object]) -> list[s
         hook
         for hook in _precommit_hooks(repo, "pre-commit")
         if _words(str(hook.get("entry", ""))) == _words(hook_command)
+        and hook.get("language") == "system"  # `pygrep` reads the entry as a pattern
     ]
     if not running:
         problems.append(
-            "pre-commit locus — no hook at that stage has the register's command as its "
-            f"entry: {hook_command}"
+            "pre-commit locus — no `language: system` hook at that stage has the register's "
+            f"command as its entry: {hook_command}"
         )
     elif not any(_truthy(hook.get("always_run")) for hook in running):
         problems.append(
@@ -1711,7 +1712,8 @@ def _runs_as_written(step: WorkflowStep) -> bool:
 
 
 def _forbidden_names(node: object, names: list[str]) -> Iterator[str]:
-    """The names a parsed YAML document sets: as a key, or as `NAME=` in text."""
+    """The names a parsed YAML document sets: as a key, or in text as
+    `NAME=` or the `NAME<<` that `$GITHUB_ENV` takes."""
     if isinstance(node, Mapping):
         for key, value in node.items():
             if str(key) in names:
@@ -1721,7 +1723,7 @@ def _forbidden_names(node: object, names: list[str]) -> Iterator[str]:
         for item in node:
             yield from _forbidden_names(item, names)
     elif isinstance(node, str):
-        yield from (n for n in names if re.search(rf"\b{re.escape(n)}=", node))
+        yield from (n for n in names if re.search(rf"\b{re.escape(n)}(=|<<)", node))
 
 
 def _scan_environment_problems(repo: Repo, args: Mapping[str, object]) -> list[str]:
@@ -1749,12 +1751,18 @@ def _scanner_arguments(command: str, tool: str) -> Iterator[list[str]]:
     Only the tool's own: a word after the script's closing quote goes to bash,
     and the scanner never sees it.
     """
-    words = _words(command)
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    try:
+        words = list(lexer)
+    except ValueError:
+        return
     for index, word in enumerate(words):
         if PurePosixPath(word).name == tool:
             arguments: list[str] = []
             for argument in words[index + 1 :]:
-                if argument in ("|", "||", "&&", ";", "&"):
+                if set(argument) <= set("|&;()"):
                     break
                 arguments.append(argument)
             yield arguments
@@ -1809,13 +1817,21 @@ def _named_file(arguments: list[str], options: list[str]) -> str | None:
     return named
 
 
-def _toml_path(document: Mapping[str, Any], dotted: str) -> object:
-    node: object = document
-    for key in dotted.split("."):
-        if not isinstance(node, Mapping):
-            return None
-        node = node.get(key)
-    return node
+def _toml_values(node: object, dotted: str) -> list[object]:
+    """Every value at this path, whatever the capitals of its keys.
+
+    The scanner reads `Filter` as `filter`, and a file can hold both.
+    """
+    nodes = [node]
+    for key in dotted.lower().split("."):
+        nodes = [
+            value
+            for item in nodes
+            if isinstance(item, Mapping)
+            for name, value in item.items()
+            if str(name).lower() == key
+        ]
+    return nodes
 
 
 def _scan_config_problems(
@@ -1851,10 +1867,10 @@ def _scan_config_problems(
         return [f"{path} is not valid TOML: {exc}"]
     problems: list[str] = []
     extends = str(rule.get("must_be_true", ""))
-    if extends and _toml_path(document, extends) is not True:
+    if extends and _toml_values(document, extends) != [True]:
         problems.append(f"{path} does not set {extends} = true, so the default rules are dropped")
     for key in rule.get("must_be_absent") or []:
-        if _toml_path(document, str(key)):
+        if any(_toml_values(document, str(key))):
             problems.append(f"{path} sets {key}, which can drop what the default rules find")
     return problems
 
