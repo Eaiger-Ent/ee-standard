@@ -204,6 +204,7 @@ The ones most likely to catch you out, by what they govern:
 | --- | --- |
 | A control's verdict or exit code | ADRs 0016, 0017 |
 | `kind: remote`, tokens, CI credentials | ADRs 0021, 0022 |
+| SEC-001, its scanner, or that scanner's options | ADRs 0001, 0071 |
 | The register/checker boundary — before adding a rule to Python | **ADR 0018** |
 | The devcontainer, uv, or the interpreter | ADRs 0027, 0028, 0030, 0034, 0037, 0063, 0066, 0070 |
 | The editor locus | ADR 0029 |
