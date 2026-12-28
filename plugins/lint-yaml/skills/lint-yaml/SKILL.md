@@ -74,6 +74,10 @@ Run these checks before making any changes.
    (Step 2.5a), the pre-commit hook (Step 3) and the CI step (Step 4). If the file sets
    none, the default is resolved in Step 1.
 
+6. **Compute the provenance stamp:** follow `${CLAUDE_SKILL_DIR}/provenance-stamp.md`, which
+   runs `scripts/yaml-stamp-line.py`; store its output as `STAMP`. It is empty unless the repository's
+   `controls.yaml` names this skill as a deployer.
+
 ---
 
 ## Step 1 — Install yamllint
@@ -209,34 +213,19 @@ Copy the hook script from the skill's scripts directory:
 cp "${CLAUDE_SKILL_DIR}/scripts/yaml-lint-hook.py" .claude/hooks/yaml-lint.py
 ```
 
-**Then write `YAMLLINT_INVOCATION` into it.** The copied script carries the default
-invocation, and a copy is not a deployment: the value the repository configured is named
-in `local-config.md` and this is where it lands. Use **Edit** to replace the whole
-`LINT_INVOCATION` line:
-
-```python
-LINT_INVOCATION = "<YAMLLINT_INVOCATION>"
-```
-
-If `YAMLLINT_INVOCATION` is the default the line is already correct — say
-"skipped, already the default" rather than rewriting it. Verify the value landed, so a
-failed Edit is not reported as a deployment:
+**Then write `YAMLLINT_INVOCATION` into it**, always, including on a default run. The shipped
+line is bare `yamllint`, which is not the default: it pins nothing. Run the script rather than
+editing the line, because a command that holds a double quote breaks the hook when typed in:
 
 ```bash
-grep -q '^LINT_INVOCATION = "<YAMLLINT_INVOCATION>"$' .claude/hooks/yaml-lint.py \
-  && echo "OK" || echo "INVOCATION_NOT_WRITTEN"
+python3 "${CLAUDE_SKILL_DIR}/scripts/yaml-set-invocation.py" .claude/hooks/yaml-lint.py <<'EOF'
+<YAMLLINT_INVOCATION>
+EOF
 ```
 
-If `INVOCATION_NOT_WRITTEN`, stop: "`.claude/hooks/yaml-lint.py` still carries the default
-invocation — the configured value was not applied. Re-run `/lint-yaml`."
-
-Verify the write succeeded:
-
-```bash
-test -s .claude/hooks/yaml-lint.py && echo "OK" || echo "WRITE_FAILED"
-```
-
-If `WRITE_FAILED`, stop: "`.claude/hooks/yaml-lint.py` was not written — please re-run `/lint-yaml`."
+`OK` means the hook now runs that command. On any other result, stop with the **Hook write
+failed** state and quote the error: "`.claude/hooks/yaml-lint.py` was not configured — re-run
+`/lint-yaml`."
 
 ### Step 2.5b — Register in .claude/settings.json
 
@@ -273,7 +262,7 @@ uv run --script "${CLAUDE_SKILL_DIR}/scripts/yaml-validate-config.py" .claude/se
 ```
 
 If the output starts `INVALID`, show the user the parse error it names and restore the
-original content.
+original content, then stop with the **Settings invalid** state.
 
 ---
 
@@ -410,6 +399,9 @@ access.
 
 ## Step 5 — Smoke-test
 
+**First, stamp.** If `STAMP` is set, write or refresh it in every file `provenance-stamp.md`
+lists, including any a step above skipped as already present.
+
 Run yamllint against the scan path (default: `.`; use the argument if provided):
 
 If a non-default path was given, verify it exists first:
@@ -430,8 +422,15 @@ Count violations:
 <YAMLLINT_INVOCATION> <path> 2>&1 | grep -c "^\s" || true
 ```
 
-If yamllint exits cleanly with no output (empty directory or no YAML files at path), emit:
-"No YAML files found at `<path>` — smoke-test found 0 violations."
+yamllint prints nothing for clean files and nothing when there are no files, so ask it which. Skip
+this when `YAMLLINT_INVOCATION` came from `local-config.md` and does not run yamllint:
+
+```bash
+<YAMLLINT_INVOCATION> --list-files <path> | wc -l
+```
+
+If that prints `0`, emit: "No YAML files found at `<path>` — nothing was checked." Otherwise report
+the violation count from above, including `0 violations`.
 
 If violations exist, report them as pre-existing — do not auto-fix.
 
@@ -444,11 +443,15 @@ If violations exist, report them as pre-existing — do not auto-fix.
 | **Success** | Config written, Claude Code hook wired, pre-commit hook wired, CI step added, smoke-test ran |
 | **Success with violations** | Setup complete; smoke-test found pre-existing violations |
 | **Aborted — already configured** | `.yamllint.yml` exists and user chose Abort |
+| **Stopped — incomplete config** | `.yamllint.yml` exists but is 0 bytes |
+| **Stopped — path missing** | The path argument does not exist; setup is complete, the smoke-test did not run |
+| **Stopped — stamp failed** | `yaml-stamp-line.py` exited 2 |
 | **Install failed** | `yamllint` install returned non-zero, or `uv` is missing without a Python lockfile |
 | **Hook write failed** | `.claude/hooks/yaml-lint.py` could not be written |
+| **Settings invalid** | `.claude/settings.json` does not parse after the edit; the original was restored |
 | **Pre-commit YAML invalid** | `.pre-commit-config.yaml` is malformed after edit |
 
-**Before emitting any completion output:** Read `${CLAUDE_SKILL_DIR}/output-templates.md` — use the matching template verbatim.
+**Before emitting any completion output:** Read `${CLAUDE_SKILL_DIR}/output-templates.md` — use the matching template verbatim, with its `Stamp:` line only when `STAMP` is set.
 
 ---
 

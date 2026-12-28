@@ -62,6 +62,12 @@ The Claude Code hook fires automatically on every Write or Edit tool call to a `
 - **Why does the registered hook command fail open?** It resolves to the current worktree
   root. Without the guard, a worktree that lacks `.claude/hooks/yaml-lint.py` would fail
   every Write or Edit.
+- **Why stamp only when a register names the skill?** A repository that adopts the control
+  register reads an `ee-control:` comment to tell whether YML-001 is current. Without it
+  the control reads as unrecorded for ever. The skill stamps `.yamllint.yml`, the
+  pre-commit entry and the CI step, reading every field from the register and the
+  installed plugin. A repository with no register gets no stamp. The hook script stays
+  unstamped, because the freshness check compares it line by line.
 
 ## References
 
@@ -75,6 +81,9 @@ The Claude Code hook fires automatically on every Write or Edit tool call to a `
 - `SKILL.md` — the setup procedure
 - `local-config.md` — how a repository pins the invocation the skill writes
 - `scripts/yaml-lint-hook.py` — the canonical PostToolUse hook copied into the project
+- `scripts/yaml-set-invocation.py` — writes the lint command into the deployed hook, safely quoted
+- `provenance-stamp.md` — where the `ee-control:` stamp goes, and when it is skipped
+- `scripts/yaml-stamp-line.py` — prints the stamp lines read from `controls.yaml`
 - `scripts/config-state.sh`, `scripts/precommit-state.sh` — pre-flight state probes
 
 ## Contributing

@@ -8,9 +8,9 @@ import sys
 from pathlib import Path
 
 # The invocation this skill was configured with — `invocation` in
-# .claude/skill-config.yaml, see local-config.md. Step 2.5a rewrites this one line at
-# deploy time; the string below is the default, which is what a repository that
-# configures nothing gets. It is also the only line a deployed copy of this file may
+# .claude/skill-config.yaml, see local-config.md. Step 2.5a rewrites this one line on
+# every deployment; the string below is a placeholder that pins nothing (#1577).
+# It is also the only line a deployed copy of this file may
 # differ by, which is what scripts/check-hook-deployments.py compares modulo (#842).
 #
 # Kept as a single string rather than a list so the substitution is a whole-line
