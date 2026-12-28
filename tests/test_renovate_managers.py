@@ -120,7 +120,7 @@ def test_every_match_extracts_the_version_the_register_records() -> None:
     register = a_register()
     by_dep = {
         "uv": register.tools["uv"],
-        "gitleaks/gitleaks": register.tools["gitleaks"],
+        "betterleaks/betterleaks": register.tools["betterleaks"],
         "python": register.tools["python"],
     }
     patterns = _patterns()

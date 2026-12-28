@@ -10,6 +10,8 @@ the scanner at the version the register pins:
   drifts
 - `.pre-commit-config.yaml` carries the scanner hook, stamped
 - the ci workflow installs and runs the scanner as its own step, stamped
+- both loci run the register's command word for word, and no step or hook for a
+  scanner it replaces is left behind
 - the developer environment locus is wired where the repository has one
   (Step 3.5)
 - every path in `SECRET_PATHS` is ignored by a rule git tracks, and none of

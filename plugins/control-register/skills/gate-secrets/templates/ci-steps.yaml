@@ -7,7 +7,7 @@
 #
 # <<TOOL_VERSION>> and <<TOOL_SHA256>> come from the register's `tools:` table.
 # The variable holding the version is named after the tool, <<TOOL_ENV>>_VERSION
-# (GITLEAKS_VERSION), because `tool_versions_match_register` finds a pin only
+# (BETTERLEAKS_VERSION), because `tool_versions_match_register` finds a pin only
 # where the tool's name and its version share a line, and Renovate's manager only
 # where an upper-case `NAME=version` follows the annotation. Until gate contract
 # 9 this wrote `TOOL_VERSION=`, which Renovate read and the checker did not, so
@@ -60,7 +60,8 @@
     rm <<TOOL>> <<TOOL>>.tgz
 
 - name: Secret scan
-  run: <<TOOL>> detect --no-banner --redact
+  run: >-
+    <<CI_COMMAND>>
 
 # ee-control: SEC-002  ee-skill: gate-secrets@<<SKILL_VERSION>>  gate-contract: <<GATE_CONTRACT>>  register: v<<REGISTER_VERSION>>  register-contract: <<REGISTER_CONTRACT>>
 #

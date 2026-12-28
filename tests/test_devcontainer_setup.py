@@ -76,7 +76,7 @@ def test_the_recorded_checksums_are_the_ones_verified() -> None:
     is the shape of problem this whole phase keeps finding.
     """
     text = _script()
-    digests = re.findall(r"GL_SHA=([0-9a-f]{64})", text)
+    digests = re.findall(r"BL_SHA=([0-9a-f]{64})", text)
     assert len(digests) == 2, f"expected an x64 and an arm64 digest, found {len(digests)}"
     assert len(set(digests)) == 2, (
         "the two architecture digests are identical, which is a copy-paste"

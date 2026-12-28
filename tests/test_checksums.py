@@ -85,11 +85,11 @@ def _uv_url(version: str | None = None) -> str:
     return f"https://github.com/astral-sh/uv/releases/download/{version}/sha256.sum"
 
 
-def _gitleaks_url(version: str | None = None) -> str:
-    version = version or _pinned("gitleaks")
+def _betterleaks_url(version: str | None = None) -> str:
+    version = version or _pinned("betterleaks")
     return (
-        f"https://github.com/gitleaks/gitleaks/releases/download/v{version}/"
-        f"gitleaks_{version}_checksums.txt"
+        f"https://github.com/betterleaks/betterleaks/releases/download/v{version}/"
+        "checksums.txt"
     )
 
 
@@ -104,8 +104,8 @@ def _serve_both(served: dict[str, str], register: Any) -> None:
     _serve(
         served,
         register,
-        "gitleaks",
-        _gitleaks_url(str(register.tools["gitleaks"].version)),
+        "betterleaks",
+        _betterleaks_url(str(register.tools["betterleaks"].version)),
     )
 
 
@@ -143,7 +143,7 @@ def test_a_digest_the_release_does_not_have_is_named(
     """The register naming an asset that release never shipped."""
     register = a_register()
     published[_uv_url()] = _manifest(**{"uv-some-other-target.tar.gz": _pinned_digest()})
-    published[_gitleaks_url()] = _manifest()
+    published[_betterleaks_url()] = _manifest()
     result = release_checksums_match_register(None, register, {})
     assert not result.passed
     assert "publishes no digest for" in result.message
@@ -174,13 +174,13 @@ def test_a_tool_with_no_manifest_passes_and_says_so(
 ) -> None:
     """Whether a project publishes checksums is a fact about that project.
 
-    gitleaks publishes a manifest and uv publishes both forms, but a register
+    betterleaks publishes a manifest and uv publishes both forms, but a register
     could reasonably pin a tool that publishes neither — and failing the
     conformance run for someone else's release process would make it unpassable
     for a reason nobody in it could fix.
     """
     def drop_the_manifest(document: dict[str, Any]) -> None:
-        del document["tools"]["gitleaks"]["checksums"]
+        del document["tools"]["betterleaks"]["checksums"]
 
     register = register_with(tmp_path, drop_the_manifest)
     # The register's own digests, for the same reason the URL is: uv's pin is
@@ -192,21 +192,21 @@ def test_a_tool_with_no_manifest_passes_and_says_so(
 
 
 def test_both_manifest_spellings_are_read(published: dict[str, str]) -> None:
-    """gitleaks writes `<digest>  <file>`; uv writes `<digest> *<file>`.
+    """betterleaks writes `<digest>  <file>`; uv writes `<digest> *<file>`.
 
     Reading only one spelling would have covered one pinned tool of two, which
     is the failure mode this whole design was chosen to avoid.
     """
     register = a_register()
-    uv, gitleaks = register.tools["uv"], register.tools["gitleaks"]
-    assert uv.checksums is not None and gitleaks.checksums is not None
+    uv, betterleaks = register.tools["uv"], register.tools["betterleaks"]
+    assert uv.checksums is not None and betterleaks.checksums is not None
     published[_uv_url()] = "".join(
         f"{d} *{a}\n" for a, d in uv.checksums.digests(str(uv.version), uv.sha256).items()
     )
-    published[_gitleaks_url()] = "".join(
+    published[_betterleaks_url()] = "".join(
         f"{d}  {a}\n"
-        for a, d in gitleaks.checksums.digests(
-            str(gitleaks.version), gitleaks.sha256
+        for a, d in betterleaks.checksums.digests(
+            str(betterleaks.version), betterleaks.sha256
         ).items()
     )
     assert release_checksums_match_register(None, register, {}).passed
@@ -281,7 +281,7 @@ def test_the_fixture_urls_track_the_register() -> None:
     """
     register = a_register()
     assert f"/{register.tools['uv'].version}/" in _uv_url()
-    assert f"/v{register.tools['gitleaks'].version}/" in _gitleaks_url()
+    assert f"/v{register.tools['betterleaks'].version}/" in _betterleaks_url()
 
 
 # --- the transport ---------------------------------------------------------
@@ -342,7 +342,7 @@ def test_a_refused_manifest_recovers_on_retry(network: dict[str, Any]) -> None:
     from register_check.remote import fetch_text
 
     network["script"] = [618, 618, "the manifest"]
-    assert fetch_text(_gitleaks_url(), environ={}) == "the manifest"
+    assert fetch_text(_betterleaks_url(), environ={}) == "the manifest"
     assert len(network["requests"]) == 3
     assert len(network["slept"]) == 2
     assert network["slept"] == sorted(network["slept"]), "the waits back off"
@@ -377,7 +377,7 @@ def test_a_missing_manifest_is_not_asked_for_again(network: dict[str, Any]) -> N
 
     network["script"] = [404]
     with pytest.raises(Unreadable, match=r"answered 404$"):
-        fetch_text(_gitleaks_url(), environ={})
+        fetch_text(_betterleaks_url(), environ={})
     assert len(network["requests"]) == 1
     assert network["slept"] == []
 
@@ -394,7 +394,7 @@ def test_a_token_is_offered_to_github_and_kept_off_the_redirect(
     from register_check.remote import fetch_text
 
     network["script"] = ["the manifest"]
-    fetch_text(_gitleaks_url(), environ={"GITHUB_TOKEN": "t0ken"})
+    fetch_text(_betterleaks_url(), environ={"GITHUB_TOKEN": "t0ken"})
     (request,) = network["requests"]
     assert request.unredirected_hdrs.get("Authorization") == "Bearer t0ken"
     assert "Authorization" not in request.headers
@@ -416,7 +416,7 @@ def test_a_refused_token_is_dropped_rather_than_costing_the_answer(
     from register_check.remote import fetch_text
 
     network["script"] = [401, "the manifest"]
-    assert fetch_text(_gitleaks_url(), environ={"GITHUB_TOKEN": "exp1red"}) == "the manifest"
+    assert fetch_text(_betterleaks_url(), environ={"GITHUB_TOKEN": "exp1red"}) == "the manifest"
     first, second = network["requests"]
     assert first.has_header("Authorization")
     assert not second.has_header("Authorization")
@@ -470,7 +470,7 @@ def test_the_token_appears_in_no_report_or_error(
     marker = "not-a-real-token-marker"
     network["script"] = [618]
     with pytest.raises(Unreadable) as raised:
-        fetch_text(_gitleaks_url(), environ={"GITHUB_TOKEN": marker})
+        fetch_text(_betterleaks_url(), environ={"GITHUB_TOKEN": marker})
     assert marker not in str(raised.value)
     assert network["requests"][0].unredirected_hdrs["Authorization"] == f"Bearer {marker}"
 

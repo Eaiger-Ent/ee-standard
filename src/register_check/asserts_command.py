@@ -10,6 +10,7 @@ import ast
 import configparser
 import fnmatch
 import re
+import shlex
 import tomllib
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
@@ -1589,7 +1590,11 @@ def yaml_gate_wired_at_all_loci(
 
 
 def _fingerprint_paths(line: str, tracked: set[str]) -> list[str]:
-    """Tracked paths named by one gitleaks ignore entry.
+    """Tracked paths named by one ignore entry that records a location.
+
+    Betterleaks v2 records a hash instead, which
+    `ignored_secrets_are_not_tracked` checks (ADR 0071). This reads the form
+    gitleaks writes.
 
     A fingerprint is `commit:path:rule-id:line`, or `path:rule-id:line` for a
     no-git scan, and a bare path is also accepted by the tool. Rather than
@@ -1598,6 +1603,161 @@ def _fingerprint_paths(line: str, tracked: set[str]) -> list[str]:
     position it occupies, and one that is not cannot be mistaken for one.
     """
     return [field for field in line.split(":") if field in tracked]
+
+
+#: Hook keys that make pre-commit skip a hook for some commits. A secret scan
+#: that runs only when a matching file is staged is not the pre-commit locus.
+_HOOK_FILTERS = ("files", "exclude", "types", "types_or", "exclude_types")
+
+
+def _words(command: str) -> list[str]:
+    """A command as the shell splits it, or nothing when it cannot be split."""
+    try:
+        return shlex.split(command)
+    except ValueError:
+        return []
+
+
+def _scan_command_problems(repo: Repo, commands: Mapping[str, object]) -> list[str]:
+    """Each locus runs the register's whole scan command, word for word (ADR 0071).
+
+    A scanner's options decide whether it scans. Without `pipefail` a failed
+    `git diff` is an empty scan that passes, and one added option can drop every
+    rule. Looking for the tool's name accepted a hook that ran `true`. Comparing
+    the whole command catches a missing option and an added one alike, so the
+    checker needs no list of either, and the command stays register data
+    (ADR 0018).
+
+    `pre-commit run --all-files` is not credited as the ci locus here, as it is
+    for other tools: this hook reads what is staged, and in CI nothing is.
+    """
+    problems: list[str] = []
+    for locus in ("pre-commit", "ci"):
+        if not _words(str(commands.get(locus) or "")):
+            problems.append(f"{locus} locus — the register's 'commands' names no command for it")
+    if problems:
+        return problems
+
+    hook_command = str(commands["pre-commit"])
+    running = [
+        hook
+        for hook in _precommit_hooks(repo, "pre-commit")
+        if _words(str(hook.get("entry", ""))) == _words(hook_command)
+    ]
+    if not running:
+        problems.append(
+            f"pre-commit locus — no hook's entry is exactly the register's command: {hook_command}"
+        )
+    elif all(any(key in hook for key in _HOOK_FILTERS) for hook in running):
+        problems.append(
+            "pre-commit locus — the scan hook is limited by "
+            + ", ".join(key for key in _HOOK_FILTERS if any(key in hook for hook in running))
+            + ", so some commits are not scanned"
+        )
+
+    ci_command = str(commands["ci"])
+    if not any(
+        step.gating and not step.suppressed and _words(line) == _words(ci_command)
+        for step in _workflow_steps(repo)
+        for line in _logical_lines(step.run)
+    ):
+        problems.append(
+            f"ci locus — no gating step runs exactly the register's command: {ci_command}"
+        )
+    return problems
+
+
+def _strings(node: object) -> Iterator[str]:
+    """Every key and scalar in a parsed YAML document. Comments are not in one."""
+    if isinstance(node, Mapping):
+        for key, value in node.items():
+            yield str(key)
+            yield from _strings(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _strings(item)
+    elif node is not None:
+        yield str(node)
+
+
+def _scan_environment_problems(repo: Repo, args: Mapping[str, object]) -> list[str]:
+    """No gate file sets a variable that changes what the scan command does.
+
+    The command can be right and the scan still wrong: a variable can point the
+    scanner at another configuration or switch on calls to a provider. Which
+    variables is the register's `forbidden_env` (ADR 0018). One set outside the
+    repository, such as an organisation's Actions variable, is not visible here.
+    """
+    names = args.get("forbidden_env")
+    if not isinstance(names, list):
+        return []
+    problems: list[str] = []
+    paths = [p for p in (".pre-commit-config.yaml",) if repo.exists(p)]
+    for path in [*paths, *repo.workflow_files()]:
+        text = "\n".join(_strings(yaml.safe_load(repo.read(path))))
+        found = [str(n) for n in names if re.search(rf"\b{re.escape(str(n))}\b", text)]
+        if found:
+            problems.append(f"{path} names {', '.join(found)}, which changes what the scan does")
+    return problems
+
+
+def _option_value(words: list[str], option: str) -> str | None:
+    for index, word in enumerate(words):
+        if word == option and index + 1 < len(words):
+            return words[index + 1]
+        if word.startswith(option + "="):
+            return word[len(option) + 1 :]
+        if " " in word:  # the script in `bash -c '…'`
+            inner = _option_value(_words(word), option)
+            if inner is not None:
+                return inner
+    return None
+
+
+def _toml_path(document: Mapping[str, Any], dotted: str) -> object:
+    node: object = document
+    for key in dotted.split("."):
+        if not isinstance(node, Mapping):
+            return None
+        node = node.get(key)
+    return node
+
+
+def _scan_config_problems(
+    repo: Repo, commands: Mapping[str, object], args: Mapping[str, object]
+) -> list[str]:
+    """A custom rule file is used at both loci, is tracked, and only adds rules.
+
+    The option that names the file, and the keys that keep the default rules,
+    are the scanner's own and come from `args.config` (ADR 0018).
+    """
+    rule = args.get("config")
+    if not isinstance(rule, Mapping):
+        return []
+    option = str(rule.get("option", ""))
+    named = {
+        locus: _option_value(_words(str(commands.get(locus) or "")), option)
+        for locus in ("pre-commit", "ci")
+    }
+    if not any(named.values()):
+        return []
+    if len(set(named.values())) != 1:
+        return [f"the two scan commands name different rule files with {option}: {named}"]
+    path = str(named["ci"]).removeprefix("./")
+    if path not in repo.tracked:
+        return [f"{path} is named with {option} and git does not track it"]
+    try:
+        document = tomllib.loads(repo.read(path))
+    except tomllib.TOMLDecodeError as exc:
+        return [f"{path} is not valid TOML: {exc}"]
+    problems: list[str] = []
+    extends = str(rule.get("must_be_true", ""))
+    if extends and _toml_path(document, extends) is not True:
+        problems.append(f"{path} does not set {extends} = true, so the default rules are dropped")
+    for key in rule.get("must_be_absent") or []:
+        if _toml_path(document, str(key)):
+            problems.append(f"{path} sets {key}, which drops default rules")
+    return problems
 
 
 def secrets_gate_wired_at_all_loci(
@@ -1636,10 +1796,17 @@ def secrets_gate_wired_at_all_loci(
     invocation = pinned.invocation if pinned and pinned.invocation else tool
 
     problems: list[str] = []
-    if not _hook_mentions(repo, invocation):
-        problems.append(f"pre-commit locus — no hook runs '{invocation}'")
-    if not _ci_run_mentions(repo, re.escape(invocation), hook=tool):
-        problems.append(f"ci locus — no gating step runs '{invocation}'")
+    commands = args.get("commands")
+    if isinstance(commands, Mapping):
+        problems.extend(_scan_command_problems(repo, commands))
+        problems.extend(_scan_environment_problems(repo, args))
+        problems.extend(_scan_config_problems(repo, commands, args))
+    else:
+        # A register before contract 41 names the tool and not its commands.
+        if not _hook_mentions(repo, invocation):
+            problems.append(f"pre-commit locus — no hook runs '{invocation}'")
+        if not _ci_run_mentions(repo, re.escape(invocation), hook=tool):
+            problems.append(f"ci locus — no gating step runs '{invocation}'")
 
     # ADR 0019, applied to the one exemption list this gate has. SEC-001 is
     # `variance: forbidden` with `baseline: null`: an entry that suppresses a
@@ -1662,6 +1829,8 @@ def secrets_gate_wired_at_all_loci(
     if problems:
         return _fail("; ".join(problems))
     scoped = f", and {ignore_file} hides nothing git tracks" if ignore_file in repo.tracked else ""
+    if isinstance(commands, Mapping):
+        return _ok(f"pre-commit and ci loci both run the register's {tool} command{scoped}")
     return _ok(f"pre-commit and ci loci both reach {tool} through '{invocation}'{scoped}")
 
 

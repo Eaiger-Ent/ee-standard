@@ -38,7 +38,7 @@ _CANDIDATE = re.compile(r"`([^`\s]+)`")
 #: rather than inferred: a rule that treated every bare word as a filename
 #: would read prose as paths, and `.python-version` ends in `-version` rather
 #: than `.version`, which is the sort of near-miss a clever rule gets wrong.
-_KNOWN_FILES = frozenset({"LICENSE", ".gitignore", ".python-version"})
+_KNOWN_FILES = frozenset({"LICENSE", ".gitignore", ".betterleaksignore", ".python-version"})
 
 #: The suffixes the map's paths actually use. An unknown one is not silently
 #: dropped — `test_every_tracked_root_entry_is_named` fails on the entry that

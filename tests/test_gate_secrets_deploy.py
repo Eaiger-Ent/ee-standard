@@ -21,6 +21,7 @@ gate writes is deleted in turn below and the verdict checked.
 
 from __future__ import annotations
 
+import hashlib
 import re
 import subprocess
 from dataclasses import replace
@@ -32,6 +33,7 @@ import yaml
 from conftest import (
     REPO_ROOT,
     UNFILLED,
+    fake_github_token,
     gate_contract,
     make_repo,
     requires_tool,
@@ -67,6 +69,18 @@ def _register() -> Register:
     return register
 
 
+def _sec_001_args(register: Register, name: str) -> dict[str, object]:
+    control = next(c for c in register.controls if c.id == "SEC-001")
+    return dict(next(b for b in control.verify if b.assert_name == name).args)
+
+
+def _scan_command(register: Register, locus: str) -> str:
+    """The register's whole command for one locus, which the gate copies."""
+    commands = _sec_001_args(register, "secrets_gate_wired_at_all_loci")["commands"]
+    assert isinstance(commands, dict)
+    return str(commands[locus])
+
+
 def _render(template: str, register: Register, tool: str) -> str:
     """A template with every placeholder filled from the register.
 
@@ -78,6 +92,8 @@ def _render(template: str, register: Register, tool: str) -> str:
     text = template
     for placeholder, value in {
         "<<TOOL>>": tool,
+        "<<HOOK_COMMAND>>": _scan_command(register, "pre-commit"),
+        "<<CI_COMMAND>>": _scan_command(register, "ci"),
         "<<TOOL_VERSION>>": pinned.version or "",
         "<<TOOL_SHA256>>": pinned.sha256 or "",
         "<<TOOL_REPO>>": pinned.release_repo or "",
@@ -109,7 +125,7 @@ def _checker(register: Register) -> str:
     return str(block.args["tool"])
 
 
-def _deploy(root: Path, register: Register, tool: str = "gitleaks") -> None:
+def _deploy(root: Path, register: Register, tool: str = "betterleaks") -> None:
     """Write both artefacts, as Steps 2 and 3 of the skill describe.
 
     The *content* is the shipped template's and nothing else — that is the
@@ -128,6 +144,8 @@ def _deploy(root: Path, register: Register, tool: str = "gitleaks") -> None:
     )
     workflow = root / ".github/workflows/ci.yml"
     workflow.write_text(workflow.read_text(encoding="utf-8") + steps, encoding="utf-8")
+    ignore_file = str(_sec_001_args(register, "ignored_secrets_are_not_tracked")["ignore_file"])
+    (root / ignore_file).write_text("# nothing is ignored\n", encoding="utf-8")
     _ignore(root, register)
 
 
@@ -184,7 +202,7 @@ def test_before_deploying_the_control_fails_at_both_local_loci(
     assert "no tracked file carries a provenance stamp" in out
 
 
-@requires_tool("gitleaks")
+@requires_tool("betterleaks")
 def test_after_deploying_both_local_loci_verify(
     deployed: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -242,7 +260,7 @@ def test_the_pre_push_hook_is_staged_and_sec_003_is_not_in_it(deployed: Path) ->
     pre_push = next(h for h in hooks.values() if h.get("stages") == ["pre-push"])
     assert "SEC-002" in pre_push["entry"]
     assert "SEC-003" not in pre_push["entry"]
-    assert hooks["gitleaks"].get("stages") is None
+    assert hooks["betterleaks"].get("stages") is None
 
 
 def test_the_deployed_workflow_is_valid_yaml_that_still_gates(deployed: Path) -> None:
@@ -259,7 +277,7 @@ def test_deleting_the_ci_steps_is_caught(
 ) -> None:
     workflow = deployed / ".github/workflows/ci.yml"
     text = workflow.read_text(encoding="utf-8")
-    workflow.write_text(text[: text.index("      - name: Install gitleaks")], encoding="utf-8")
+    workflow.write_text(text[: text.index("      - name: Install betterleaks")], encoding="utf-8")
     make_repo(deployed, {})
     code, out = _verdict(deployed, capsys)
     assert code == 1
@@ -302,7 +320,7 @@ def test_installing_the_scanner_is_not_running_it(
     assert code == 1
     assert "ci locus" in out
     # The install step is still there, and is still not the locus.
-    assert "Install gitleaks" in workflow.read_text(encoding="utf-8")
+    assert "Install betterleaks" in workflow.read_text(encoding="utf-8")
 
 
 def test_a_suppressed_ci_step_is_not_the_ci_locus(
@@ -352,17 +370,20 @@ def test_removing_the_stamps_is_caught(deployed: Path, capsys: pytest.CaptureFix
     assert "provenance stamp" in out
 
 
+@requires_tool("betterleaks")
 def test_an_ignore_file_hiding_a_tracked_source_file_is_caught(
     deployed: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """The gate deployed, then weakened — ADR 0019, end to end."""
-    (deployed / ".gitleaksignore").write_text(
-        "deadbeef:src/app.py:generic-api-key:1\n", encoding="utf-8"
+    secret = fake_github_token()
+    (deployed / "src/app.py").write_text(f'TOKEN = "{secret}"\n', encoding="utf-8")
+    (deployed / ".betterleaksignore").write_text(
+        hashlib.sha256(secret.encode()).hexdigest() + "\n", encoding="utf-8"
     )
     make_repo(deployed, {})
     code, out = _verdict(deployed, capsys)
     assert code == 1
-    assert "src/app.py" in out
+    assert ".betterleaksignore:1 hides a secret in a file git tracks" in out
 
 
 # --- Step 3.6, the rule that acts before a credential is a git object -------
@@ -451,11 +472,11 @@ def test_the_rendered_ci_step_is_a_pin_the_checker_can_read(
     `tool_versions_match_register` must find the scanner's pin in it, and it
     finds one only where the tool's name and its version share a line. Until
     gate contract 9 the template wrote `TOOL_VERSION=`, which names no tool, and
-    the check failed with *no gitleaks version pin found* in every repository
+    the check failed with *no betterleaks version pin found* in every repository
     that recorded the site. Nothing in this suite rendered the template and
     asked SUP-001's assert, which is why it shipped.
 
-    The register is this repository's, narrowed to gitleaks pinned in the
+    The register is this repository's, narrowed to betterleaks pinned in the
     workflow alone: every other tool's sites are this repository's files, which
     a throwaway repository does not have, and their failures would hide the one
     under test. The nameless case is the same render with the placeholder
@@ -465,21 +486,21 @@ def test_the_rendered_ci_step_is_a_pin_the_checker_can_read(
     """
     register = _register()
     workflow = ".github/workflows/ci.yml"
-    gitleaks = replace(register.tools["gitleaks"], pinned_at=(workflow,))
-    narrowed = replace(register, tools={"gitleaks": gitleaks})
+    betterleaks = replace(register.tools["betterleaks"], pinned_at=(workflow,))
+    narrowed = replace(register, tools={"betterleaks": betterleaks})
 
     template = template_payload((SKILL / "templates/ci-steps.yaml").read_text(), 6)
     if version_variable is not None:
         template = template.replace("<<TOOL_ENV>>", version_variable)
-    steps = _render(template, register, "gitleaks")
+    steps = _render(template, register, "betterleaks")
     make_repo(tmp_path, {workflow: _ADOPTER[workflow] + steps})
 
     result = tool_versions_match_register(Repo(tmp_path), narrowed, {})
     assert result.passed is passes, result.message
     if passes:
-        assert "GITLEAKS_VERSION=" in steps
+        assert "BETTERLEAKS_VERSION=" in steps
         assert "1 version pin(s)" in result.message, result.message
     else:
         assert result.message == (
-            f"{workflow}: no gitleaks version pin found, though the register records one here"
+            f"{workflow}: no betterleaks version pin found, though the register records one here"
         )

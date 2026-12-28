@@ -1,0 +1,3 @@
+# ee-control: SEC-001  ee-skill: gate-secrets@0.6.12  gate-contract: 11  register: v0.34.0  register-contract: 41
+# One SHA-256 of an exact secret per line. Only for one that is in history and
+# in no tracked file: register-check fails any other (ADR 0019).

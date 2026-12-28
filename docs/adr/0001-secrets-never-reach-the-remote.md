@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-08-16
-**Revision:** 1
+**Revision:** 2
 
 Rationale for control **SEC-001** in `controls.yaml`. The register entry is the
 control; this record explains why it exists and why it sits where it does.
@@ -49,6 +49,11 @@ pre-commit hook, a gitleaks CI job, and GitHub push protection — and verify al
 three, recorded as control SEC-001 at `rung: blocking` with
 `variance: forbidden`.
 
+**Amended 2026-12-28 at register contract 41: the scanner is Betterleaks v2.**
+The clause above names gitleaks at two of the three layers, and only that name is
+overtaken. The three layers, the rung and the variance stand unchanged.
+[ADR 0071](0071-betterleaks-replaces-gitleaks.md) holds that decision.
+
 Prevention was chosen over detection because a detected secret is a rotation
 incident, not a save. Variance is forbidden because there is no legitimate
 narrowing or loosening of "no secrets in commits".
@@ -83,8 +88,18 @@ narrowing or loosening of "no secrets in commits".
 - [ADR 0022: What Must Be True Before CI Carries a Platform Token](0022-a-platform-token-ci-carries.md)
   — the token SEC-001's remote half needs in CI, and what must precede it.
 
+- [ADR 0071: Replace gitleaks with Betterleaks v2 as the Secret Scanner](0071-betterleaks-replaces-gitleaks.md)
+  — the scanner both local layers run, and why its whole command is checked.
+
 ## References
 
 - [OWASP Secrets Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html)
 - [GitHub push protection](https://docs.github.com/en/code-security/secret-scanning/introduction/about-push-protection)
 - [EE Supply Chain Security Handbook](https://github.com/EqualExperts/ee-supply-chain-security-handbook)
+
+## Revision History
+
+| Rev | Date | What changed | Ratified by |
+| --- | --- | --- | --- |
+| 1 | 2026-08-16 | Original decision: SEC-001, three layers — a gitleaks hook, a gitleaks CI job and GitHub push protection. | Nathan Carney |
+| 2 | 2026-12-28 | The scanner is Betterleaks v2 at both local layers, at register contract 41, per [ADR 0071](0071-betterleaks-replaces-gitleaks.md). The three layers, the rung and the variance are unchanged. | Nathan Carney |

@@ -18,6 +18,7 @@ from enum import Enum
 from register_check.asserts import ASSERTS
 from register_check.asserts_file import CONTROL_ARG, AssertFn
 from register_check.asserts_remote import PUBLIC_REMOTE_ASSERTS, REMOTE_ASSERTS
+from register_check.asserts_scan import ScanUnanswered
 from register_check.platform_limits import PlatformLimit, limit_for, read_limits
 from register_check.predicates import compile_predicate
 from register_check.register import Control, MetaControl, Register, VerifyBlock
@@ -362,7 +363,10 @@ def run_block(
     args = dict(block.args)
     if control is not None:
         args[CONTROL_ARG] = control.id
-    passed, message = guarded(ASSERTS[block.assert_name], repo, register, args)
+    try:
+        passed, message = guarded(ASSERTS[block.assert_name], repo, register, args)
+    except ScanUnanswered as exc:
+        return BlockResult(block, Verdict.UNCLASSIFIED, str(exc))
     return BlockResult(block, Verdict.PASS if passed else Verdict.FAIL, message)
 
 
@@ -435,12 +439,16 @@ def guarded(
     Asserts run in-process, so an unhandled exception would abort the whole
     audit before any verdict is rendered — losing every other control's result
     to one unreadable file. A raising assert is a failure of that control, and
-    the message names what could not be read.
+    the message names what could not be read. `ScanUnanswered` is the exception:
+    an absent scanner says nothing about the repository, so it is not a failure
+    (ADR 0016).
     """
     try:
         result = fn(repo, register, args)
     except NotAGitRepository:
         raise  # the target itself is unevaluable; the CLI reports this, not a verdict
+    except ScanUnanswered:
+        raise
     except Exception as exc:
         return False, f"could not evaluate: {type(exc).__name__}: {exc}"
     return result.passed, result.message

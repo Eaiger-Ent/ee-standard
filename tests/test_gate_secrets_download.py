@@ -36,7 +36,7 @@ import yaml
 from conftest import requires_tool, template_payload
 from test_gate_secrets_deploy import SKILL, _register, _render
 
-TOOL = "gitleaks"
+TOOL = "betterleaks"
 FAKE_TOKEN = "fake-token-marker-not-a-credential"
 
 

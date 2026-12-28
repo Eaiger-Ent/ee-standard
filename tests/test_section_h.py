@@ -40,8 +40,8 @@ _GATING = "on: [push, pull_request]\njobs:\n  job:\n    runs-on: ubuntu-latest\n
 _DISPATCH = "on:\n  workflow_dispatch:\njobs:\n  job:\n    runs-on: ubuntu-latest\n    steps:\n"
 
 
-def _only_gitleaks(sites: list[str]) -> Any:
-    """A register whose whole `tools:` table is gitleaks, pinned at `sites`.
+def _only_betterleaks(sites: list[str]) -> Any:
+    """A register whose whole `tools:` table is betterleaks, pinned at `sites`.
 
     Narrowed so these cases speak about the loci and nothing else — with this
     repository's other two tools left in, every verdict would also carry their
@@ -49,9 +49,9 @@ def _only_gitleaks(sites: list[str]) -> Any:
     """
 
     def mutate(document: dict[str, Any]) -> None:
-        tool = dict(document["tools"]["gitleaks"])
+        tool = dict(document["tools"]["betterleaks"])
         tool["pinned_at"] = sites
-        document["tools"] = {"gitleaks": tool}
+        document["tools"] = {"betterleaks": tool}
 
     return mutate
 
@@ -59,8 +59,8 @@ def _only_gitleaks(sites: list[str]) -> Any:
 # --- H2 — the loci a tool is pinned at are a register fact -------------------
 
 
-def _pinning_repo(root: Path, version: str = "8.30.1", path: str = "ci/install.sh") -> Repo:
-    return make_repo(root, {path: f"GITLEAKS_VERSION={version}\n"})
+def _pinning_repo(root: Path, version: str = "2.0.3", path: str = "ci/install.sh") -> Repo:
+    return make_repo(root, {path: f"BETTERLEAKS_VERSION={version}\n"})
 
 
 def test_h2_a_declared_site_that_does_not_exist_is_a_failure(tmp_path: Path) -> None:
@@ -73,7 +73,7 @@ def test_h2_a_declared_site_that_does_not_exist_is_a_failure(tmp_path: Path) -> 
     tool was still pinned at the sites that kept their names.
     """
     register = register_with(
-        tmp_path, _only_gitleaks(["ci/install.sh", "ci/renamed.sh"])
+        tmp_path, _only_betterleaks(["ci/install.sh", "ci/renamed.sh"])
     )
     repo = _pinning_repo(tmp_path / "repo")
     result = tool_versions_match_register(repo, register, {})
@@ -84,15 +84,15 @@ def test_h2_a_declared_site_that_does_not_exist_is_a_failure(tmp_path: Path) -> 
 
 def test_h2_a_declared_site_holding_no_pin_is_a_failure(tmp_path: Path) -> None:
     """The same silence one level down: the file is there and the version is not."""
-    register = register_with(tmp_path, _only_gitleaks(["ci/install.sh"]))
-    repo = make_repo(tmp_path / "repo", {"ci/install.sh": "# installs gitleaks, somehow\n"})
+    register = register_with(tmp_path, _only_betterleaks(["ci/install.sh"]))
+    repo = make_repo(tmp_path / "repo", {"ci/install.sh": "# installs betterleaks, somehow\n"})
     result = tool_versions_match_register(repo, register, {})
     assert not result.passed
-    assert "no gitleaks version pin found" in result.message
+    assert "no betterleaks version pin found" in result.message
 
 
 def test_h2_drift_at_a_declared_site_is_a_failure(tmp_path: Path) -> None:
-    register = register_with(tmp_path, _only_gitleaks(["ci/install.sh"]))
+    register = register_with(tmp_path, _only_betterleaks(["ci/install.sh"]))
     repo = _pinning_repo(tmp_path / "repo", version="9.9.9")
     result = tool_versions_match_register(repo, register, {})
     assert not result.passed
@@ -108,9 +108,9 @@ def test_h2_the_loci_come_from_the_register_not_the_checker(tmp_path: Path) -> N
     though they were the standard.
     """
     register = register_with(
-        tmp_path, _only_gitleaks(["tools/versions.env"])
+        tmp_path, _only_betterleaks(["tools/versions.env"])
     )
-    repo = make_repo(tmp_path / "repo", {"tools/versions.env": "GITLEAKS_VERSION=8.30.1\n"})
+    repo = make_repo(tmp_path / "repo", {"tools/versions.env": "BETTERLEAKS_VERSION=2.0.3\n"})
     result = tool_versions_match_register(repo, register, {})
     assert result.passed, result.message
 
@@ -118,11 +118,11 @@ def test_h2_the_loci_come_from_the_register_not_the_checker(tmp_path: Path) -> N
 @pytest.mark.parametrize(
     ("spelling", "label"),
     [
-        ("GITLEAKS_VERSION=8.30.1", "bare"),
-        ('GITLEAKS_VERSION="8.30.1"', "double-quoted"),
-        ("GITLEAKS_VERSION='8.30.1'", "single-quoted"),
-        ('  "gitleaks": "8.30.1",', "json"),
-        ("gitleaks v8.30.1", "prose with a v"),
+        ("BETTERLEAKS_VERSION=2.0.3", "bare"),
+        ('BETTERLEAKS_VERSION="2.0.3"', "double-quoted"),
+        ("BETTERLEAKS_VERSION='2.0.3'", "single-quoted"),
+        ('  "betterleaks": "2.0.3",', "json"),
+        ("betterleaks v2.0.3", "prose with a v"),
     ],
 )
 def test_a_quoted_pin_is_still_a_pin(tmp_path: Path, spelling: str, label: str) -> None:
@@ -143,14 +143,14 @@ def test_a_quoted_pin_is_still_a_pin(tmp_path: Path, spelling: str, label: str) 
     in this register names a `.json` file today, and one that did would have
     been reported as holding no pin at all.
     """
-    register = register_with(tmp_path, _only_gitleaks(["ci/install.sh"]))
+    register = register_with(tmp_path, _only_betterleaks(["ci/install.sh"]))
     repo = make_repo(tmp_path / "repo", {"ci/install.sh": f"{spelling}\n"})
     result = tool_versions_match_register(repo, register, {})
     assert result.passed, f"{label}: {result.message}"
 
 
 def _only_uv(sites: list[str]) -> Any:
-    """`_only_gitleaks` for uv, the tool whose short name sits inside others."""
+    """`_only_betterleaks` for uv, the tool whose short name sits inside others."""
 
     def mutate(document: dict[str, Any]) -> None:
         tool = dict(document["tools"]["uv"])
@@ -214,8 +214,8 @@ def test_the_word_boundary_keeps_every_spelling_of_a_pin(tmp_path: Path, spellin
 
 def test_a_quoted_pin_that_drifted_is_still_caught(tmp_path: Path) -> None:
     """Tolerating the quote must not tolerate the drift behind it."""
-    register = register_with(tmp_path, _only_gitleaks(["ci/install.sh"]))
-    repo = make_repo(tmp_path / "repo", {"ci/install.sh": 'GITLEAKS_VERSION="9.9.9"\n'})
+    register = register_with(tmp_path, _only_betterleaks(["ci/install.sh"]))
+    repo = make_repo(tmp_path / "repo", {"ci/install.sh": 'BETTERLEAKS_VERSION="9.9.9"\n'})
     result = tool_versions_match_register(repo, register, {})
     assert not result.passed
     assert "9.9.9" in result.message
@@ -611,11 +611,11 @@ def test_h6_a_literal_tool_records_no_invocation(tmp_path: Path) -> None:
     """The mirror: a literal tool's pin is its version, not the path it is reached by."""
 
     def add_an_invocation(document: dict[str, Any]) -> None:
-        document["tools"]["gitleaks"]["invocation"] = "/usr/local/bin/gitleaks"
+        document["tools"]["betterleaks"]["invocation"] = "/usr/local/bin/betterleaks"
 
     path = write_register(tmp_path, _mutated(add_an_invocation))
     _register, errors = load_register(path)
-    assert any("tools.gitleaks.invocation" in str(e) for e in errors), errors
+    assert any("tools.betterleaks.invocation" in str(e) for e in errors), errors
 
 
 def _mutated(mutate: Any) -> dict[str, Any]:

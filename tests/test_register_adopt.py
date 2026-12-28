@@ -307,12 +307,19 @@ def _deploy_all(root: Path, register: Register) -> None:
 
     # 3 — gate-secrets.
     secrets = _gate("gate-secrets")
+    sec_001 = next(c for c in register.controls if c.id == "SEC-001")
+    wired = next(b for b in sec_001.verify if b.assert_name == "secrets_gate_wired_at_all_loci")
+    commands = wired.args["commands"]
+    assert isinstance(commands, dict)
+    (root / ".betterleaksignore").write_text("# nothing is ignored\n", encoding="utf-8")
     scanner = {
-        "<<TOOL>>": "gitleaks",
-        "<<TOOL_ENV>>": "GITLEAKS",
+        "<<TOOL>>": "betterleaks",
+        "<<TOOL_ENV>>": "BETTERLEAKS",
         "<<TOOL_VERSION>>": "0.0.0",
         "<<TOOL_SHA256>>": "0" * 64,
-        "<<TOOL_REPO>>": "example/gitleaks",
+        "<<TOOL_REPO>>": "example/betterleaks",
+        "<<HOOK_COMMAND>>": commands["pre-commit"],
+        "<<CI_COMMAND>>": commands["ci"],
     }
     _hooks(
         root, _fill(_payload(secrets / "precommit-hook.yaml"), register, "gate-secrets", **scanner)
@@ -512,7 +519,7 @@ def test_before_adopting_the_register_is_mostly_failing(
         assert re.search(rf"^  {control}\s+FAIL", out, re.MULTILINE), control
 
 
-@requires_tool("gitleaks")
+@requires_tool("betterleaks")
 def test_after_adopting_every_local_locus_verifies(
     adopted: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -585,7 +592,7 @@ def test_four_gates_share_one_pre_commit_config_without_overwriting_each_other(
         "register-check-supply-chain",
         "register-check-supply-chain-pre-push",
         "register-check-secrets-pre-push",
-        "gitleaks",
+        "betterleaks",
         "ruff",
         "mypy",
         "tests",
@@ -600,7 +607,7 @@ def test_four_gates_share_one_pre_commit_config_without_overwriting_each_other(
         "register-check-supply-chain": None,
         "register-check-supply-chain-pre-push": ["pre-push"],
         "register-check-secrets-pre-push": ["pre-push"],
-        "gitleaks": None,
+        "betterleaks": None,
         "ruff": None,
         "mypy": None,
         "tests": ["pre-push"],
