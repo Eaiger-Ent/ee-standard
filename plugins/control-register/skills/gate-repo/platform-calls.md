@@ -1,7 +1,7 @@
 # gate-repo — the calls that change platform state
 
 Read by `gate-repo` before Step 2. These are the only three calls the skill makes
-with a method other than `GET`. Each one asks for itself, every time, and an answer
+that change anything. Each one asks for itself, every time, and an answer
 to one is never an answer to another.
 
 | Call | Step | What it changes | Asked as |
@@ -18,7 +18,13 @@ says: same method, same route, same body digest. Anything else, including a
 as redundant, never pass a flag that suppresses it, and never ask them as one
 question with one answer.
 
-A call that is not in this table is a call this skill does not make. If one
+**One `POST` is not in this table, because it changes nothing.** In the pre-flight
+`scripts/read-platform.sh` sends `POST /repos/{owner}/{name}/rulesets` with **no
+body**, to learn whether the token may write rulesets. GitHub has no read for that.
+A ruleset cannot be created from no body, so GitHub refuses it either way: `422`
+when the token is allowed, `403` or `404` when it is not. Never give that call a body.
+
+Any other call that is not in this table is a call this skill does not make. If one
 turns out to be needed, it needs its own row and its own confirmation before it
 is made — adding it silently to a step is how a gate acquires an effect nobody
 reviewed.

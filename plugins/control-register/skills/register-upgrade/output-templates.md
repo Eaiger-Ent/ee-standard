@@ -13,8 +13,22 @@ register-upgrade moved <repo> from <old_ref> to <new_ref>.
   Checker      moved to <new_ref> by /register-install
   Gates        re-run: <names> | none owed
   Verified     register-check -> exit <code> (<what was not verified, or nothing>)
-Pull request: <url>. Review it, and merge it when its CI is green.
+Pull request: <url>. Review it. Merge it only when its CI is green and the
+conformance report reads CI-001 PASS, or UNAVAILABLE (plan) against a limit you
+recorded: the job is also green when CI-001 could not be read.
 Still to check by hand: <each site where the old value was not found, excluding a file that pins by version only, or nothing>.
+```
+
+## Committed, no pull request
+
+```text
+register-upgrade moved <repo> from <old_ref> to <new_ref>, and could not open the pull request.
+  <the Register, Tools, Launcher, Checker, Gates and Verified lines of Upgraded>
+  Committed    <sha> on upgrade/<new_ref>, <pushed | not pushed>
+  Refused      <GitHub's message, and the permission it names | origin is <url>, not a GitHub repository>
+  Cannot verify here  <CI-001 and each other block, with the reason | nothing>
+Next: <the exact git push or gh pr create command, or the pull request page>.
+Do not merge it while CI-001 cannot be verified.
 ```
 
 ## Already current

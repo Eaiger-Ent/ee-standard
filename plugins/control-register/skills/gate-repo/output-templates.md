@@ -56,13 +56,19 @@ gate-repo did not deploy CI-001 in <owner>/<name>.
             (or: applied, then verify exited 1 — the record disagrees with
             the register: <the checker's finding, verbatim>)
 CI-001 does not hold. Nothing was retried with a weaker ruleset.
+Next: <on a 403: give the token `administration: write` at
+  https://github.com/settings/personal-access-tokens, or have an administrator do it>, then
+    grep -v '^[[:space:]]*//' .github/rulesets/default-branch.json |
+      gh api --method <METHOD> "repos/<owner>/<name>/rulesets<or /id for a PUT>" --input -
+  or set the same rules at https://github.com/<owner>/<name>/settings/rules
 ```
 
 ## Aborted
 
-Trigger: A pre-flight stop: no register, or no `administration: write` without a plan limit.
+Trigger: A pre-flight stop: no register, no GitHub remote, or no `administration: write` without a plan limit.
 
 ```text
 gate-repo stopped at <phase>: <reason>. Nothing was written and nothing
-was called.
+was changed.
+<With no GitHub remote:> CI-001 cannot be verified here: origin is <url, or "not set">.
 ```

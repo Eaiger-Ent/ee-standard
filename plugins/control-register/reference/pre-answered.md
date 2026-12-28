@@ -19,7 +19,9 @@ of this rule. An answer covers what was on screen, and nothing else.
 ## `--plan`: report the questions, write nothing
 
 A gate given `--plan` runs its pre-flight and its "report the plan" step, then
-stops. It writes no file, makes no call other than a `GET`, and asks nothing.
+stops. It writes no file, makes no call that changes anything, and asks nothing.
+That means `GET` only, with one exception: `gate-repo` asks whether the token may
+write rulesets with a `POST` that has no body, which GitHub refuses either way.
 It ends with this block, one row per question it would ask:
 
 ```text

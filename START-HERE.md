@@ -1002,7 +1002,24 @@ belong to `lint-md` and `lint-yaml`, which start only when you type them — a
 session cannot run them for you. `/register-adopt` stops while either fails,
 because it pushes before it protects `main`, and the `pre-push` hook it has just
 installed refuses that push until `lint-md`'s `package-lock.json` is committed.
-At the same prompt:
+At the same prompt, first commit what the earlier steps made, so the lint commit
+below holds only lint. `.devcontainer/.gitignore` keeps your secrets file out:
+
+```text
+! git status --short
+! git add -- .devcontainer
+! git commit -m "chore(standard): add the register and the devcontainer"
+```
+
+If it says there is nothing to commit, you have done it already. Next, say which `markdownlint-cli2` every hook must run: the
+one your `package-lock.json` pins. Without this file `lint-md` writes
+`npx --no-install`, which can run another copy, and DOC-001 fails it:
+
+```text
+! test -e .claude/skill-config.yaml || { mkdir -p .claude && printf 'lint-md:\n  invocation: node_modules/.bin/markdownlint-cli2\n' > .claude/skill-config.yaml; }
+```
+
+If you already have that file, add the `lint-md:` key to it instead. Then:
 
 1. `/lint-md` — deploys DOC-001.
 2. `/lint-yaml` — deploys YML-001.
@@ -1015,11 +1032,13 @@ Then commit them without leaving the session — `!` runs a shell command:
 
 ```text
 ! git status --short
-! git add -A && git commit -m "chore(standard): deploy DOC-001 and YML-001"
+! git add -- .claude/skill-config.yaml .claude/settings.json .claude/hooks/md-lint.py .claude/hooks/yaml-lint.py package.json package-lock.json .markdownlint.yaml .markdownlint-cli2.yaml .yamllint.yml .pre-commit-config.yaml .github/workflows .gitignore .devcontainer/devcontainer.json .devcontainer/setup.sh pyproject.toml uv.lock
+! git commit -m "chore(standard): deploy DOC-001 and YML-001"
 ```
 
-Read the status first: it should show only what those three steps wrote. The
-commit stays local; `/register-adopt` pushes it with its own.
+The `add` names what those steps write, and never everything you have. If it says
+a path *did not match any files*, it staged nothing: take that path out and run it
+again. Both commits stay local; `/register-adopt` pushes them with its own.
 
 Then type this at the same prompt:
 
@@ -1074,7 +1093,8 @@ gh pr create --fill
 ```
 
 The branch carries the last commit. Merge the pull request once its
-`register-check` job passes. If no ruleset was applied, `git push` instead.
+`register-check` job passes **and** that job's report reads CI-001 `PASS`. The job
+is also green when CI-001 could not be read, so the colour alone is not enough. If no ruleset was applied, `git push` instead.
 
 **Done when:** `uv run register-check` exits `3` with nothing failing — SEC-003
 stays `UNCLASSIFIED` on your machine for good, and § Your first full report says

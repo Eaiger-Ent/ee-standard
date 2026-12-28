@@ -403,19 +403,23 @@ def resolve(
     environ = os.environ if environ is None else environ
     slug = override or repo.github_slug()
     token = next((environ[name] for name in TOKEN_VARIABLES if environ.get(name)), None)
+    no_target = (
+        "cannot tell which GitHub repository to ask about — the origin remote is "
+        "absent or is not a GitHub URL; name one with --github-repo owner/name"
+    )
     if token is None:
+        # Both reasons when both hold. The token alone sends the reader after a
+        # credential that would change nothing.
         return NoCredentials(
             "no GitHub token in the environment (looked for "
             + ", ".join(TOKEN_VARIABLES)
             + ") — platform state was not read, and nothing here claims it was"
+            + (f". A token alone would not help: {no_target}" if slug is None else "")
         )
     if slug is None:
         # A token with nothing to ask about. Not "no credentials": credentials
         # were offered, and the question could not be formed.
-        return Unresolvable(
-            "cannot tell which GitHub repository to ask about — the origin remote is "
-            "absent or is not a GitHub URL; name one with --github-repo owner/name"
-        )
+        return Unresolvable(no_target)
     if not valid_slug(slug):
         return Unresolvable(
             f"{slug!r} is not a GitHub owner/name — a malformed target would send this "

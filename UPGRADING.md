@@ -28,7 +28,8 @@ Two rows means two copies: keep one, with
 
 ## 2 — Run `/register-upgrade`
 
-Start from your default branch, committed and pulled. Then, in Claude Code:
+Start from your default branch, committed and pulled. The skill fetches first and
+stops if the upgrade is already open or merged. In Claude Code:
 
 ```text
 /register-upgrade
@@ -44,7 +45,9 @@ questions it can ask, and the places it stops, are in the two tables below.
 
 The pull request's body is the plan you confirmed. Its CI conformance run is the
 verdict: it answers the remote checks your laptop cannot. The skill never
-merges, so merging is yours, once that run is green.
+merges, so merging is yours, once that run is green **and** its report reads
+CI-001 as `PASS`, or as `UNAVAILABLE (plan)` against a limit you recorded. The job
+is also green when CI-001 could not be read, so the colour alone is not enough.
 
 ## What it asks you
 
@@ -61,11 +64,13 @@ merges, so merging is yours, once that run is green.
 | It says | Why | What to do |
 | --- | --- | --- |
 | **Blocked**: uncommitted changes | An upgrade on top of other work mixes two changes in one pull request | Commit or stash them, then run it again |
-| **Blocked**: behind its remote | It would plan from a register that is no longer the branch's | `git pull`, then run it again |
-| **Blocked**: `upgrade/<tag>` exists | An earlier run made it | Merge, close or delete that branch and its pull request first |
+| **Blocked**: behind `origin`'s default branch | It would plan from a register that is no longer the branch's, and the upgrade may already be merged | `git pull`, then run it again |
+| **Blocked**: an `upgrade/*` pull request is open | Somebody has an upgrade under way | Finish or close that pull request first |
+| **Blocked**: `upgrade/<tag>` exists, or was merged | An earlier run made it | Merge, close or delete that branch and its pull request first |
 | **Blocked**: the plugin is not the release's copy | Step 1 was skipped, or not reloaded | Run the commands it names, then `/reload-plugins` |
 | **Blocked**: a release file cannot be fetched | The network, or GitHub | Try again, or upgrade by hand: Appendix A |
 | **Already current** | Your register already names the newest release | Nothing |
+| **Committed, no pull request** | Your token may not push or open one, or `origin` is not on GitHub. The plan said so before anything was written | Run the exact command it prints. Do not merge while CI-001 cannot be verified |
 | **Cancelled** | You chose **Cancel** | Nothing was written |
 | **Failed** | A script step, `/register-install` or a gate failed, or the whole register failed | No pull request. Read the failure it shows. Delete the branch and run again once it is fixed |
 

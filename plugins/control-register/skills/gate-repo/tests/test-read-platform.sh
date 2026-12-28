@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests for gate-repo/scripts/read-platform.sh (#1469): what it prints for a successful read,
-# for a 403 that is the plan, for a 403 that is the token, and for a repository it cannot read.
+# for a 403 that is the plan, for a 403 that is the token, for a repository it cannot read, and
+# whether the token may write rulesets.
 #
 # gh is a stub on PATH that answers from fixture files. The plan-limit 403 is the response
 # GitHub gave for this repository's own rulesets read, headers trimmed to the ones read.
@@ -17,17 +18,23 @@ fail=0
 
 mkdir -p "$SANDBOX/bin"
 # The stub serves  gh api <path> --jq <expr>  from <key>.jq and  gh api -i <path>  from <key>.i,
-# where <key> is the last path segment. A .i whose status line is not 200 exits 1, as gh does.
+# where <key> is the last path segment, and  gh api -i <path> -X POST  from <key>.post. A POST
+# with any further argument would carry a body, so the stub fails it. A .i whose status line is not 200 exits 1, as gh does.
 cat > "$SANDBOX/bin/gh" <<'STUB'
 #!/usr/bin/env bash
 [ "$1" = api ] || exit 9
 shift
 if [ "$1" = -i ]; then mode=i; path=$2; else mode=jq; path=$1; fi
 key=${path##*/}
+if [ "$mode" = i ] && [ "${3:-}" = -X ]; then
+  [ "$#" -eq 4 ] && [ "$4" = POST ] || { echo "stub: a write with a body" >&2; exit 9; }
+  echo "$path" >> "$FIXTURES/posts"
+  mode=post
+fi
 f="$FIXTURES/$key.$mode"
 [ -f "$f" ] || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }
 cat "$f"
-if [ "$mode" = i ]; then read -r first < "$f"; case "$first" in *" 200"*) ;; *) exit 1 ;; esac; fi
+if [ "$mode" != jq ]; then read -r first < "$f"; case "$first" in *" 200"*) ;; *) exit 1 ;; esac; fi
 if [ "$mode" = jq ] && [ -f "$f.fail" ]; then exit 1; fi
 exit 0
 STUB
@@ -100,6 +107,36 @@ expect_line "a 403 without the upgrade message is not a plan limit" "PLAN_LIMIT=
 expect_line "and its message is reported for the scope check" \
   "RULESETS_MESSAGE=Resource not accessible by personal access token"
 expect_line "a protection read with no response at all is unread" "LEGACY_PROTECTION=unread (none )"
+
+# ---------- whether the token may write rulesets -------------------------------------
+scope() { # <name> <status line> <message> <wanted TOKEN_SCOPE>
+  fixtures
+  printf 'HTTP/2.0 200 OK\r\n\r\n[]' > "$SANDBOX/fx/rulesets.i"
+  echo '[]' > "$SANDBOX/fx/rulesets.jq"
+  printf 'HTTP/2.0 %s\r\n\r\n{"message":"%s"}' "$2" "$3" > "$SANDBOX/fx/rulesets.post"
+  run widgets acme
+  expect_rc   "$1: exits 0" 0
+  expect_line "$1" "TOKEN_SCOPE=$4"
+}
+# The message GitHub gave for this repository on 2026-12-28.
+scope "a 422 means the token may write" "422 Unprocessable Entity" \
+  'Invalid request.\n\nInvalid input: data cannot be null.' "yes"
+scope "a 403 means it may not" "403 Forbidden" \
+  "Resource not accessible by personal access token" \
+  "no (Resource not accessible by personal access token)"
+scope "a rate limit is not an answer about the token" "403 Forbidden" \
+  "You have exceeded a secondary rate limit" \
+  "unknown (403 You have exceeded a secondary rate limit)"
+scope "a 404 on a readable repository means it may not" "404 Not Found" "Not Found" "no (404 Not Found)"
+scope "any other status is unknown, not no" "502 Bad Gateway" "Server Error" "unknown (502 Server Error)"
+
+fixtures
+printf 'HTTP/2.0 403 Forbidden\r\n\r\n{"message":"Upgrade to GitHub Pro or make this repository public to enable this feature."}' \
+  > "$SANDBOX/fx/rulesets.i"
+run widgets acme
+expect_line "a plan limit leaves the token unasked" "TOKEN_SCOPE=unknown (the plan refuses rulesets)"
+if [ -e "$SANDBOX/fx/posts" ]; then echo "FAIL: it sent a POST under a plan limit"; fail=1
+else echo "PASS: it sends no POST under a plan limit"; fi
 
 # ---------- a repository it cannot read ---------------------------------------------
 fixtures
