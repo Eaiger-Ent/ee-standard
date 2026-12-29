@@ -2505,8 +2505,8 @@ register, so a control appears whether or not anything deployed it, and the
 summary's *owed* count never includes it. Each row gives the skill version its
 stamps record and the version Claude Code has installed. When the installed one
 is newer, a `→` line names the command. `UNRECORDED` means no stamp names the
-control. That is expected, because neither skill writes a stamp, so this report
-cannot tell whether one has run. `uv run register-check run --control <ID>` can.
+control: nothing deployed it, it was wired by hand, or the release that deployed
+it wrote no stamp, as `lint-yaml` once did not. This report cannot tell which. `uv run register-check run --control <ID>` can.
 
 **A gate's version is not in that list.** The plugin's version moves for
 documentation fixes and trigger-phrase releases, and all eight skills share it,
@@ -2958,9 +2958,9 @@ listed under *Deployed by a skill this plugin does not ship*. The list comes fro
 deployed, so a control appears there even if nothing ever deployed it. `0 owed`
 in the summary line does not include them. Each row shows the skill version its
 stamps record and the version you have installed, and a `→` line when the
-installed version is newer. `UNRECORDED` means no stamp names the control, and
-that is normal: neither skill writes a stamp, so the report cannot tell whether
-it has run.
+installed version is newer. `UNRECORDED` means no stamp names the control: it
+was never deployed, was wired by hand, or was deployed by a release that wrote
+no stamp. Run the skill, and it writes one.
 
 Each skill named there is a plugin of its own: `lint-md` deploys DOC-001 and
 `lint-yaml` deploys YML-001. For each one, `claude plugin list` shows whether it
