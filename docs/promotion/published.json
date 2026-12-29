@@ -22,7 +22,7 @@
     },
     "skills/gate-*/SKILL.md": {
       "stance": "owed-upstream",
-      "why": "Each gate runs the checker as the register's invocation, from reference/run-the-checker.md, where it ran a bare register-check that is not on PATH. gate-repo also reads TOKEN_SCOPE from its script and names the next step on a refusal. The docs/02-skill-family.md link and the staging line's wrap differ by design, as for register-variance. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633). gate-secrets also carries ADR 0071, which is not submitted yet; see its own entries below."
+      "why": "Each gate runs the checker as the register's invocation, from reference/run-the-checker.md, where it ran a bare register-check that is not on PATH. gate-repo also reads TOKEN_SCOPE from its script and names the next step on a refusal. The docs/02-skill-family.md link and the staging line's wrap differ by design, as for register-variance. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633). gate-secrets also carries ADR 0071, submitted 2026-12-29 as incubator#1637; see its own entries below."
     },
     "skills/register-[aiu]*/SKILL.md": {
       "stance": "owed-upstream",
@@ -74,31 +74,31 @@
     },
     "skills/gate-secrets/README.md": {
       "stance": "owed-upstream",
-      "why": "ADR 0071: SEC-001's scanner is Betterleaks v2, and the gate writes the register's whole command at each locus. Written 2026-12-28 and not submitted: it follows incubator#1628, which changes the same skill. No register release naming Betterleaks is tagged until it ships."
+      "why": "ADR 0071: SEC-001's scanner is Betterleaks v2, and the gate writes the register's whole command at each locus. Submitted 2026-12-29 as incubator#1637, on top of incubator#1628, which changes the same skill. No register release naming Betterleaks is tagged until it ships."
     },
     "skills/gate-secrets/examples.md": {
       "stance": "owed-upstream",
-      "why": "ADR 0071: SEC-001's scanner is Betterleaks v2, and the gate writes the register's whole command at each locus. Written 2026-12-28 and not submitted: it follows incubator#1628, which changes the same skill. No register release naming Betterleaks is tagged until it ships."
+      "why": "ADR 0071: SEC-001's scanner is Betterleaks v2, and the gate writes the register's whole command at each locus. Submitted 2026-12-29 as incubator#1637, on top of incubator#1628, which changes the same skill. No register release naming Betterleaks is tagged until it ships."
     },
     "skills/gate-secrets/deploys.json": {
       "stance": "owed-upstream",
-      "why": "ADR 0071: SEC-001's scanner is Betterleaks v2, and the gate writes the register's whole command at each locus. Written 2026-12-28 and not submitted: it follows incubator#1628, which changes the same skill. No register release naming Betterleaks is tagged until it ships."
+      "why": "ADR 0071: SEC-001's scanner is Betterleaks v2, and the gate writes the register's whole command at each locus. Submitted 2026-12-29 as incubator#1637, on top of incubator#1628, which changes the same skill. No register release naming Betterleaks is tagged until it ships."
     },
     "skills/gate-secrets/scanner-commands.md": {
       "stance": "owed-upstream",
-      "why": "ADR 0071: SEC-001's scanner is Betterleaks v2, and the gate writes the register's whole command at each locus. Written 2026-12-28 and not submitted: it follows incubator#1628, which changes the same skill. No register release naming Betterleaks is tagged until it ships."
+      "why": "ADR 0071: SEC-001's scanner is Betterleaks v2, and the gate writes the register's whole command at each locus. Submitted 2026-12-29 as incubator#1637, on top of incubator#1628, which changes the same skill. No register release naming Betterleaks is tagged until it ships."
     },
     "skills/gate-secrets/templates/*.yaml": {
       "stance": "owed-upstream",
-      "why": "ADR 0071: SEC-001's scanner is Betterleaks v2, and the gate writes the register's whole command at each locus. Written 2026-12-28 and not submitted: it follows incubator#1628, which changes the same skill. No register release naming Betterleaks is tagged until it ships."
+      "why": "ADR 0071: SEC-001's scanner is Betterleaks v2, and the gate writes the register's whole command at each locus. Submitted 2026-12-29 as incubator#1637, on top of incubator#1628, which changes the same skill. No register release naming Betterleaks is tagged until it ships."
     },
     "templates/devcontainer/setup.sh": {
       "stance": "owed-upstream",
-      "why": "One comment names the secret scanner, which ADR 0071 changed. Written 2026-12-28 and not submitted."
+      "why": "One comment names the secret scanner, which ADR 0071 changed. Submitted 2026-12-29 as incubator#1637."
     },
     "templates/sweep/conformance-sweep.yml": {
       "stance": "owed-upstream",
-      "why": "One comment names the secret scanner, which ADR 0071 changed. Written 2026-12-28 and not submitted."
+      "why": "One comment names the secret scanner, which ADR 0071 changed. Submitted 2026-12-29 as incubator#1637."
     },
     "skills/gate-supply-chain/templates/package-manager-step.yaml": {
       "stance": "owed-upstream",
@@ -106,11 +106,11 @@
     },
     "templates/devcontainer/devcontainer.json": {
       "stance": "owed-upstream",
-      "why": "The base image digest moves to the build of 2026-11-20, and the text no longer says Dependabot updates it. Written 2026-12-28 and not submitted."
+      "why": "The base image digest moves to the build of 2026-11-20, and the text no longer says Dependabot updates it. Submitted 2026-12-29 as incubator#1637."
     },
     "templates/devcontainer/README.md": {
       "stance": "owed-upstream",
-      "why": "The base image digest moves to the build of 2026-11-20, and the text no longer says Dependabot updates it. Written 2026-12-28 and not submitted."
+      "why": "The base image digest moves to the build of 2026-11-20, and the text no longer says Dependabot updates it. Submitted 2026-12-29 as incubator#1637."
     },
     "evals/*": {
       "stance": "by-design",
