@@ -104,6 +104,14 @@
       "stance": "owed-upstream",
       "why": "One comment names the secret scanner, which ADR 0071 changed. Written 2026-12-28 and not submitted."
     },
+    "templates/devcontainer/devcontainer.json": {
+      "stance": "owed-upstream",
+      "why": "The base image digest moves to the build of 2026-11-20, and the text no longer says Dependabot updates it. Written 2026-12-28 and not submitted."
+    },
+    "templates/devcontainer/README.md": {
+      "stance": "owed-upstream",
+      "why": "The base image digest moves to the build of 2026-11-20, and the text no longer says Dependabot updates it. Written 2026-12-28 and not submitted."
+    },
     "evals/*": {
       "stance": "by-design",
       "why": "ADR 0067 rule 7: the eval suite lives below the plugin so claude plugin eval finds it, and does not ship. Recorded until the incubator decides whether it wants the suite."

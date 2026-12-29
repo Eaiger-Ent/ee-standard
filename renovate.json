@@ -16,7 +16,10 @@
     "cover either. Its value is a bare line rather than a pin beside a tool",
     "name, so the annotation carries the datasource and the file pattern",
     "carries the rest — the same shape as the two literals, one field further",
-    "apart."
+    "apart.",
+    "The last is the devcontainer's base image. Dependabot's `devcontainers`",
+    "ecosystem updates features and not the image, so its digest is ours to",
+    "watch. Both files that pin it move in one proposal."
   ],
   "enabledManagers": ["custom.regex"],
 
@@ -56,10 +59,29 @@
         "# renovate: datasource=(?<datasource>github-releases) depName=(?<depName>\\S+)\\s+version:\\s*\"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
       ],
       "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "description": "The devcontainer's base image, here and in the adopter template",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.devcontainer/devcontainer\\.json$/",
+        "/^plugins/control-register/templates/devcontainer/devcontainer\\.json$/"
+      ],
+      "matchStrings": [
+        "\"image\":\\s*\"(?<depName>[^\":@\\s]+):(?<currentValue>[^\"@\\s]+)@(?<currentDigest>sha256:[0-9a-f]{64})\""
+      ],
+      "datasourceTemplate": "docker"
     }
   ],
 
   "packageRules": [
+    {
+      "description": "No CI job builds the devcontainer",
+      "matchPackageNames": ["mcr.microsoft.com/devcontainers/base"],
+      "prBodyNotes": [
+        "**CI does not build the devcontainer, so a green run says nothing about this image.** Check out this branch, rebuild the container, and run `.devcontainer/check-auth.sh` before merging."
+      ]
+    },
     {
       "description": "uv ships checksums this PR cannot update",
       "matchPackageNames": ["uv"],

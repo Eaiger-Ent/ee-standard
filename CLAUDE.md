@@ -93,6 +93,7 @@ The failing test names the command. What each kind of bump owes:
 | Any change to `controls.yaml`, including a Renovate tool bump | `uv run register-check publish` (`controls.published.yaml`) |
 | `uv` (Renovate) | Both digests: `tools.uv.sha256` and `checksums.also` in `controls.yaml`, and the two in `.devcontainer/setup.sh`, from the release's `uv-<arch>-unknown-linux-gnu.tar.gz.sha256`, checked against its `sha256.sum`. Then `register-check publish` |
 | `betterleaks` (Renovate) | The digests the PR body lists, then `register-check publish` |
+| The devcontainer base image (Renovate) | Nothing to regenerate, but CI does not build it: rebuild the container on the branch and run `.devcontainer/check-auth.sh` before merging |
 | `ruff` (Dependabot, `uv.lock`) | `uv run python scripts/craft_publish.py`: the Craft manifest records the ruff version its profiles were read from |
 
 Then, on the bot's branch, merged with `main`: `uv run pytest` and
