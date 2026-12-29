@@ -25,7 +25,9 @@ release, in one command, and ends in one pull request.
    before it writes anything. If the token cannot open a pull request, the plan
    says so, and you get the pushed branch and the exact command instead.
 
-## Why a script does half of it
+## Approach
+
+### Why a script does half of it
 
 Steps 3, 4 and 6 are decided by `scripts/upgrade.py`, not by the model. Which
 hunks apply, which files repeat a version, and which launcher files are
@@ -37,6 +39,12 @@ releases.
 The model's part is what a script cannot do: ask you about a conflict, run the
 gates and `/register-install`, and open the pull request.
 
+### Why the remote and the token are read first
+
+A checkout behind `origin` plans an upgrade that may already be merged, and a token
+that cannot open a pull request is found at the last step, after everything is
+written. Both are cheap to ask first, and asking changes nothing.
+
 ## Running it
 
 ```text
@@ -45,7 +53,12 @@ gates and `/register-install`, and open the pull request.
 
 Update the plugin first. The skill tells you how if you have not.
 
-## Decisions
+## References
+
+- [`git merge-file`](https://git-scm.com/docs/git-merge-file), the three-way merge the
+  script runs on `controls.yaml`.
+- [Permissions required for fine-grained personal access tokens](https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens),
+  which is what a `403` from the pull-request check is about.
 
 ADR 0069 in the standard's repository is the decision this skill implements, and
 `docs/04-build-plan.md` Phase 17 is its criteria.

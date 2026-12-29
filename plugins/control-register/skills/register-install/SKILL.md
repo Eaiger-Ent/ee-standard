@@ -186,7 +186,9 @@ grep -n 'register-check' "$REPO"/pyproject.toml || echo ABSENT
 Three states, and they are not the same:
 
 - **Absent** — nothing to replace; this is an install.
-- **Pinned to this ref** — nothing to do. Say so and stop at Step 4's verify.
+- **Pinned to this ref** — no install is owed. Skip Step 3, then do Steps 4 and 5: a
+  Conformance step an earlier run deferred lands here. Ask at Step 2 only if Step 5
+  would write.
   Re-running must be safe, and a no-op that reports success is not the same as a
   no-op that reports having done something.
 - **Pinned to another ref** — this is an *upgrade*, and the plan says which ref
@@ -259,7 +261,7 @@ can fail after writing one of them. The next step is the first row that matches:
 | The tag or ref does not exist | Correct `ref:` under `tools.register-check.install` in the register |
 | The repository cannot be reached, or needs a credential | Run `git ls-remote <repository>` and fix what it reports: the network, or the sign-in |
 | The Python floor below | The question below |
-| Anything else | Fix what the last error line names, then run the same command by hand. Name that line |
+| Anything else | Fix what the last error line names. Name that line |
 
 **One failure is the repository's, not the address's: a Python floor below the
 checker's.** uv refuses when `requires-python` admits a version the checker
@@ -292,7 +294,8 @@ cd "$REPO" && <INVOCATION> --version
 from some other copy (ADR 0020): read `${CLAUDE_PLUGIN_ROOT}/reference/run-the-checker.md`.
 
 If it fails, emit **Failed** with that command and its output. The pin is written and
-does not run, which is not an install.
+does not run, which is not an install. The one next step is to fix what the last
+error line names. Name that line.
 
 Then confirm the lockfile carries it:
 
@@ -360,11 +363,20 @@ register-install added register-check @ git+<repository>@<ref> to <repo>.
 Not committed.
 ```
 
-**Already present:**
+**Already present** — and Step 5 wrote nothing, because the step is there or is deferred:
 
 ```text
 register-install found register-check already pinned to <ref> in <repo>.
 Nothing was written. Verified: <runner> register-check --version → <version>.
+```
+
+**Conformance step written** — the pin was already there, and Step 5 wrote the step:
+
+```text
+register-install found register-check already pinned to <ref> in <repo>, and wrote the Conformance step.
+  verified:    <runner> register-check --version → <version>
+  conformance: <workflow>, job <id> — the whole register, last step
+Not committed.
 ```
 
 **Upgraded:**
@@ -386,12 +398,12 @@ Not committed. Revert <manifest> to undo, or fix the above and re-run.
 **Failed** — Step 3's command did not complete, or Step 4's `--version` failed:
 
 ```text
-register-install could not install register-check in <repo>.
+register-install failed in <repo>: <register-check could not be installed | register-check is installed and does not run>.
   command: <the command, exactly as run>
   exit:    <code>
   changed: <nothing | the manifest or lockfile it left modified, and the git restore that undoes it>
   output:
-<the package manager's output, verbatim>
+<the command's output, verbatim>
 Next: <the one next step>, then /register-install again.
 ```
 

@@ -53,8 +53,7 @@ committed or pushed before Step 6.
 ## Failed
 
 Trigger: a gate, or `register-install` at row 5a, reported a failure and the sequence
-stopped; or Step 5 exited `2`, or `1` on a control that is not **dispatch elsewhere**
-and names none.
+stopped; or Step 5 exited `2`, or `1` on anything `SKILL.md` Step 6's exception does not name.
 
 ```text
 register-adopt stopped at <gate>: <the failing block, verbatim>.
@@ -70,7 +69,9 @@ the first line with:
 ```text
 <n> gates ran; their work is committed as <sha> and is not pushed: <GitHub's message>.
 gate-repo did not run, so the default branch is not protected.
-Next: <the exact git push command>, once the token has <permission>, then /register-adopt again.
+Next: <the token was refused: the exact git push command, once the token has <permission> |
+  the branch is already protected: git push origin HEAD:refs/heads/adopt/finish, then a pull
+  request from it>, then /register-adopt again.
 ```
 
 When the stop is at `gate-repo`, or at Step 5 after it, the earlier gates' work was
@@ -92,13 +93,13 @@ register-adopt showed the plan and wrote nothing.
 ## Blocked
 
 Trigger: a stop before Step 2 — `register-install` did not install the checker, the
-register is missing or fails to load, `--repo` is not a git repository, the checkout is
-behind its remote, an `upgrade/*` pull request is open, or a stamp claims a contract ahead of the installed gate.
+register is missing or fails to load, `--repo` is not a git repository, the fetch
+failed, the checkout is behind its remote, an `upgrade/*` pull request is open, or a stamp claims a contract ahead of the installed gate.
 
 ```text
 register-adopt stopped before planning: <the cause, and the checker's or loader's message verbatim>.
 Nothing has been written, committed or pushed.
-Next: <the act that clears it — fix the register, run in a git repository, update the checkout, finish the open upgrade, or report the AHEAD stamp>.
+Next: <the act that clears it — fix the register, run in a git repository, fix what git reported, update the checkout, finish the open upgrade, or report the AHEAD stamp>.
 ```
 
 When `/register-install` did not install the checker, print its own block and add

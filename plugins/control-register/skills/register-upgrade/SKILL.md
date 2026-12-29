@@ -90,7 +90,7 @@ Run it again with `--json` and keep that output: the steps below read it.
 | Exit | Meaning | What to do |
 | --- | --- | --- |
 | `0` | A plan | Go on |
-| `1` | The installed plugin is not the release's copy | Emit **Blocked**, quoting the script's line, which names the command that updates the plugin. A skill cannot update the plugin it is running from |
+| `1` | A stop the script names on its `STOP:` line, or a plugin that is not the release's copy | Emit **Blocked**, quoting the line. For the plugin, it names the update command: a skill cannot update the plugin it runs from. For a missing register, name `/register-adopt`. For anything else, name the manual route in `docs/08-adopting.md` |
 | `2` | A release file could not be read | Emit **Blocked** with the error. Name the manual route in `docs/08-adopting.md` |
 
 **If `register` is `current`**, the repository is already on the release. Emit
@@ -107,14 +107,20 @@ git -C "$REPO" ls-remote --exit-code --heads origin "upgrade/$NEW_REF"
 
 Either exiting `0` means the branch exists. A branch deleted after its merge does
 not show there, so look in Step 0's list too: a **merged** pull request from
-`upgrade/<new_ref>` means the work is done, or was done and undone. Emit
-**Blocked** and name it either way.
+`upgrade/<new_ref>` means the work was done and then undone, since Step 0 found this
+checkout current and the register is still on the old release. Emit **Blocked**, name
+it, and name the manual route in `docs/08-adopting.md`: a person decides whether to
+redo what somebody reverted.
 
 **If `plugin.status` is `unmatchable`**, the plugin came from the `ee-skills`
 marketplace, which numbers releases separately, so the script cannot tell which
 release it is. Ask via **AskUserQuestion**: *"Your control-register plugin is
 `<installed>` from ee-skills, which can't be matched to a release. Upgrade to
 `<new_ref>` anyway?"* Options: **Upgrade anyway** / **Cancel**.
+
+**Then ask what the token can do**, before any gate is planned: do § 2 of
+`check-the-remote.md`, or § 4 if `origin` is not on GitHub. Step 3 shows the
+answer.
 
 **Then ask what is owed.** These read the repository as it is now, and change
 nothing:
@@ -128,14 +134,12 @@ below: read `${CLAUDE_PLUGIN_ROOT}/reference/run-the-checker.md`.
 
 Every gate with a `→` line is owed a run. Dispatch each owed gate with `--plan`,
 as `register-adopt` does, and keep its `QUESTIONS` block
-(`${CLAUDE_PLUGIN_ROOT}/reference/pre-answered.md`). A skill listed under
+(`${CLAUDE_PLUGIN_ROOT}/reference/pre-answered.md`). **Plan `gate-repo` as not
+dispatched**, with the reason, if `origin` is not on GitHub or its `--plan` stops
+on a missing permission. A skill listed under
 *Deployed by a skill this plugin does not ship* with a `→` line, such as
 `lint-md` for DOC-001 or `lint-yaml` for YML-001, is owed a run too. It belongs
 to another plugin and asks its own questions.
-
-**Then ask what the token can do**, before anything is written: do § 2 of
-`check-the-remote.md`, or § 4 if `origin` is not on GitHub. Step 3 shows the
-answer.
 
 ## Step 2 — Answer each conflict
 
@@ -169,7 +173,7 @@ Print one plan, in plain English, in this order:
 4. **Launcher files:** each one and what happens to it. An edited copy is kept,
    and its diff is shown.
 5. **The checker:** "moved to `<new_ref>` by `/register-install`".
-6. **Gates owed a run:** each gate's `QUESTIONS` rows, numbered, with the answer
+6. **Gates owed a run:** any planned as not dispatched, with the reason, then each other gate's `QUESTIONS` rows, numbered, with the answer
    each will get, as `register-adopt` shows them.
 7. **Other plugins' skills owed a run:** each by name. They ask their own
    questions. If `/lint-md` is one, say whether 4d adds its key to
@@ -232,13 +236,18 @@ Never rewrite a stamp yourself, with `sed` or by any other edit: a gate's
 contract moves because its output changed, and a stamp moved without the gate
 claims an output nobody wrote. `register-check deployments` then reads
 `CURRENT` about a deployment that did not happen, and nothing downstream can
-tell. If a gate cannot be dispatched, emit **Failed** and name it.
+tell. If a gate the plan did not list as not dispatched
+cannot be dispatched, emit **Failed** and name it.
 
 **4d. Each other plugin's skill owed a run**, such as `/lint-md` or
 `/lint-yaml`. They ask their own questions. **Before `/lint-md`**, make sure
 `.claude/skill-config.yaml` has `lint-md:` with `invocation:` set to the register's
 `tools.markdownlint-cli2.invocation`. Add that one key if it is missing, and keep
 the rest of the file. Without it `lint-md` writes `npx`, which DOC-001 fails.
+
+A session cannot start `/lint-md` or `/lint-yaml` itself. Print the ones owed, ask the
+person to type them, and wait. Go on to Step 5 once each has run. If the person
+declines one, say in the report that it is still owed.
 
 ## Step 5 — Verify
 
@@ -259,13 +268,13 @@ cd "$REPO" && <INVOCATION> --repo "$REPO"
 | Exit | Meaning | What to say |
 | --- | --- | --- |
 | `0` | Every applicable control verified and clean | Upgraded and verified |
-| `1` | A verified violation | **Failed.** Show every failing block verbatim, and do not open a pull request |
+| `1` | A verified violation, other than as below | **Failed.** Show every failing block verbatim, and do not open a pull request |
 | `2` | Usage error | Nothing was verified. Fix the invocation |
 | `3` | Nothing failed, something could not be verified | Upgraded at the local loci. Name each unverified block. Locally this is expected: SEC-003's remote blocks answer only in CI |
 
 **One exit `1` is not a failed upgrade.** If CI-001 is the only failure, and
-`origin` is not on GitHub, no gate could have deployed it: go on to Step 6 and
-report the `FAIL` with that reason.
+the plan listed `gate-repo` as not dispatched, no gate could have deployed it: go
+on to Step 6 and report the `FAIL` with that reason.
 
 Then run the `deployments` command from Step 1 again. The launcher files the plan took
 read `CURRENT`, and no gate the plan ran is still owed.
@@ -308,7 +317,7 @@ matches:
 | **Upgraded** | Step 5 exited `0` or `3`, and the pull request is open |
 | **Committed, no pull request** | Step 5 exited `0` or `3`, or `1` as it allows, and GitHub refused the push or the pull request, or `origin` is not on GitHub |
 | **Already current** | The repository's `ref:` is already the release |
-| **Failed** | The script's `apply`, `/register-install` or a gate failed, or Step 5 exited `1` or `2` |
+| **Failed** | The script's `apply`, `/register-install` or a gate failed, or Step 5 exited `2`, or `1` other than as it allows |
 | **Cancelled** | **Cancel** at Step 1 or Step 3 |
 | **Blocked** | A stop at Step 0 or Step 1, before anything was written |
 
@@ -316,10 +325,11 @@ matches:
 
 | Condition | Action |
 | --- | --- |
+| `gate-repo` is owed and cannot run here | Plan it as not dispatched, with the reason. Name it in the report as still owed |
 | Uncommitted changes in the repository | **Blocked.** Ask the person to commit or stash them first |
 | The checkout is behind `origin`'s default branch | **Blocked.** Ask the person to pull first. Do not pull for them |
 | An `upgrade/*` pull request is open | **Blocked.** Name it and its URL |
-| `upgrade/<new_ref>` already exists, or its pull request was merged | **Blocked.** Name it, and say whether its pull request is open or merged |
+| `upgrade/<new_ref>` already exists, or its pull request was merged | **Blocked.** Name it, and say whether its pull request is open or merged. If it was merged and undone, name the manual route |
 | The plugin is not the release's copy | **Blocked**, naming the update command the script prints |
 | A release file cannot be fetched | **Blocked**, naming the manual route |
 | A conflict in the register | Ask the person. Never choose a side |
@@ -328,7 +338,7 @@ matches:
 | `apply` exits `1` | **Failed.** Do not finish its work by hand |
 | The push or the pull request gets a `403` | **Committed, no pull request**, with the exact command and the missing permission. Do not retry |
 | A gate fails | Stop the sequence. Do not run the gates after it |
-| Step 5 exits `1`, other than on CI-001 alone where `origin` is not on GitHub | **Failed.** Do not commit or open a pull request |
+| Step 5 exits `1`, other than on CI-001 alone where the plan listed `gate-repo` as not dispatched | **Failed.** Do not commit or open a pull request |
 
 ## Idempotency
 

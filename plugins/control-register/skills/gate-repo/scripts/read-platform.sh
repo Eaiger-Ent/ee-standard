@@ -24,9 +24,11 @@
 #
 # TOKEN_SCOPE says whether the token may write rulesets. GitHub has no read for that, so it
 # is asked with a POST that has NO BODY. GitHub cannot create a ruleset from no body, so it
-# refuses either way: 422 when the token is allowed, 403 or 404 when it is not. The 422 was seen on
-# 2026-12-28. Never add a body to that call. It is not made when the plan is already the
-# refusal, because the answer would be about the plan.
+# refuses either way: 422 when the token is allowed, 403 or 404 when it is not. The 422 was
+# seen on 2026-12-28. The 403 was seen on 2026-12-29 from a read-only token, so GitHub checks
+# the permission before the body. Never add a body to that call. It is not made when the plan
+# is already the refusal, and a plan refusal of the POST itself is unknown, not no: either
+# way the answer is about the plan.
 #
 # Nothing here changes the platform or the working directory.
 set -euo pipefail
@@ -39,8 +41,8 @@ owner=$1 name=$2
 repo="repos/$owner/$name"
 plan_limit_message="Upgrade to GitHub Pro or make this repository public"
 
-# One call with the response head kept, a GET unless more arguments say otherwise, so a refusal can be told apart by its body and
-# headers rather than its status. Sets STATUS, ACCEPTED, MESSAGE and BODY.
+# One call with the response head kept, a GET unless more arguments say otherwise, so a
+# refusal can be told apart by its body and headers rather than its status. Sets STATUS, ACCEPTED, MESSAGE and BODY.
 read_with_head() {
   local raw head
   raw=$(gh api -i "$@" 2>/dev/null) || true
@@ -81,6 +83,7 @@ else
   read_with_head "$repo/rulesets" -X POST
   case "$STATUS:$MESSAGE" in
     422:*) echo "TOKEN_SCOPE=yes" ;;
+    403:*"$plan_limit_message"*) echo "TOKEN_SCOPE=unknown (403 $MESSAGE)" ;;
     403:*"rate limit"*) echo "TOKEN_SCOPE=unknown (403 $MESSAGE)" ;;
     403:*) echo "TOKEN_SCOPE=no ($MESSAGE)" ;;
     # The repository was readable a moment ago, so a 404 is GitHub hiding a write.

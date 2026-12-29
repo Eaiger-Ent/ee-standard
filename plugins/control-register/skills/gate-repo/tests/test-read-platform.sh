@@ -127,6 +127,9 @@ scope "a 403 means it may not" "403 Forbidden" \
 scope "a rate limit is not an answer about the token" "403 Forbidden" \
   "You have exceeded a secondary rate limit" \
   "unknown (403 You have exceeded a secondary rate limit)"
+scope "a plan refusal of the POST is not an answer about the token" "403 Forbidden" \
+  "Upgrade to GitHub Pro or make this repository public to enable this feature." \
+  "unknown (403 Upgrade to GitHub Pro or make this repository public to enable this feature.)"
 scope "a 404 on a readable repository means it may not" "404 Not Found" "Not Found" "no (404 Not Found)"
 scope "any other status is unknown, not no" "502 Bad Gateway" "Server Error" "unknown (502 Server Error)"
 

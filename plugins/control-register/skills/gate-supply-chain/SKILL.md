@@ -86,7 +86,7 @@ cd "$REPO" && <INVOCATION> --repo "$REPO" --register "$REGISTER" explain SUP-001
 ```
 
 `<INVOCATION>`, here and at the verify, is the register's: read `${CLAUDE_PLUGIN_ROOT}/reference/run-the-checker.md`.
-If this fails, stop and show the error. A register that does not load cannot be
+If this fails, stop, show the error, and say which of that page's two causes it is. A register that does not load cannot be
 the authority for anything, and every step below reads it.
 
 Then read `ecosystems:` and `tools:` directly. For **each ecosystem whose
@@ -252,49 +252,14 @@ only a directory matching a glob in SUP-002's
 `dependency_update_config_covers_all_ecosystems` block, `args.exclude_directories`,
 and say which you skipped: the register decided those, not this skill.
 
-**Lockfiles that must move together share one entry.** When two directories of
-one ecosystem pin the same package and the repository holds them identical (a
-template's copy of a lockfile, checked against the one in use), one proposal
-per directory would leave each pull request failing until someone combined them
-by hand. Write those directories as one entry, with `directories:` in place of
-`directory:` and a group matching every dependency. The group needs
-`group-by: dependency-name`: without it Dependabot still opens one pull request
-per directory. The paths below are placeholders for the two directories the
-repository holds identical:
-
-```yaml
-  - package-ecosystem: npm
-    directories: [/.devcontainer, /<the directory holding the copy>]
-    groups:
-      together:
-        patterns: ["*"]
-        group-by: dependency-name
-    schedule:
-      interval: weekly
-```
+**Read `${CLAUDE_SKILL_DIR}/dependency-update-rules.md` and apply it.** It holds the rules for
+lockfiles that move together, an existing config, two bots, and the two entries that are
+not package ecosystems.
 
 Whether two directories move together is a fact about the repository, not
 something to infer from file names. Ask via **AskUserQuestion** when two
 directories of one ecosystem pin the same package. *Answerable from the plan:
 `choice`, subject `lockfiles that move together`.*
-
-- **`UPDATE_STATE` shows a config covering every ecosystem and directory:**
-  stamp it, and say it was adopted.
-- **`UPDATE_STATE` shows a config missing an ecosystem or a directory:** add
-  only the missing entries. Do not reformat the file — a wholesale rewrite makes this gate's
-  change unreviewable.
-- **Two bots configured:** leave both. A repository may run Dependabot for the
-  ecosystems it understands and Renovate for what it cannot reach — a version
-  literal in a shell script has no Dependabot manager. Check they do not overlap
-  and say so; duplicate proposals for one ecosystem are noise a reviewer learns
-  to ignore, which is how a real proposal gets ignored too.
-
-Two entries are not package ecosystems and are added by repository feature
-rather than by manifest: `github-actions` for a repository with workflows, and
-`devcontainers` for one with a devcontainer. The checker requires both where the
-feature is present. They are what keep SUP-003's SHA pins and DEV-001's digest
-pins current — **a pin nothing updates rots at a known version**, which is a
-different failure from an unpinned one and not a better one.
 
 **Installing the bot is not this skill's act.** A configuration file is
 needed but does nothing alone: Dependabot needs enabling on the repository, and
@@ -372,7 +337,8 @@ SUP-003 gate that could never have failed it.
 
 ## Step 5 — Verify, through the checker and not otherwise
 
-Stage what you wrote first: read `${CLAUDE_PLUGIN_ROOT}/reference/stage-what-you-wrote.md` (`plugins/control-register/reference/` in the standard's repository when that is unset) and do what it says, including the one `Staged for the verify:` line it tells you to print. <!-- markdownlint-disable-line MD013 -->
+Stage what you wrote first: read `${CLAUDE_PLUGIN_ROOT}/reference/stage-what-you-wrote.md`
+(`plugins/control-register/reference/` in the standard's repository when that is unset) and do what it says, including the one `Staged for the verify:` line it tells you to print.
 
 ```bash
 cd "$REPO" && <INVOCATION> --repo "$REPO" --register "$REGISTER" \
@@ -416,7 +382,7 @@ gate-supply-chain deployed SUP-001, SUP-002, SUP-003, SUP-004 in <repo>.
   ci          SUP-003 reached by the existing full audit — no step added
   pinned      <n> action references rewritten to SHAs; <n> owner-owned skipped
 Needs a human: <Dependabot enabled | the Renovate app installed> (§ 1.1)
-Verified: register-check run --control SUP-001 --control SUP-002 \
+Verified: <INVOCATION> run --control SUP-001 --control SUP-002 \
   --control SUP-003 --control SUP-004 → exit 0
 ```
 
@@ -428,10 +394,20 @@ gate-supply-chain wrote its artefacts, and register-check does not accept them.
 This is a failed deployment, not a partial one. Nothing has been committed.
 ```
 
+**Deployed in part** — verify exited `3`, or a locus was reported as not deployed:
+
+```text
+gate-supply-chain wrote its artefacts, and not everything is verified.
+  not verified  <control> — <block>: <why, and what closes it>
+  not deployed  <control> <locus> — <why, and what closes it>
+This is not a clean pass. Nothing has been committed.
+```
+
 **Aborted:**
 
 ```text
-gate-supply-chain stopped at <phase>: <reason>. Nothing was written.
+gate-supply-chain stopped at <phase>: <reason>.
+<Nothing was written. | Already written, not committed: <files>.>
 ```
 
 ## Error handling

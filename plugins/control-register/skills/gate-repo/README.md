@@ -42,8 +42,8 @@ one, and removing classic branch protection are separate questions with separate
 words, because they have different blast radii and two of them can *reduce* what
 protects the branch — a `PUT` replaces a ruleset entire, and a `DELETE` takes the
 classic rule away. An answer to one is never an answer to another. `SKILL.md`
-§ Every call that changes platform state lists them, and a call not in that list
-is one this gate does not make.
+§ Every call that changes platform state lists them, and a call that changes
+anything and is not in that list is one this gate does not make.
 
 ### A recorded ruleset is not a protected branch
 
@@ -107,7 +107,9 @@ which a human with admin grants
 (`08-adopting.md` § 1). The skill stops
 *before writing the record* when the token lacks it, rather than leaving a
 repository that looks protected in a diff and is unprotected in fact. A refusal
-by the plan is the one exception, and the section above says why.
+by the plan is the one exception, and the section above says why. GitHub has no
+read for this permission, so the pre-flight asks with a `POST` that has no body.
+GitHub refuses it whatever the token may do, and the refusal says which.
 
 **Weaken a ruleset to make the call succeed.** A ruleset accepted because it
 required less is a control silently downgraded, and CI-001 is

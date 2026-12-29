@@ -81,7 +81,7 @@ cd "$REPO" && <INVOCATION> --repo "$REPO" --register "$REGISTER" explain BLD-001
 ```
 
 `<INVOCATION>`, here and at the verify, is the register's: read `${CLAUDE_PLUGIN_ROOT}/reference/run-the-checker.md`.
-If this fails, stop and show the error. A register that does not load cannot be
+If this fails, stop, show the error, and say which of that page's two causes it is. A register that does not load cannot be
 the authority for anything, and every step below reads it.
 
 | State var | From |
@@ -337,7 +337,7 @@ gate-build deployed BLD-001, DEV-001 in <repo>.
   DEV-001     .devcontainer/devcontainer-lock.json — <n> features pinned
   pre-commit  .pre-commit-config.yaml — hook '<tool>-build' (stamped ×2)
   ci          reached by the existing full audit — no step added
-Verified: register-check run --control BLD-001 --control DEV-001 → exit 0
+Verified: <INVOCATION> run --control BLD-001 --control DEV-001 → exit 0
 ```
 
 **Failed verification:**
@@ -348,10 +348,20 @@ gate-build wrote its artefacts, and register-check does not accept them.
 This is a failed deployment, not a partial one. Nothing has been committed.
 ```
 
+**Deployed in part** — verify exited `3`, or a locus was reported as not deployed:
+
+```text
+gate-build wrote its artefacts, and not everything is verified.
+  not verified  <control> — <block>: <why, and what closes it>
+  not deployed  <control> <locus> — <why, and what closes it>
+This is not a clean pass. Nothing has been committed.
+```
+
 **Aborted:**
 
 ```text
-gate-build stopped at <phase>: <reason>. Nothing was written.
+gate-build stopped at <phase>: <reason>.
+<Nothing was written. | Already written, not committed: <files>.>
 ```
 
 ## Error handling
@@ -404,11 +414,7 @@ Canonical source for the shared standards below:
 - **Answered from the plan** (`reference/pre-answered.md`) — shared with every gate and with register-adopt (ADR 0062). What `--plan` reports and how `--answers` matches are stated there once; change them there, never here.
 - **Running the checker** (`reference/run-the-checker.md`) — shared with every skill that runs `register-check`. Change it there, never here.
 - **Staging before verify** (`reference/stage-what-you-wrote.md`) — shared with every gate. Change it there, never here.
-- **Write narration shape** (`reference/write-narration.md`) — shared with
-  `gate-build`, `gate-iac`, `gate-quality`, `gate-repo`, `gate-secrets`,
-  `gate-supply-chain`, `register-install` and `register-variance`. Change the
-  shape there, never here; ADR 0036 is the reason it is one file rather than a
-  copy per skill.
+- **Write narration shape** (`reference/write-narration.md`) — its map row lists who shares it. Change it there, never here (ADR 0036).
 - **Pre-commit runner precondition** (`reference/pre-commit-runner.md`) —
   shared with every gate skill that writes a pre-commit hook: `gate-build`,
   `gate-iac`, `gate-quality`, `gate-secrets` and `gate-supply-chain`.

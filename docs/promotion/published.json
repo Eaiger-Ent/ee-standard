@@ -1,8 +1,8 @@
 {
   "plugin": "control-register",
   "marketplace": "EqualExperts/ee-skills",
-  "version": "0.1.35",
-  "commit": "22383f9aa4adce9200f1d2c05639f27eab535d4c",
+  "version": "0.1.37",
+  "commit": "ba28cfd94cd74dd12eb0cd783cfed93ad71264fc",
   "differences": {
     ".claude-plugin/plugin.json": {
       "stance": "by-design",
@@ -11,106 +11,18 @@
         "\"version\": \"[^\"]*\""
       ]
     },
-    "skills/register-variance/SKILL.md": {
+    "skills/*/SKILL.md": {
       "stance": "by-design",
-      "why": "Each copy names its own repository's skill map: docs/02-skill-family.md here, docs/skill-relationship-map.md in the incubator, which substitutes it on promotion (docs/05-promotion.md row 8). Nothing else may differ. Widened to the gates and register-install on re-recording at 0.1.21, once ADR 0059 revision 2 shipped (incubator#1247 to #1253) and the incubator's review fixes were taken back. register-adopt and register-variance folded in on re-recording at 0.1.22, once #1258 shipped and the incubator's 'whose rows list the skills' sentence was taken back. Widened to every skill on re-recording at 0.1.26, once ADR 0062's release set adr-0062-answered-once shipped (incubator#1324 to #1331) unchanged: the six gates' and register-adopt's SKILL.md differ from the published copies only in this link. Spelled `skills/*[!n]/SKILL.md` from ADR 0066 so that it leaves out gate-supply-chain, the one skill whose name ends in `n` and whose SKILL.md is owed upstream below. Narrowed to `skills/*[!ns]/SKILL.md` at plugin 0.6.3 so that it also leaves out gate-secrets, whose SKILL.md is owed upstream below. Narrowed to `skills/*[!nst]/SKILL.md` at plugin 0.6.4 so that it also leaves out register-adopt, owed upstream below. A new skill ending in `n`, `s` or `t` is reported as undeclared, not passed. Widened back to `skills/*[!nt]/SKILL.md` on re-recording at 0.1.27, once incubator#1399 shipped gate-secrets at contract 9 unchanged: its SKILL.md again differs from the published copy only in this link. Narrowed to skills/*[!cdlnsty]/SKILL.md while the gating-job rule is owed upstream: gate-build, gate-iac, gate-quality, gate-secrets and register-install carry their own owed-upstream entries until it ships. Spelled skills/*[!d][!cdlnsty]/SKILL.md from the release that adds register-upgrade, so that it also leaves out register-upgrade, whose name ends in `de` where register-variance's ends in `ce`, and which is owed upstream whole below. Re-recorded at 0.1.30, which shipped the gating-job rule and the Apple container route unchanged: every SKILL.md differs from the published copy only in this link, except the three owed upstream below. Spelled skills/*[!d][!lt]/SKILL.md, which leaves out register-adopt (…pt), register-install (…ll) and register-upgrade (…de). Narrowed to skills/register-v*/SKILL.md when every gate came to stage what it wrote before its verify (2026-12-18): it leaves out the six gates, owed upstream below, and covers register-variance alone. Widened to skills/register-[auv]*/SKILL.md on re-recording at 0.1.32, which shipped release set adr-0069-one-command-upgrade (incubator#1500, #1502, #1504) and incubator#1505 unchanged: register-adopt and register-upgrade differ from the published copies only in this link. It leaves out register-install (…ll) and the six gates, owed upstream below. Widened to skills/*/SKILL.md on re-recording at 0.1.34, which shipped release set stage-before-verify (incubator#1527 to #1532) and incubator#1533: the review's changes were taken back, including the two files it split out to keep SKILL.md within 500 lines (gate-quality/register-state.md, gate-repo/platform-calls.md), and every SKILL.md now differs from the published copy only in this link. Each gate's staging pointer line is also wrapped after the shared file's path here: the published line is 270 characters and this repository's DOC-001 limit is 250, so the second pattern blanks only that one space or newline. Not in gate-supply-chain, which is at the 500 lines the marketplace preflight allows: there the line stays whole and carries a same-line markdownlint-disable-line MD013 comment, which the third pattern blanks with or without the comment present. Neither is submitted; a published line within 250 characters would retire both patterns. Narrowed to register-variance on 2026-12-28: every other SKILL.md is owed upstream below.",
+      "why": "Each copy names its own repository's skill map: docs/02-skill-family.md here, docs/skill-relationship-map.md in the incubator, which substitutes it on promotion (docs/05-promotion.md row 8). Nothing else may differ. Widened to the gates and register-install on re-recording at 0.1.21, once ADR 0059 revision 2 shipped (incubator#1247 to #1253) and the incubator's review fixes were taken back. register-adopt and register-variance folded in on re-recording at 0.1.22, once #1258 shipped and the incubator's 'whose rows list the skills' sentence was taken back. Widened to every skill on re-recording at 0.1.26, once ADR 0062's release set adr-0062-answered-once shipped (incubator#1324 to #1331) unchanged: the six gates' and register-adopt's SKILL.md differ from the published copies only in this link. Spelled `skills/*[!n]/SKILL.md` from ADR 0066 so that it leaves out gate-supply-chain, the one skill whose name ends in `n` and whose SKILL.md is owed upstream below. Narrowed to `skills/*[!ns]/SKILL.md` at plugin 0.6.3 so that it also leaves out gate-secrets, whose SKILL.md is owed upstream below. Narrowed to `skills/*[!nst]/SKILL.md` at plugin 0.6.4 so that it also leaves out register-adopt, owed upstream below. A new skill ending in `n`, `s` or `t` is reported as undeclared, not passed. Widened back to `skills/*[!nt]/SKILL.md` on re-recording at 0.1.27, once incubator#1399 shipped gate-secrets at contract 9 unchanged: its SKILL.md again differs from the published copy only in this link. Narrowed to skills/*[!cdlnsty]/SKILL.md while the gating-job rule is owed upstream: gate-build, gate-iac, gate-quality, gate-secrets and register-install carry their own owed-upstream entries until it ships. Spelled skills/*[!d][!cdlnsty]/SKILL.md from the release that adds register-upgrade, so that it also leaves out register-upgrade, whose name ends in `de` where register-variance's ends in `ce`, and which is owed upstream whole below. Re-recorded at 0.1.30, which shipped the gating-job rule and the Apple container route unchanged: every SKILL.md differs from the published copy only in this link, except the three owed upstream below. Spelled skills/*[!d][!lt]/SKILL.md, which leaves out register-adopt (\u2026pt), register-install (\u2026ll) and register-upgrade (\u2026de). Narrowed to skills/register-v*/SKILL.md when every gate came to stage what it wrote before its verify (2026-12-18): it leaves out the six gates, owed upstream below, and covers register-variance alone. Widened to skills/register-[auv]*/SKILL.md on re-recording at 0.1.32, which shipped release set adr-0069-one-command-upgrade (incubator#1500, #1502, #1504) and incubator#1505 unchanged: register-adopt and register-upgrade differ from the published copies only in this link. It leaves out register-install (\u2026ll) and the six gates, owed upstream below. Widened to skills/*/SKILL.md on re-recording at 0.1.34, which shipped release set stage-before-verify (incubator#1527 to #1532) and incubator#1533: the review's changes were taken back, including the two files it split out to keep SKILL.md within 500 lines (gate-quality/register-state.md, gate-repo/platform-calls.md), and every SKILL.md now differs from the published copy only in this link. Each gate's staging pointer line is also wrapped after the shared file's path here: the published line is 270 characters and this repository's DOC-001 limit is 250, so the second pattern blanks only that one space or newline. Not in gate-supply-chain, which is at the 500 lines the marketplace preflight allows: there the line stays whole and carries a same-line markdownlint-disable-line MD013 comment, which the third pattern blanks with or without the comment present. Neither is submitted; a published line within 250 characters would retire both patterns. Narrowed to register-variance on 2026-12-28: every other SKILL.md is owed upstream below. Widened to skills/*/SKILL.md again on re-recording at 0.1.37, which shipped release set usage-review-2026-12 and incubator#1637, with the review's changes taken back.",
       "normalise": [
         "docs/(?:02-skill-family|skill-relationship-map)\\.md",
         "(?<=stage-what-you-wrote\\.md`)[ \\n](?=\\(`plugins/control-register/reference/`)",
         "(?m)(?<=line it tells you to print\\.)(?: <!-- markdownlint-disable-line MD013 -->)?$"
       ]
     },
-    "skills/gate-*/SKILL.md": {
-      "stance": "owed-upstream",
-      "why": "Each gate runs the checker as the register's invocation, from reference/run-the-checker.md, where it ran a bare register-check that is not on PATH. gate-repo also reads TOKEN_SCOPE from its script and names the next step on a refusal. The docs/02-skill-family.md link and the staging line's wrap differ by design, as for register-variance. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633). gate-secrets also carries ADR 0071, submitted 2026-12-29 as incubator#1637; see its own entries below."
-    },
-    "skills/register-[aiu]*/SKILL.md": {
-      "stance": "owed-upstream",
-      "why": "register-adopt asks for the checker with one command, once, and checks the remote and the token before it plans. register-install reports a failed install with its command, output and one next step. register-upgrade compares with origin's default branch, looks for upgrade/* pull requests, and ends with an exact command when the token may not open one. Both name what a remote that is not GitHub cannot verify, and stage by name. The docs/02-skill-family.md link differs by design. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
-    },
-    "skills/register-[au]*/output-templates.md": {
-      "stance": "owed-upstream",
-      "why": "Merge only once CI-001 is verified, a block for a refused push or pull request, and register-install's own block passed through. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
-    },
-    "skills/register-install/examples.md": {
-      "stance": "owed-upstream",
-      "why": "npx is no longer given as an example runner: no node git dependency exists. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
-    },
-    "skills/register-upgrade/README.md": {
-      "stance": "owed-upstream",
-      "why": "The new first check, and what happens when the token cannot open a pull request. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
-    },
-    "skills/gate-repo/output-templates.md": {
-      "stance": "owed-upstream",
-      "why": "Failed names the exact command and settings page; Aborted covers a remote that is not GitHub. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
-    },
-    "skills/gate-repo/platform-calls.md": {
-      "stance": "owed-upstream",
-      "why": "Records the bodiless POST that asks what the token may do and changes nothing. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
-    },
-    "skills/gate-repo/scripts/read-platform.sh": {
-      "stance": "owed-upstream",
-      "why": "Prints TOKEN_SCOPE, which SKILL.md read and nothing produced. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
-    },
-    "skills/gate-repo/tests/test-read-platform.sh": {
-      "stance": "owed-upstream",
-      "why": "Tests for TOKEN_SCOPE. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
-    },
-    "reference/run-the-checker.md": {
-      "stance": "owed-upstream",
-      "why": "New shared file: the register's invocation is the only way to run the checker. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
-    },
-    "reference/check-the-remote.md": {
-      "stance": "owed-upstream",
-      "why": "New shared file: is the work done, what may the token do, what cannot be verified here. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
-    },
-    "reference/pre-answered.md": {
-      "stance": "owed-upstream",
-      "why": "--plan makes no call that changes anything, with gate-repo's bodiless POST named as the one that is not a GET. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
-    },
-    "templates/adopt/guided.sh": {
-      "stance": "owed-upstream",
-      "why": "Writes lint-md's invocation before /lint-md, and stages by name instead of git add -A. From the usage review of 2026-12-28. Submitted 2026-12-28 in release set usage-review-2026-12 (incubator#1625 to #1633)."
-    },
-    "skills/gate-secrets/README.md": {
-      "stance": "owed-upstream",
-      "why": "ADR 0071: SEC-001's scanner is Betterleaks v2, and the gate writes the register's whole command at each locus. Submitted 2026-12-29 as incubator#1637, on top of incubator#1628, which changes the same skill. No register release naming Betterleaks is tagged until it ships."
-    },
-    "skills/gate-secrets/examples.md": {
-      "stance": "owed-upstream",
-      "why": "ADR 0071: SEC-001's scanner is Betterleaks v2, and the gate writes the register's whole command at each locus. Submitted 2026-12-29 as incubator#1637, on top of incubator#1628, which changes the same skill. No register release naming Betterleaks is tagged until it ships."
-    },
-    "skills/gate-secrets/deploys.json": {
-      "stance": "owed-upstream",
-      "why": "ADR 0071: SEC-001's scanner is Betterleaks v2, and the gate writes the register's whole command at each locus. Submitted 2026-12-29 as incubator#1637, on top of incubator#1628, which changes the same skill. No register release naming Betterleaks is tagged until it ships."
-    },
-    "skills/gate-secrets/scanner-commands.md": {
-      "stance": "owed-upstream",
-      "why": "ADR 0071: SEC-001's scanner is Betterleaks v2, and the gate writes the register's whole command at each locus. Submitted 2026-12-29 as incubator#1637, on top of incubator#1628, which changes the same skill. No register release naming Betterleaks is tagged until it ships."
-    },
-    "skills/gate-secrets/templates/*.yaml": {
-      "stance": "owed-upstream",
-      "why": "ADR 0071: SEC-001's scanner is Betterleaks v2, and the gate writes the register's whole command at each locus. Submitted 2026-12-29 as incubator#1637, on top of incubator#1628, which changes the same skill. No register release naming Betterleaks is tagged until it ships."
-    },
-    "templates/devcontainer/setup.sh": {
-      "stance": "owed-upstream",
-      "why": "One comment names the secret scanner, which ADR 0071 changed. Submitted 2026-12-29 as incubator#1637."
-    },
-    "templates/sweep/conformance-sweep.yml": {
-      "stance": "owed-upstream",
-      "why": "One comment names the secret scanner, which ADR 0071 changed. Submitted 2026-12-29 as incubator#1637."
-    },
     "skills/gate-supply-chain/templates/package-manager-step.yaml": {
       "stance": "owed-upstream",
       "why": "One comment names the secret scanner, which ADR 0071 changed. Written 2026-12-28 and not submitted."
-    },
-    "templates/devcontainer/devcontainer.json": {
-      "stance": "owed-upstream",
-      "why": "The base image digest moves to the build of 2026-11-20, and the text no longer says Dependabot updates it. Submitted 2026-12-29 as incubator#1637."
-    },
-    "templates/devcontainer/README.md": {
-      "stance": "owed-upstream",
-      "why": "The base image digest moves to the build of 2026-11-20, and the text no longer says Dependabot updates it. Submitted 2026-12-29 as incubator#1637."
     },
     "evals/*": {
       "stance": "by-design",

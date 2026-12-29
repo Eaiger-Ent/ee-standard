@@ -75,7 +75,7 @@ cd "$REPO" && <INVOCATION> --repo "$REPO" --register "$REGISTER" explain SEC-001
 ```
 
 `<INVOCATION>`, here and at the verify, is the register's: read `${CLAUDE_PLUGIN_ROOT}/reference/run-the-checker.md`.
-If this fails, stop and show the error. A register that does not load cannot be
+If this fails, stop, show the error, and say which of that page's two causes it is. A register that does not load cannot be
 the authority for anything, and every step below reads it.
 
 Extract and store, from the register's `tools:` table for the scanner SEC-001's
@@ -92,7 +92,7 @@ verify block names in `args.tool`:
 | `TOOL_ENV` | `TOOL` upper-cased, any other character an underscore (`BETTERLEAKS`): the pin's variable is `<TOOL_ENV>_VERSION`, because SUP-001 reads a pin only where the tool's name and version share a line |
 | `PINNED_AT` | `tools.<TOOL>.pinned_at` — the paths that must repeat the version |
 | `CHECKER` | SEC-002's `gate_wired_at_declared_loci` block, `args.tool` — the checker, not the scanner |
-| `CHECKER_INVOCATION` | `tools.<CHECKER>.invocation` — how a locus reaches it; a bare name resolves from `PATH` (ADR 0020) |
+| `CHECKER_INVOCATION` | `tools.<CHECKER>.invocation` — how a locus reaches it. If it is absent, stop: a bare name resolves from `PATH` (ADR 0020) |
 | `REGISTER_VERSION` | top-level `version` |
 | `REGISTER_CONTRACT` | `meta.register_contract` |
 | `SKILL_VERSION` | the plugin's `.claude-plugin/plugin.json`, `version` |
@@ -213,12 +213,13 @@ says: the payload below its `# ---` marker, indented to the list it joins.
 
 - **`PRECOMMIT_STATE` is `ABSENT`:** create `.pre-commit-config.yaml` with a
   single `repos: - repo: local` entry holding the block.
-- **`PRECOMMIT_STATE` is `EXISTS`, `HOOK_STATE` is `ABSENT`:** append the block
+- **`PRECOMMIT_STATE` is `EXISTS`, `HOOK_STATE` is `ABSENT` and `OLD_SCANNER` has no hook:** append the block
   to the existing `repo: local` hooks list, preserving every other hook. Do not
   reformat the file — other controls' hooks live there and a wholesale rewrite
   makes this gate's change unreviewable.
 - **`HOOK_STATE` is `WIRED`, or `OLD_SCANNER` has a hook:** replace only that
-  hook's own lines and its stamp, and record that an existing hook was adopted.
+  hook's own lines and its stamp, and record that an existing hook was adopted. If
+  both are there, replace this gate's own and remove the old scanner's.
 
 One stamp per hook and per control, never one at the top of the file. A stamp
 naming SEC-001 must not be credited for SEC-002's artefact.
@@ -264,8 +265,9 @@ pre-commit locus's binary comes from, which is why the register lists it and
 claimed it, and a locus with no owner is how a locus gets forgotten.
 
 - **`.devcontainer/setup.sh` exists:** if it already installs `TOOL`, stamp that
-  block for SEC-001 and say it was adopted. If it does not, append an install
-  block using the same pinned version and checksum Step 1 used, and stamp it.
+  block for SEC-001 and say it was adopted. If it does not, replace `OLD_SCANNER`'s
+  install block, or append one where there is none, using the same pinned version and
+  checksum Step 1 used, and stamp it.
 - **There is no devcontainer:** write nothing, and say so. Creating one to hold
   an install is inventing a DEV-001 artefact this gate does not own.
 
@@ -395,8 +397,10 @@ Never report `3` as a clean pass, and never re-run with a flag that hides it.
 gate-secrets deployed SEC-001 in <repo>.
   pre-commit  .pre-commit-config.yaml — hook '<tool>' (stamped)
   ci          .github/workflows/<file> — install + secret scan (stamped)
+  exemptions  <IGNORE_FILE> — <created empty | kept, n entries>
+  replaced    <old scanner: its hook, CI steps, setup.sh block, files deleted | nothing>
   remote      not deployed — push protection is a platform act (§ 1)
-Verified: register-check run --control SEC-001 --control SEC-002 \
+Verified: <INVOCATION> run --control SEC-001 --control SEC-002 \
   --control SEC-003 → exit 3
   local loci PASS; remote SKIPPED (no credentials), Phase 3.
 ```
@@ -412,6 +416,14 @@ gate-secrets deployed SEC-001's local loci in <repo>.
 SEC-001 does not hold at its remote locus. ADR 0047 is how the repository
 records the limit. Upgrading the plan or making the repository public is
 yours to decide, not this skill's.
+```
+
+**Deployed in part** — `GATING_JOB`'s workflow gates nothing, so the ci locus was not wired:
+
+```text
+gate-secrets wired one of SEC-001's two local loci in <repo>. SEC-001 is not deployed.
+  not deployed  ci — <workflow> runs on neither push nor pull_request
+Next: make <workflow> run on both, then /gate-secrets again. Nothing has been committed.
 ```
 
 **Failed verification:**
@@ -436,7 +448,7 @@ gate-secrets stopped at <phase>: <reason>. Nothing was written.
 | `args.tool` names a tool `tools:` does not pin | Stop. The register mandates a scanner it does not pin — fix it there |
 | Checksum mismatch on the downloaded release | Stop. Do not run the binary or write any artefact |
 | The register has `args.commands`, and a tracked rule file is in none of them | Stop before writing. `scanner-commands.md` § A rule file says what to show |
-| `GATING_JOB` is in a workflow that does not run on `push` or `pull_request` | Write the pre-commit hook, then report SEC-001 as **not deployed** — one locus of two is a partial deployment and is reported as one |
+| `GATING_JOB` is in a workflow that does not run on `push` or `pull_request` | Write the pre-commit hook, then emit **Deployed in part**: SEC-001 is not deployed |
 | Verify exits `1` | Report a failed deployment. Do not retry with a narrower check |
 | Verify exits `3` | Report success at the local loci, naming the skipped block |
 | Push protection refused, and `reference/plan-limits.md` classifies it as the plan | Emit **Deployed, remote unavailable on the plan**. Never offer making the repository public |
@@ -469,31 +481,19 @@ decides whether it lands (`docs/00-concepts.md` § Notify, never redeploy).
 ## Co-update partners
 
 Canonical source for the shared standards below:
-`${CLAUDE_PLUGIN_ROOT}/reference/`. Registered in
-`docs/02-skill-family.md`, whose rows list the skills that read each
-file — generated from the skills, so the row is the authority when this list
-and it disagree.
+`${CLAUDE_PLUGIN_ROOT}/reference/`. Registered in `docs/02-skill-family.md`, whose
+generated rows list each file's readers and win when this list disagrees.
 
 - **Answered from the plan** (`reference/pre-answered.md`) — shared with every gate and with register-adopt (ADR 0062). What `--plan` reports and how `--answers` matches are stated there once; change them there, never here.
 - **Running the checker** (`reference/run-the-checker.md`) — shared with every skill that runs `register-check`. Change it there, never here.
 - **Staging before verify** (`reference/stage-what-you-wrote.md`) — shared with every gate. Change it there, never here.
-- **Write narration shape** (`reference/write-narration.md`) — shared with
-  `gate-build`, `gate-iac`, `gate-quality`, `gate-repo`, `gate-secrets`,
-  `gate-supply-chain`, `register-install` and `register-variance`. Change the
-  shape there, never here; ADR 0036 is the reason it is one file rather than a
-  copy per skill.
-- **Plan limits** (`reference/plan-limits.md`) — shared with `gate-repo`. How a plan refusal is told from a scope refusal,
-  and what a gate says when the plan wins, are stated there once; change them there, never here.
-- **Pre-commit runner precondition** (`reference/pre-commit-runner.md`) —
-  shared with every gate skill that writes a pre-commit hook: `gate-build`,
-  `gate-iac`, `gate-quality`, `gate-secrets` and `gate-supply-chain`.
+- **Write narration shape** (`reference/write-narration.md`) — its map row lists who shares it. Change it there, never here (ADR 0036).
+- **Plan limits** (`reference/plan-limits.md`) — shared with `gate-repo`. How a plan refusal is told from a scope refusal, and what a gate says when the plan wins, are stated there once; change them there, never here.
+- **Pre-commit runner precondition** (`reference/pre-commit-runner.md`) — shared with every gate but `gate-repo`. Change it there, never here.
 - **Template layout** (`reference/template-layout.md`) — shared with every
   skill that writes a YAML template: all the gates but `gate-repo`, and `register-install`.
 - **Gating job** (`reference/gating-job.md`) — shared with every skill that writes a CI step: all the gates but `gate-repo`, and `register-install`. Which job and file they write into is stated there once; change it there, never here.
-- **Provenance stamp and verify contract** — every skill here stamps what it
-  writes and verifies through `register-check`. The stamp fields and the
-  checker's exit codes are the register's contract, not any one skill's;
-  co-update all nine when the contract version changes. Canonical source: each
-  gate's `contractVersion` in its own `skills/<gate>/deploys.json` (ADR 0058),
-  and the stamp grammar and exit codes in `register-check`, in the `ee-standard`
-  repository (ADR 0016) — never a skill's restatement of either.
+- **Provenance stamp and verify contract** — every skill here stamps what it writes and
+  verifies through `register-check`; co-update all nine when the contract version changes.
+  Canonical source: each gate's `contractVersion` in its own `skills/<gate>/deploys.json`
+  (ADR 0058), and the stamp grammar and exit codes in `register-check` (ADR 0016).
