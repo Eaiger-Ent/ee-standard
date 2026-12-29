@@ -19,8 +19,11 @@ Use exactly this shape:
 <CONTROL-ID> · step <n>/<total> · <path>
   what it does:  <one clause>
   why now:       <what is absent or wrong without it>
-  verified by:   register-check run --control <CONTROL-ID>, at the verify step
+  verified by:   <INVOCATION> run --control <CONTROL-ID>, at the verify step
 ```
+
+`<INVOCATION>` is the register's `tools.register-check.invocation`, never a bare
+`register-check`: the person may paste this line.
 
 If a write serves more than one control, name them all. If it is a re-run and
 the file already carries this gate's region, say that instead — *"already

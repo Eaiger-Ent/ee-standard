@@ -92,7 +92,7 @@ cd "$REPO" && <INVOCATION> --repo "$REPO" --register "$REGISTER" explain CI-001
 ```
 
 `<INVOCATION>`, here and at the verify, is the register's: read `${CLAUDE_PLUGIN_ROOT}/reference/run-the-checker.md`.
-If this fails, stop and show the error.
+If this fails, stop, show the error, and say which of that page's two causes it is.
 
 | State var | From |
 | --- | --- |
@@ -142,10 +142,14 @@ Run `bash "${CLAUDE_SKILL_DIR}/scripts/read-platform.sh" "$OWNER" "$NAME"`. It p
 says, never from the status code, and prints the header that page reads to rule out scope.
 
 **If `TOKEN_SCOPE` is `no` and `PLAN_LIMIT` is not set,** stop before
-writing anything, under `--plan` too. Say which permission is missing and who
-grants it. A skill that writes the record and cannot apply it leaves a repository
+writing anything, under `--plan` too. Quote GitHub's message, and
+say which permission is missing and who grants it. A skill that writes the record and cannot apply it leaves a repository
 looking protected in a diff and unprotected in fact — the exact half-state this
 gate must not create. **If it is `unknown`,** say so and go on: Step 2 will tell.
+
+**If `RULESETS` is `unread` and `PLAN_LIMIT` is `no`,** stop before writing anything, under
+`--plan` too, and emit **Aborted** with `RULESETS_HTTP` and `RULESETS_MESSAGE`. Step 2
+cannot tell a create from an update without that list, and guessing adds a second ruleset.
 
 **If `PLAN_LIMIT` is set,** do not stop: write the record at Step 1, then follow
 §2P. `plan-limits.md` says why the record is owed anyway.
@@ -212,27 +216,9 @@ deployment would have produced, and say in the stamp's comment that it was
 adopted. A record that disagrees with what is enforced is worse than one that
 carries more than the register asks for.
 
-Render each entry in `REQUIREMENTS` into GitHub's own spelling. One mapping
-needs stating rather than inferring: `allow_force_push: false` becomes the
-`non_fast_forward` rule, because the register says what is *allowed* and GitHub
-names what is *blocked*. Reading one as the other is how a control ends up
-inverted.
-
-**Every rule carries the `parameters` its type requires, and no others.**
-GitHub's REST schema requires a `parameters` object on `pull_request` and
-`required_status_checks`, and accepts none on `non_fast_forward` or `deletion`.
-The template already has this right; the point of saying it here is that a rule
-added by hand needs the same treatment. Until register contract 19 this skill
-wrote bare `{ "type": ... }` objects for all four, and the apply call in Step 2
-returned 422 every time — a gate that could not deploy the one control it
-exists for, with nothing to show for the failure but an error nobody had seen.
-
-Target `~DEFAULT_BRANCH`, never a branch name. A ruleset naming `main` stops
-protecting the default branch the day the default moves, silently.
-
-**`enforcement` is `active`.** GitHub also accepts `evaluate`, which reports
-what would have happened and blocks nothing. That is a control declared and
-unreachable, and the checker rejects it.
+**Read `${CLAUDE_SKILL_DIR}/ruleset-rules.md` and apply it.** It holds how each entry in
+`REQUIREMENTS` is spelled, the `parameters` each rule type takes, the target and the
+enforcement value.
 
 ---
 
@@ -436,6 +422,7 @@ Read `${CLAUDE_SKILL_DIR}/output-templates.md` and emit the block whose trigger 
 | `--repo` has no GitHub remote, or more than one naming different `<owner>/<name>` | None: stop, emit **Aborted**, saying CI-001 cannot be verified here and that no token changes that. Two or more: ask which repository to protect; never pick a remote silently |
 | No `administration: write` on the token | Stop **before writing the record**. Say which permission is missing and who grants it |
 | A `403` that `reference/plan-limits.md` classifies as the plan | Write the record, make no call, emit **Recorded, not applied (plan limit)** (§2P) |
+| The rulesets cannot be read, and the plan is not why | Stop **before writing the record**. Emit **Aborted** with GitHub's message |
 | The user chooses **Record only** | Write the file, report CI-001 as not deployed, and do not soften that |
 | The API call fails | Show the error verbatim, then the command and the settings page. Do not retry with a weaker ruleset. Emit **Failed** |
 | A ruleset of this name already exists | `PUT` it rather than creating a second |

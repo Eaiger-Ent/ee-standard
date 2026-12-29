@@ -31,6 +31,12 @@ Everything this skill does runs `register-check` — including the pre-flight th
 computes the plan. So Step 0 checks the checker is there and, if it is not,
 dispatches `/register-install`.
 
+Installing the checker is already a write, so Step 0 looks at the remote before
+that. It stops if your checkout is behind the default branch, or if an
+`upgrade/*` pull request is open. It also asks what your token may do, so the
+plan can say what will be left to you. `reference/check-the-remote.md` holds
+those checks once.
+
 It is not selectable. No control names *the checker is installed*, so it deploys
 nothing and appears in no plan row; a plan that offered to skip it would offer to
 compute itself without the instrument it is computed with.

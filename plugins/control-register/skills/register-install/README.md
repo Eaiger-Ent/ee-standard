@@ -102,9 +102,13 @@ It does not run the full audit afterwards. `register-check run` over a
 repository with no gates deployed reports failures for every control, which
 reads as this skill having broken something. `register-adopt` takes that run as
 its starting state, which is where the output means something. The one local run
-it does make comes *before* the Conformance step is written. It names every
-control that will fail the required check once the step lands, so a red build
-after the merge is the expected one.
+it does make comes *before* the Conformance step is written, and only on a
+re-run, when the checker is already installed. It names every control that will
+fail the required check once the step lands, so a red build after the merge is
+the expected one.
+
+It does not retry a failed install, or try another way in. It reports the
+command, its output and one next step.
 
 It does not commit. What it changes is a manifest, a lockfile and a workflow,
 and where they go is a decision for whoever is adopting.

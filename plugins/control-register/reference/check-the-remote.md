@@ -9,15 +9,21 @@ Everything in § 1 and § 2 runs before the plan is shown, and changes nothing.
 ## 1 — Is this checkout current, and is the work already done?
 
 ```bash
+git -C "$REPO" rev-parse --is-inside-work-tree
 git -C "$REPO" remote get-url origin
 git -C "$REPO" fetch --quiet origin
 git -C "$REPO" ls-remote --symref origin HEAD
 git -C "$REPO" rev-list --count "HEAD..origin/$DEFAULT"
 ```
 
-`$DEFAULT` is the branch on the third command's `ref: refs/heads/…` line.
+`$DEFAULT` is the branch on the `ls-remote` command's `ref: refs/heads/…` line.
 Compare with `origin/$DEFAULT`, not with the branch's own upstream: a local
-branch can be level with its upstream, or have none, and still be behind.
+branch can be level with its upstream, or have none, and still be behind. A
+single-branch clone has no `origin/$DEFAULT`: fetch it by name, then count again.
+
+```bash
+git -C "$REPO" fetch --quiet origin "+refs/heads/$DEFAULT:refs/remotes/origin/$DEFAULT"
+```
 
 Where `origin` is on GitHub, look for upgrade work under way or landed:
 
@@ -28,6 +34,7 @@ cd "$REPO" && gh pr list --state all --search 'head:upgrade/' --limit 50 \
 
 | What you find | What to do |
 | --- | --- |
+| The first command does not print `true` | **Blocked.** It is not a git repository, which is not the same as one with no `origin` |
 | No `origin` | Say so, and skip the rest of this section. There is nothing to be behind |
 | The fetch fails | **Blocked**, with git's error. A plan from a checkout nobody could compare may be of work already done |
 | The count is not `0` | **Blocked.** Show `git log --oneline "HEAD..origin/$DEFAULT"`, and any merged `upgrade/*` pull request that is in it: that work is already done. The person updates the checkout. Do not pull for them |
@@ -45,7 +52,9 @@ cd "$REPO" && gh api -i -X POST "repos/{owner}/{repo}/pulls"
 
 Neither writes anything. The first is a dry run, so it creates no branch, and
 `--no-verify` only keeps the `pre-push` hooks from running for a push that does
-not happen. The second sends no body, so GitHub has nothing to create, and its
+not happen. If it fails, this machine may not push: quote git's error, and expect
+§ 3. If it passes, a protected branch or a ruleset can still refuse the real push.
+The second sends no body, so GitHub has nothing to create, and its
 status answers the question:
 
 | Status of the second | Meaning |
@@ -55,7 +64,7 @@ status answers the question:
 | Anything else | Unknown. Say so, and rely on § 3 |
 
 **Say the answer in the plan, before anything is written**: what this run will
-be able to finish, and what will be left to the person. A refused push never
+be able to finish, and what will be left to the person. The dry run never
 sees the token's **Workflows** permission, which GitHub checks only on a real
 push that changes `.github/workflows/`. § 3 covers that too.
 
@@ -63,6 +72,11 @@ push that changes `.github/workflows/`. § 3 covers that too.
 
 A `403`, or `Resource not accessible by personal access token`, is an answer.
 Do not retry, do not look for another token, and do not undo the work.
+
+**Read the message before you name a cause.** `GH006`, `GH013`, `protected branch` or
+`repository rule violations` means the branch is already protected, and no
+permission changes that: push the same commit to a new branch and open a pull
+request from it. Only a message about access or a permission is the token's.
 
 1. **Push the branch**, if the push itself was not what was refused.
 2. **Print the exact command** that finishes the job, filled in and ready to
@@ -73,7 +87,7 @@ Do not retry, do not look for another token, and do not undo the work.
    ```
 
    Or the page: `https://github.com/<owner>/<name>/pull/new/<branch>`.
-3. **Name the missing permission**, and where it is changed:
+3. **Name the missing permission**, if that was the cause, and where it is changed:
    `https://github.com/settings/personal-access-tokens`.
 
 ## 4 — Where a control cannot be verified here

@@ -1,11 +1,12 @@
 # Run the checker the register names, and no other
 
-Read by every skill here that runs `register-check`. It is held here, once,
+Read by the skills that name it under *Co-update partners*. It is held here, once,
 rather than repeated in each of them (ADR 0036, in the standard's own
 repository).
 
 **`<INVOCATION>` in a skill's command is `tools.register-check.invocation` in
-the repository's `controls.yaml`, verbatim.** For a Python project that is
+the register the skill is reading, verbatim:** the file at `$REGISTER`, which is the
+repository's `controls.yaml` unless `--register` named another. For a Python project that is
 `uv run register-check`, so the check that it is there is:
 
 ```bash
@@ -34,3 +35,8 @@ and `/register-install` says so.
 A failure of a *later* command, once `--version` has answered, is a different
 thing: a register that does not load, or a control that does not hold. Show it
 as given.
+
+**A skill whose first command is not `--version`** cannot tell the two apart from
+that failure alone. When its first command fails, run `--version` once. If that
+fails too, the checker is not installed: name `/register-install`. If it answers,
+the fault is in the register: show the first command's error.

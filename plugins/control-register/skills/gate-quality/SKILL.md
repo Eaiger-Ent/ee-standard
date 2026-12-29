@@ -83,7 +83,7 @@ cd "$REPO" && <INVOCATION> --repo "$REPO" --register "$REGISTER" explain LNT-001
 ```
 
 `<INVOCATION>`, here and at the verify, is the register's: read `${CLAUDE_PLUGIN_ROOT}/reference/run-the-checker.md`.
-If this fails, stop and show the error. A register that does not load cannot be
+If this fails, stop, show the error, and say which of that page's two causes it is. A register that does not load cannot be
 the authority for anything, and every step below reads it.
 
 Then read `stacks:` directly. For **each stack whose predicate the repository
@@ -237,30 +237,8 @@ about the repository, not a thing to guess. *Answerable from the plan: `choice`,
 Report every dependency added, by name. A tool the repository did not previously
 depend on is a change to what it builds, not a change to how it is checked.
 
-**The linter's configuration.** If no location in `LINT_CONFIG` holds a
-configuration, create the first one listed with an empty section for the tool.
-An empty section is a real configuration: the tool's defaults, stated in a place
-a reviewer can find and a later commit can tighten.
-
-Write the section with its stamp and **no comment describing its contents**. Do
-not carry the sentence above into the file: *this section is empty* is true the
-day it is written and false the day a later commit tightens it — which is what
-it is for, and `craft-install` does exactly that into this table. No check reads
-a comment, so one that describes the configuration is a second copy of it that
-nothing keeps in step.
-
-**Strictness.** If `STRICT_STATE` is not true, set `STRICT_KEY` to true in
-whichever location configures the type checker. If the repository has existing
-type errors this will surface them; report the count and stop rather than
-weakening the setting. TYP-001 carries `baseline: null` — there is no tolerated
-list to add them to, and adding one is a register change, not a config change.
-
-**Coverage.** If `COVERAGE_KEY` names an allow-list that leaves tracked files
-matching `SOURCE_PATTERN` outside it, list every one of them and extend the list
-to cover them. An allow-list makes an exclusion into an *absence*: a tracked
-module nothing imports is silently unchecked while the control claims all
-first-party source (ADR 0019, § H). Do not extend it silently — the files being
-added to coverage are the files nobody was checking.
+**Read `${CLAUDE_SKILL_DIR}/configuration-rules.md` and apply it.** It holds the rules for
+the linter's configuration, for strictness and for coverage, including when to stop.
 
 ---
 
@@ -399,7 +377,7 @@ gate-quality deployed LNT-001, TYP-001 and TST-001 in <repo>.
   pre-push    .pre-commit-config.yaml — hook 'tests' (stamped, TST-001)
   ci          .github/workflows/<file> — lint, type check, tests (stamped)
 Coverage: <n> tracked file(s) added to <coverage key>, previously unchecked.
-Verified: register-check run --control LNT-001 --control TYP-001
+Verified: <INVOCATION> run --control LNT-001 --control TYP-001
           --control TST-001 → exit 0
 ```
 
@@ -411,10 +389,20 @@ gate-quality wrote its artefacts, and register-check does not accept them.
 This is a failed deployment, not a partial one. Nothing has been committed.
 ```
 
+**Deployed in part** — verify exited `3`, or a locus was reported as not deployed:
+
+```text
+gate-quality wrote its artefacts, and not everything is verified.
+  not verified  <control> — <block>: <why, and what closes it>
+  not deployed  <control> <locus> — <why, and what closes it>
+This is not a clean pass. Nothing has been committed.
+```
+
 **Aborted:**
 
 ```text
-gate-quality stopped at <phase>: <reason>. Nothing was written.
+gate-quality stopped at <phase>: <reason>.
+<Nothing was written. | Already written, not committed: <files>.>
 ```
 
 ## Error handling

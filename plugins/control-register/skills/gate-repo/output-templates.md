@@ -14,7 +14,7 @@ gate-repo deployed CI-001 in <owner>/<name>.
             force-push forbidden, enforcement active
 Staged for the verify: .github/rulesets/default-branch.json. Nothing is committed.
   (undo: git restore --staged .github/rulesets/default-branch.json)
-Verified: register-check run --control CI-001 → exit 0
+Verified: <INVOCATION> run --control CI-001 → exit 0
   the recorded ruleset matches the register, and the ruleset GitHub enforces
   on <default branch> satisfies it.
   (Without credentials: exit 3 — the record matches, and whether GitHub
@@ -65,7 +65,8 @@ Next: <on a 403: give the token `administration: write` at
 
 ## Aborted
 
-Trigger: A pre-flight stop: no register, no GitHub remote, or no `administration: write` without a plan limit.
+Trigger: A pre-flight stop: no register, no GitHub remote, no `administration: write` without a plan limit, or
+rulesets that could not be read for any reason but the plan.
 
 ```text
 gate-repo stopped at <phase>: <reason>. Nothing was written and nothing

@@ -12,8 +12,9 @@ wired:
   register's version and contract
 - the ci locus is reached by the repository's existing full audit, and the skill
   reports that rather than adding a duplicate step
-- what this replaces was migrated, not left alongside — a superseded ad-hoc
-  `terraform validate` step is removed in the same run, not left to drift
+- what this replaces was dealt with, not left to drift — an overlapping `tfsec` or
+  `terrascan` was removed or kept as the person answered, and a `terraform validate`
+  step was left alone, because it is a different check
 - `register-check run --control IAC-001` was run afterwards and its verdict
   reported as given
 

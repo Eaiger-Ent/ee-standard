@@ -435,17 +435,17 @@ Read `${CLAUDE_SKILL_DIR}/output-templates.md` and emit the block whose trigger 
 | **Adopted** | Step 5 exited `0` or `3`, or `1` only on what Step 6's exception names, and Step 6 committed |
 | **Failed** | A gate, or `register-install` at row 5a, failed; or Step 5 exited `2`, or `1` on anything else |
 | **Cancelled** | **Cancel** at Step 3 |
-| **Blocked** | A stop before Step 2: no checker, no register, not a git repository, a checkout behind its remote, an open `upgrade/*` pull request, a stamp ahead of the installed contract, or a failing *dispatch elsewhere* control |
+| **Blocked** | A stop before Step 2: no checker, no register, not a git repository, a failed fetch, a checkout behind its remote, an open `upgrade/*` pull request, a stamp ahead of the installed contract, or a failing *dispatch elsewhere* control |
 
 ## Error handling
 
 | Condition | Action |
 | ----------- | -------- |
 | `register-check` is not installed | Dispatch `/register-install` at Step 0. Never install it here |
-| `register-install` stops or fails | Emit **Blocked** with its block, unchanged. A plan computed without the checker is a plan nobody checked |
+| `register-install` stops or fails at Step 0 | Emit **Blocked** with its block, unchanged. A plan computed without the checker is a plan nobody checked |
 | The checkout is behind, or an `upgrade/*` pull request is open | Emit **Blocked**, naming the commits or the pull request. Never pull for the person |
 | `origin` is not on GitHub, or there is none | Deploy the file gates and commit. Do not dispatch `gate-repo` and do not push. CI-001 is *cannot verify here* and reads `FAIL` with no recorded ruleset: Step 6's exception commits |
-| The push before `gate-repo` is refused | Emit **Failed**, with the commit, the exact push command and the missing permission. Do not dispatch `gate-repo` |
+| The push before `gate-repo` is refused | Emit **Failed**, with the commit, GitHub's message and the one next step § 3 of `check-the-remote.md` gives for it. Do not dispatch `gate-repo` |
 | No register found or it fails to load | Emit **Blocked** with the loader's error. There is nothing to plan from |
 | `--register` names a file and `<repo>/controls.yaml` also exists | Plan from `--register`: the explicit path wins, and it is the one passed to every gate, so plan, deployment and audit read one register. Name the path used above the plan table |
 | Not a git repository | Emit **Blocked**. Every assert reads what git tracks |
