@@ -135,12 +135,14 @@ jobs:
         if: ${{ !cancelled() && steps.installed.outcome == 'success' }}
         run: uv run ruff check .
 
+      # ee-control: YML-001  ee-skill: lint-yaml@0.1.26  register: v0.35.0  register-contract: 41
+      #
       # YML-001's ci locus (ADR 0059). In this job rather than in lint.yml
       # because this job already has the uv the register pins, and a second
       # install would be a second place to bump it. Written by hand before
-      # `lint-yaml` 0.1.16 ran here on 2026-10-31. Its Step 4 picks `lint.yml`
-      # by name, finds no step there, and would add a second step and a second
-      # uv install. So this step was kept and Step 4 skipped.
+      # `lint-yaml` first ran here. Its Step 4 picks `lint.yml` by name, finds
+      # no step there, and would add a second step and a second uv install. So
+      # each run keeps this step instead.
       - name: Lint YAML
         if: ${{ !cancelled() && steps.installed.outcome == 'success' }}
         run: uv run yamllint .

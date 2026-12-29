@@ -95,10 +95,14 @@ def test_the_deployed_artefacts_are_the_ones_that_carry_stamps() -> None:
     `gate-quality`'s second editor-locus artefact, and the split is the point:
     installing an extension and that extension holding a file type were one
     claim, and the gap between them was a formatter nobody chose.
+
+    `.yamllint.yml` is YML-001's, added when `lint-yaml` began to stamp what it
+    writes (#435). Its other two stamps are in shared files already listed.
     """
     assert set(_stamped_files()) == {
         ".markdownlint.yaml",
         ".markdownlint-cli2.yaml",
+        ".yamllint.yml",
         ".pre-commit-config.yaml",
         ".github/workflows/lint.yml",
         ".claude/hooks/md-lint.py",
