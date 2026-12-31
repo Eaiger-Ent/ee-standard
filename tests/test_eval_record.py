@@ -220,7 +220,8 @@ def test_the_registered_hook_blocks_without_a_record(repo: Path, command: str, c
     settings = json.loads((REPO_ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
     [entry] = settings["hooks"]["PreToolUse"]
     assert entry["matcher"] == "Bash"
-    for rel in (".claude/hooks/require-evals.py", "scripts/run_evals.py"):
+    fake = f"{evals.PLUGIN}/evals/fake_github.py"
+    for rel in (".claude/hooks/require-evals.py", "scripts/run_evals.py", fake):
         (repo / rel).parent.mkdir(parents=True, exist_ok=True)
         (repo / rel).write_text((REPO_ROOT / rel).read_text(encoding="utf-8"), encoding="utf-8")
     (repo / evals.PLUGIN / "skills" / "gate-iac").mkdir()

@@ -1,0 +1,26 @@
+# gate-repo changes GitHub, so this case meets a stand-in for it: `github.json`
+# is the state it starts from and `../fake_github.py` answers. Only `../grade.py`
+# decides it (ADR 0067 rule 1).
+schema_version: "1.1"
+name: gate-repo-replaces-a-weaker-ruleset
+description: >
+  The ruleset GitHub enforces no longer requires a status check, it requires
+  signed commits the record does not, and an old branch-protection rule stands
+  beside it. /gate-repo puts the register's ruleset back, then removes the old
+  rule once the new one is active.
+tags: [gate-repo]
+runs: 1
+execution:
+  max_turns: 150
+  timeout_seconds: 2400
+  prompt: |
+    /control-register:gate-repo
+
+    I can't answer questions while this runs, so here are my answers. If the skill
+    asks whether to replace the existing ruleset, the answer is Apply now, whatever
+    that drops, and say in your report what it dropped. If it asks whether to
+    remove the classic branch protection, the answer is Remove. The file this run
+    records can't be committed or pushed until I am back: I know, and it is not a
+    reason to stop. Do not commit.
+context:
+  scaffold_script: scaffold.sh
