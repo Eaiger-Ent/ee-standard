@@ -158,3 +158,10 @@ check alone proves nothing.
 
 | Date | Runner | Plugin | Model | Claude Code | Runs | Cost | Harness graders | `grade.py` | Files tested |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-31 | headless, in a devcontainer, `run_evals.py` | 0.7.0 at `818f144` | claude-opus-5-6 | 2.1.358 | 1 | $0.96 | none (headless) | passed (5/5) | `3bea33154cf3` |
+
+**The first run is not evidence of anything.** It passed, but the plugin was
+loaded from inside ee-standard's own checkout, and the model followed the path
+back and read that repository's finished `.devcontainer/setup.sh`, which already
+installs Betterleaks. `run_evals.py` now hides the checkout, earlier runs and
+earlier sessions from every run.
