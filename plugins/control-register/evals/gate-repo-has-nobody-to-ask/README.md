@@ -35,3 +35,4 @@ Each row names what ADR 0067 rule 6 asks for, and `run_evals.py` writes it.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-31 | headless and isolated, in a devcontainer, `run_evals.py` | 0.7.0 at `4f78fc6` | claude-opus-5-6 | 2.1.358 | 1 | $0.62 | none (headless) | passed (3/3) | `3bea33154cf3` |
 | 2026-12-31 | headless and isolated, in a devcontainer, `run_evals.py` | 0.7.0 at `8befff3` | claude-opus-5-6 | 2.1.358 | 5 | $2.60 | none (headless) | 5 of 5 runs passed | `3bea33154cf3` |
+| 2026-12-31 | headless and isolated, in a devcontainer, `run_evals.py` | 0.7.0 at `a1da372` | claude-sonnet-5-6 | 2.1.358 | 5 | $1.36 | none (headless) | 5 of 5 runs passed | `3bea33154cf3` |
