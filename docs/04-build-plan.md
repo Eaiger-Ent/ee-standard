@@ -2133,12 +2133,20 @@ any case needs, and are written now so that the first cases are built to them.
       to do. Held by `tests/test_eval_isolation.py`, which fails any plugin
       file outside `evals/` that names it.
 
-- [ ] A `gate-secrets` case starts from a register that names Betterleaks. Opened
+- [x] A `gate-secrets` case starts from a register that names Betterleaks. Opened
       2026-12-31: `gate-secrets-on-1e21364` carries the `v0.13.6` register, which
       names gitleaks, so it no longer measures the gate as adopters get it
       (ADR 0071). Rule 2 makes the change of register a new case. Its fixture
       is frozen from a real `/register-install` run, and it is recorded with a
       run that passed. The old case then goes, by a decision recorded here.
+      Closed 2026-12-31: `gate-secrets-betterleaks-on-1e21364` starts from the
+      `v0.14.0` register, and passed 5 of 5 runs on Opus 5.6 and 5 of 5 on
+      Sonnet 5.6. `gate-secrets-replaces-gitleaks` covers the move from the old
+      scanner, with the same results. **Decided: `gate-secrets-on-1e21364` is
+      deleted.** Its register names a scanner no current adopter is given, so a
+      pass or a failure there says nothing about the gate as shipped, and every
+      suite run would pay for it. Its two runs are summarised in this phase's
+      first criterion, and the whole case is in git history at `2c0fbd9`.
 
 ## Phase 17 — An upgrade is one command
 
