@@ -114,7 +114,7 @@ def test_a_waiver_covers_the_files_it_names_and_no_later_ones(repo: Path) -> Non
     assert evals.record_for(evals.digest(repo), repo) is None
 
 
-def test_a_run_never_holds_the_other_organisations_tokens() -> None:
+def test_a_run_holds_no_other_token_and_shares_no_environment() -> None:
     env = evals.environment(
         {
             "PATH": "/bin",
@@ -122,6 +122,7 @@ def test_a_run_never_holds_the_other_organisations_tokens() -> None:
             "EE_SKILLS_INCUBATOR_AMEND_TOKEN": "w",
             "EE_SKILLS_GITHUB_TOKEN": "r",
             "CLAUDECODE": "1",
+            "UV_PROJECT_ENVIRONMENT": "/shared",
             "CLAUDE_CODE_SESSION_ID": "s",
             "CLAUDE_CODE_OAUTH_TOKEN": "o",
         }

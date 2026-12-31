@@ -167,10 +167,12 @@ def in_container(
 
 def environment(current: dict[str, str]) -> dict[str, str]:
     """`current` without the other organisation's tokens, which no case needs and
-    a run nobody approves must not hold, and without the marks that would make
-    the run a child of the session that started it."""
+    a run nobody approves must not hold, without the marks that would make the
+    run a child of the session that started it, and without the devcontainer's
+    `UV_PROJECT_ENVIRONMENT`, which would have every run install its checker
+    over this repository's own environment and over each other's."""
     keep = {"CLAUDE_CODE_OAUTH_TOKEN"}
-    dropped = ("EE_SKILLS_", "CLAUDE_CODE_", "CLAUDECODE", "VIRTUAL_ENV")
+    dropped = ("EE_SKILLS_", "CLAUDE_CODE_", "CLAUDECODE", "VIRTUAL_ENV", "UV_PROJECT_")
     return {k: v for k, v in current.items() if k in keep or not k.startswith(dropped)}
 
 
@@ -231,6 +233,7 @@ def run_once(case: Path, env: dict[str, str], model: str | None) -> Run:
         raise NotRecorded(f"claude stopped: {str(answer.get('result'))[:400]}")
     grade = subprocess.run(
         [str(REPO_ROOT / PLUGIN / "evals/grade.py"), str(work), "--case", str(case)],
+        env=env,
         capture_output=True,
         text=True,
         check=False,

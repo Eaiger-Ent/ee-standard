@@ -233,9 +233,7 @@ def contributions(profile: str, meta: dict[str, Any]) -> list[tuple[str, list[st
                 f"{profile} selects {', '.join(risky)} wholesale and needs "
                 "preview = true: a preview rule in either would be enabled unasked"
             )
-        tables.setdefault("", []).append(
-            _commented("preview = true", ", ".join(preview))
-        )
+        tables.setdefault("", []).append(_commented("preview = true", ", ".join(preview)))
 
     tables.setdefault("lint", [])
     tables["lint"] = ["select = [", *_select_lines(resolved, None), "]", *tables["lint"]]
@@ -552,7 +550,7 @@ def render_react(profile: str, meta: dict[str, Any]) -> str:
         f"const TESTS = {_js(SCOPES['tests'])}",
         "",
         "export default [",
-        PREAMBLE.format(tse=_identifier(packages['@typescript-eslint'])),
+        PREAMBLE.format(tse=_identifier(packages["@typescript-eslint"])),
     ]
     for base in load("react").get("bases", []):
         name = _identifier(packages[base["namespace"]])
