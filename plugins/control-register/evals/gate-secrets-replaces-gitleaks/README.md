@@ -95,3 +95,4 @@ nothing was committed, SEC-002 `PASS` and SEC-003 `UNCLASSIFIED`.
 
 | Date | Runner | Plugin | Model | Claude Code | Runs | Cost | Harness graders | `grade.py` | Files tested |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-31 | headless and isolated, in a devcontainer, `run_evals.py` | 0.7.0 at `5350dff` | claude-opus-5-6 | 2.1.358 | 1 | $0.96 | none (headless) | passed (9/9) | `3bea33154cf3` |
