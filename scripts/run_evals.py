@@ -262,9 +262,9 @@ def run_once(case: Path, env: dict[str, str], model: str | None) -> Run:
         timeout=TIMEOUT_SECONDS,
         check=False,
     )
-    results = case / "results"
-    results.mkdir(exist_ok=True)
-    (results / f"{root.name}.json").write_text(done.stdout, encoding="utf-8")
+    # Beside its transcript, and never in this checkout, where the tests read every
+    # file and a transcript repeats what the register pins.
+    (root / "result.json").write_text(done.stdout, encoding="utf-8")
     try:
         answer = json.loads(done.stdout)
         cost = float(answer["total_cost_usd"])
