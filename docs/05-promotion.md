@@ -499,15 +499,20 @@ which this repository does not run, so the step sits at the last act that is
 ours: **the submission.** Before any `control-register` skill goes to the
 incubator, new or amended:
 
-1. Run every case in
-   [`plugins/control-register/evals/`](../plugins/control-register/evals/) at
-   the plugin version being submitted, **held-out cases included**. A held-out
-   case is one whose `case.yaml` `tags` include `held-out`. It is run here, and
-   never while a `SKILL.md` is being changed (rule 4). Each case's `README.md`
-   says how to run it. In a devcontainer that is headless, graded by
-   `grade.py` (rule 8).
-2. Record each run in its case's Runs table, with every column filled
-   (rule 6). `tests/test_eval_isolation.py` fails a row with an empty cell.
+1. Run `uv run python scripts/run_evals.py`. It runs every case in
+   [`plugins/control-register/evals/`](../plugins/control-register/evals/) on
+   the plugin as it stands, **held-out cases included**. A held-out case is one
+   whose `case.yaml` `tags` include `held-out`. It is run here, and never while
+   a `SKILL.md` is being changed (rule 4). It needs `claude auth login`, and it
+   runs with approval prompts off, inside the devcontainer only.
+2. Commit what it wrote: a row in each case's Runs table, with every column
+   filled (rule 6) and a digest of the files it tested. Change a skill after
+   that and the row no longer counts for it. If the maintainer agrees to submit
+   without a run, `--waive "<reason>" --approved-by <login>` records that in
+   `docs/promotion/suite-waivers.yaml`.
+   **`.claude/hooks/require-evals.py` stops a submission that has neither.** It
+   sees only what Claude Code runs. A submission from a plain shell gets past
+   it, and step 3 is what catches that.
 3. In § What was raised, and when, the submission's row says so after the words
    `**Suite run:**`, in one of three forms: `<date>`, the date of a run every
    case's Runs table holds; `none, because <reason>`, when the maintainer agreed
