@@ -170,9 +170,7 @@ def main() -> int:
             target.write_text(body, encoding="utf-8")
 
     published = {
-        str(path.relative_to(PLUGIN))
-        for path in (PLUGIN / "profiles").rglob("*")
-        if path.is_file()
+        str(path.relative_to(PLUGIN)) for path in (PLUGIN / "profiles").rglob("*") if path.is_file()
     }
     orphans = sorted(published - set(written))
     for path in orphans:

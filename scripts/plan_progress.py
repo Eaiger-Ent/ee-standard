@@ -139,8 +139,11 @@ def render(phases: list[Phase], source: Path) -> str:
 
     done = sum(p.done for p in scored)
     total = sum(p.total for p in scored)
-    lines += ["", f"  {'Total':<{label_width}}  {'':<{title_width}}  {done:>2}/{total:<2}  "
-              f"[{bar(done, total)}] {100 * done // total:>3}%"]
+    lines += [
+        "",
+        f"  {'Total':<{label_width}}  {'':<{title_width}}  {done:>2}/{total:<2}  "
+        f"[{bar(done, total)}] {100 * done // total:>3}%",
+    ]
 
     reopened = [(p, c) for p in scored for c in p.criteria if c.reopened]
     if reopened:
@@ -171,8 +174,7 @@ def main(argv: list[str] | None = None) -> int:
     print(render(phases, plan))
     if contradictions:
         print(
-            f"error: {len(contradictions)} criterion/criteria marked re-opened while "
-            "still ticked:",
+            f"error: {len(contradictions)} criterion/criteria marked re-opened while still ticked:",
             file=sys.stderr,
         )
         for criterion in contradictions:
