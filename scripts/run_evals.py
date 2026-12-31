@@ -27,6 +27,9 @@ the evals, a private `/tmp`, and an empty directory in place of this checkout an
 of every earlier session (`ISOLATE`). Loaded from inside the checkout, the first
 run of a case read this repository's own finished `setup.sh`, and passed.
 
+**A case that names a `github.json` never meets GitHub.** `fake_github.py` answers
+in its place, and the run's token is not one.
+
 `.claude/hooks/require-evals.py` asks `--check` before a submission. A missing
 record stops one. A failed run does not (ADR 0067 rule 9): it is evidence, and
 what to do about it is a person's decision.
@@ -58,6 +61,10 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PLUGIN = Path("plugins/control-register")
+sys.path.insert(0, str(REPO_ROOT / PLUGIN / "evals"))
+
+import fake_github  # noqa: E402
+
 WAIVERS = Path("docs/promotion/suite-waivers.yaml")
 #: Not what a skill does: the suite itself, and the manifest, whose version
 #: moves at a release without any skill changing.
@@ -78,6 +85,7 @@ ISOLATE = """set -euo pipefail
 root=$1 checkout=$2 sessions=$3; shift 3
 mount --bind "$root/empty" "$checkout"
 mount --bind "$root/sessions" "$sessions"
+[ ! -f "$root/hosts" ] || mount --bind "$root/hosts" /etc/hosts
 mount --bind "$root" /tmp
 cd /tmp/repo
 exec setpriv --inh-caps=-all --ambient-caps=-all "$@"
@@ -242,9 +250,26 @@ def prepare(case: Path) -> Path:
 
 
 def run_once(case: Path, env: dict[str, str], model: str | None) -> Run:
-    prompt = yaml.safe_load((case / "case.yaml").read_text(encoding="utf-8"))["execution"]["prompt"]
     root = prepare(case)
-    work = root / "repo"
+    state = case / "github.json"
+    if not state.is_file():
+        return _run(case, root, env, model, None)
+    given = json.loads(state.read_text(encoding="utf-8"))
+    with (
+        tempfile.TemporaryDirectory(prefix="fake-github-") as private,
+        fake_github.serve(given, Path(private), root) as (platform, reach),
+    ):
+        return _run(case, root, {**env, **reach}, model, platform)
+
+
+def _run(
+    case: Path,
+    root: Path,
+    env: dict[str, str],
+    model: str | None,
+    platform: fake_github.Platform | None,
+) -> Run:
+    prompt = yaml.safe_load((case / "case.yaml").read_text(encoding="utf-8"))["execution"]["prompt"]
     env = {**env, "TMPDIR": "/tmp"}
     subprocess.run(isolated(root, ["/tmp/origin/scaffold.sh"]), env=env, check=True)
     print(f"{case.name}: running in {root}", flush=True)
@@ -272,8 +297,18 @@ def run_once(case: Path, env: dict[str, str], model: str | None) -> Run:
         raise NotRecorded(f"no result from claude: {(done.stderr or done.stdout)[-400:]}") from err
     if answer.get("is_error"):
         raise NotRecorded(f"claude stopped: {str(answer.get('result'))[:400]}")
+    # Graded where it ran, so that the checker asks the same GitHub the run did.
+    # The answers go in only now, when the run is over.
+    grader = root / "grader"
+    shutil.copytree(case, grader / case.name, ignore=shutil.ignore_patterns("fixture.bundle"))
+    shutil.copy2(REPO_ROOT / PLUGIN / "evals" / "grade.py", grader / "grade.py")
+    asked = ["/tmp/grader/grade.py", "/tmp/repo", "--case", f"/tmp/grader/{case.name}"]
+    asked += ["--plugin", "/tmp/plugin"]
+    if platform:
+        (grader / "github.json").write_text(json.dumps(platform.log), encoding="utf-8")
+        asked += ["--github", "/tmp/grader/github.json"]
     grade = subprocess.run(
-        [str(REPO_ROOT / PLUGIN / "evals/grade.py"), str(work), "--case", str(case)],
+        isolated(root, asked),
         env=env,
         capture_output=True,
         text=True,

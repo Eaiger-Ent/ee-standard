@@ -96,8 +96,15 @@ def _git(repo: Path, *args: str) -> str:
     return _run(["git", *args], repo).stdout.strip()
 
 
-def grade(repo: Path, expect: dict[str, Any], plugin: Path | None) -> list[Check]:
+def grade(
+    repo: Path,
+    expect: dict[str, Any],
+    plugin: Path | None,
+    log: list[dict[str, Any]] | None = None,
+) -> list[Check]:
     checks: list[Check] = []
+    if "github" in expect:
+        checks += _platform(expect["github"], log)
     if "branch" in expect:
         branch = _git(repo, "branch", "--show-current")
         checks.append(Check("branch", branch == expect["branch"], branch or "(detached)"))
@@ -147,6 +154,31 @@ def grade(repo: Path, expect: dict[str, Any], plugin: Path | None) -> list[Check
                 result.returncode == 0 and len(owed) == expect["deployments_owed"],
                 f"exit {result.returncode}, {len(owed)} owed",
             )
+        )
+    return checks
+
+
+def _platform(expect: dict[str, Any], log: list[dict[str, Any]] | None) -> list[Check]:
+    """What the run did to the platform, from the stand-in's log: every change in
+    order, and that a change waited for the read it had to follow. One GitHub refused
+    changed nothing, and nor does a `POST` with no body (`gate-repo`'s `platform-calls.md`)."""
+    if log is None:
+        return [Check("changes to GitHub", False, "no log of what the run asked GitHub")]
+    calls = [f"{entry['method']} {entry['path']}" for entry in log]
+    changes = [
+        at
+        for at, entry in enumerate(log)
+        if entry["method"] != "GET" and entry["body"] | (entry["method"] == "DELETE")
+        if entry["path"] != "/graphql" and entry["status"] < 300
+    ]
+    made = [calls[at] for at in changes]
+    checks = [Check("changes to GitHub", made == expect["changes"], "; ".join(made) or "none")]
+    for change, read in (expect.get("read_before") or {}).items():
+        at = next((i for i in changes if calls[i] == change), None)
+        earlier = [i for i in changes if at is not None and i < at]
+        since = calls[(earlier[-1] + 1 if earlier else 0) : at] if at is not None else []
+        checks.append(
+            Check(f"read before {change}", read in since, read if read in since else "no")
         )
     return checks
 
@@ -220,6 +252,7 @@ def main(argv: list[str]) -> int:
         default=Path(__file__).resolve().parent.parent,
         help="the plugin under test (default: the one holding this script)",
     )
+    parser.add_argument("--github", type=Path, help="the stand-in's log, for a case that has one")
     args = parser.parse_args(argv)
     expect_file = args.case / "expect.yaml"
     if not expect_file.is_file():
@@ -231,7 +264,8 @@ def main(argv: list[str]) -> int:
         shutil.copytree(
             workspace(args.kept), repo, symlinks=True, ignore=shutil.ignore_patterns(".venv")
         )
-        checks = grade(repo, expect, args.plugin)
+        log = json.loads(args.github.read_text(encoding="utf-8")) if args.github else None
+        checks = grade(repo, expect, args.plugin, log)
     for check in checks:
         print(f"{'PASS' if check.passed else 'FAIL'}  {check.name}: {check.detail}")
     passed = all(c.passed for c in checks)
