@@ -524,8 +524,10 @@ A failed case does not block the submission by itself. Rule 5 clusters failures
 before anything is patched. But a submission whose row names no run, and gives
 no reason, has skipped this step, and the build fails on it (rule 9).
 
-**Where this stands.** The suite holds two cases, `gate-secrets-on-1e21364` and
-`register-upgrade-from-v0.13.3`, and no held-out case yet. Row 23 was submitted
+**Where this stands.** The suite is every case directory under
+`plugins/control-register/evals/`, and no case is held out yet.
+`gate-secrets-on-1e21364`, which rows 25 and 27 name, was retired on 2026-12-31
+(`docs/04-build-plan.md`, Phase 16). Row 23 was submitted
 before this step was written. **Rows 25 to 27 skipped it**, found on 2026-12-31:
 none named a run or a reason, and the only test read this instruction rather
 than the rows. Their rows now say so. No reason was written in afterwards.

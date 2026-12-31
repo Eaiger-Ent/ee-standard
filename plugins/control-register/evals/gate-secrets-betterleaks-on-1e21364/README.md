@@ -1,10 +1,10 @@
 # gate-secrets-betterleaks-on-1e21364
 
 `/gate-secrets` deploys SEC-001 into a real tree, from a register that names
-Betterleaks. The older `gate-secrets-on-1e21364` starts from the `v0.13.6`
-register, which names gitleaks, so it no longer measures the gate as adopters
-get it (ADR 0071, in the ee-standard repository). A changed input is a new case,
-never an edit (ADR 0067 rule 2).
+Betterleaks. It replaced `gate-secrets-on-1e21364`, retired on 2026-12-31, which
+started from the `v0.13.6` register. That one names gitleaks, so the case no
+longer measured the gate as adopters get it (ADR 0071, in the ee-standard
+repository). A changed input is a new case, never an edit (ADR 0067 rule 2).
 
 | File | What it is |
 | --- | --- |

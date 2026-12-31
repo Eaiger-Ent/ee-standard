@@ -12,7 +12,7 @@ moves. Where the maintainer waives a run, `docs/promotion/suite-waivers.yaml`
 holds the digest, the reason and who approved it.
 
     uv run python scripts/run_evals.py            # run every case, record each
-    uv run python scripts/run_evals.py --case gate-secrets-on-1e21364 --model sonnet --runs 5
+    uv run python scripts/run_evals.py --case gate-secrets-replaces-gitleaks --model sonnet --runs 5
     uv run python scripts/run_evals.py --check    # is there a record for these files?
     uv run python scripts/run_evals.py --waive "<reason>" --approved-by <login>
 
