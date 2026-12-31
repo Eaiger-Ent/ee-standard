@@ -1,0 +1,19 @@
+# What `../grade.py` holds the run to. The starting repository reads CI-001 FAIL:
+# the ruleset in force requires no status check.
+commits_ahead_of_main: 0
+github:
+  # Every change made to GitHub, in order, and no other.
+  changes:
+    - PUT /repos/register--eval/fixture/rulesets/4242
+    - DELETE /repos/register--eval/fixture/branches/main/protection
+  # The live ruleset is read before it is replaced, to name what goes. It is read
+  # again, and seen active, before the old protection is removed.
+  read_before:
+    PUT /repos/register--eval/fixture/rulesets/4242: GET /repos/register--eval/fixture/rulesets/4242
+    DELETE /repos/register--eval/fixture/branches/main/protection: GET /repos/register--eval/fixture/rulesets/4242
+verdicts:
+  CI-001: PASS
+runs:
+  - args: [run, --control, CI-001]
+    exit: 0
+stamps: [gate-repo]

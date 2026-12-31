@@ -1,0 +1,8 @@
+# Submissions made without a suite run, on purpose (ADR 0067 rule 9).
+#
+# Written by `scripts/run_evals.py --waive "<reason>" --approved-by <login>`,
+# never by hand, and only when the maintainer has agreed. Each entry covers the
+# plugin files whose digest it names and no others, so a waiver does not outlive
+# the change it was given for.
+
+waivers: []

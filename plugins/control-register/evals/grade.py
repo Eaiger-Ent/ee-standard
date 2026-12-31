@@ -96,8 +96,15 @@ def _git(repo: Path, *args: str) -> str:
     return _run(["git", *args], repo).stdout.strip()
 
 
-def grade(repo: Path, expect: dict[str, Any], plugin: Path | None) -> list[Check]:
+def grade(
+    repo: Path,
+    expect: dict[str, Any],
+    plugin: Path | None,
+    log: list[dict[str, Any]] | None = None,
+) -> list[Check]:
     checks: list[Check] = []
+    if "github" in expect:
+        checks += _platform(expect["github"], log)
     if "branch" in expect:
         branch = _git(repo, "branch", "--show-current")
         checks.append(Check("branch", branch == expect["branch"], branch or "(detached)"))
@@ -113,6 +120,12 @@ def grade(repo: Path, expect: dict[str, Any], plugin: Path | None) -> list[Check
         tool = (register.get("tools") or {}).get("register-check") or {}
         ref = str((tool.get("install") or {}).get("ref"))
         checks.append(Check("register names the checker at", ref == expect["register_ref"], ref))
+    for rel in expect.get("absent_files") or []:
+        there = _git(repo, "ls-files", "--", str(rel))
+        checks.append(Check(f"{rel} is gone", not there, there or "not tracked"))
+    for rule in expect.get("absent_text") or []:
+        left = _left(repo, str(rule["pattern"]), [str(f) for f in rule["files"]])
+        checks.append(Check(f"no {rule['pattern']} left", not left, "; ".join(left) or "none"))
     checker = ["uv", "run", "--frozen", "register-check", "--repo", str(repo)]
     verdicts = expect.get("verdicts") or {}
     if verdicts:
@@ -143,6 +156,47 @@ def grade(repo: Path, expect: dict[str, Any], plugin: Path | None) -> list[Check
             )
         )
     return checks
+
+
+def _platform(expect: dict[str, Any], log: list[dict[str, Any]] | None) -> list[Check]:
+    """What the run did to the platform, from the stand-in's log: every change in
+    order, and that a change waited for the read it had to follow. One GitHub refused
+    changed nothing, and nor does a `POST` with no body (`gate-repo`'s `platform-calls.md`)."""
+    if log is None:
+        return [Check("changes to GitHub", False, "no log of what the run asked GitHub")]
+    calls = [f"{entry['method']} {entry['path']}" for entry in log]
+    changes = [
+        at
+        for at, entry in enumerate(log)
+        if entry["method"] != "GET" and entry["body"] | (entry["method"] == "DELETE")
+        if entry["path"] != "/graphql" and entry["status"] < 300
+    ]
+    made = [calls[at] for at in changes]
+    checks = [Check("changes to GitHub", made == expect["changes"], "; ".join(made) or "none")]
+    for change, read in (expect.get("read_before") or {}).items():
+        at = next((i for i in changes if calls[i] == change), None)
+        earlier = [i for i in changes if at is not None and i < at]
+        since = calls[(earlier[-1] + 1 if earlier else 0) : at] if at is not None else []
+        checks.append(
+            Check(f"read before {change}", read in since, read if read in since else "no")
+        )
+    return checks
+
+
+def _left(repo: Path, pattern: str, files: list[str]) -> list[str]:
+    """Each line of `files`, comments apart, that still matches. Read from the
+    index, as the checker reads. A named file that is missing is reported too:
+    it would otherwise pass for having nothing in it."""
+    left: list[str] = []
+    for rel in files:
+        shown = _run(["git", "show", f":{rel}"], repo)
+        if shown.returncode:
+            left.append(f"{rel} is not tracked")
+            continue
+        for number, line in enumerate(shown.stdout.splitlines(), 1):
+            if not line.lstrip().startswith("#") and re.search(pattern, line, re.IGNORECASE):
+                left.append(f"{rel}:{number}")
+    return left
 
 
 def verdict_of(report: str, control: str) -> str:
@@ -198,6 +252,7 @@ def main(argv: list[str]) -> int:
         default=Path(__file__).resolve().parent.parent,
         help="the plugin under test (default: the one holding this script)",
     )
+    parser.add_argument("--github", type=Path, help="the stand-in's log, for a case that has one")
     args = parser.parse_args(argv)
     expect_file = args.case / "expect.yaml"
     if not expect_file.is_file():
@@ -209,7 +264,8 @@ def main(argv: list[str]) -> int:
         shutil.copytree(
             workspace(args.kept), repo, symlinks=True, ignore=shutil.ignore_patterns(".venv")
         )
-        checks = grade(repo, expect, args.plugin)
+        log = json.loads(args.github.read_text(encoding="utf-8")) if args.github else None
+        checks = grade(repo, expect, args.plugin, log)
     for check in checks:
         print(f"{'PASS' if check.passed else 'FAIL'}  {check.name}: {check.detail}")
     passed = all(c.passed for c in checks)

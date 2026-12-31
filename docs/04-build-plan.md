@@ -2133,6 +2133,13 @@ any case needs, and are written now so that the first cases are built to them.
       to do. Held by `tests/test_eval_isolation.py`, which fails any plugin
       file outside `evals/` that names it.
 
+- [ ] A `gate-secrets` case starts from a register that names Betterleaks. Opened
+      2026-12-31: `gate-secrets-on-1e21364` carries the `v0.13.6` register, which
+      names gitleaks, so it no longer measures the gate as adopters get it
+      (ADR 0071). Rule 2 makes the change of register a new case. Its fixture
+      is frozen from a real `/register-install` run, and it is recorded with a
+      run that passed. The old case then goes, by a decision recorded here.
+
 ## Phase 17 — An upgrade is one command
 
 Opened 2026-12-13 by [ADR 0069](adr/0069-upgrade-with-one-command.md), which

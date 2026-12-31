@@ -80,7 +80,65 @@ def test_promotion_names_a_full_suite_run_before_every_submission() -> None:
     step = section[1].split("\n### ", 1)[0]
     assert "plugins/control-register/evals/" in step
     assert "held-out cases included" in step.replace("**", "")
-    assert "names the run" in step
+    assert "**Suite run:**" in step
+
+
+#: The first row held to rule 9. Row 23 came before the step, 24 submitted nothing.
+FIRST_HELD_ROW = 25
+#: Submitted with neither a run nor a reason, and recorded as missed. Never add one.
+MISSED = {25, 26, 27}
+
+
+def _submission_rows(text: str) -> dict[int, str]:
+    table = text.split("\n## What was raised, and when\n", 1)[1].split("\n### ", 1)[0]
+    rows = {int(n): row for n, row in re.findall(r"^\| (\d+)\. (.*)$", table, re.MULTILINE)}
+    return {n: row for n, row in rows.items() if n >= FIRST_HELD_ROW}
+
+
+def _suite_run_problem(number: int, row: str, run_dates: list[set[str]]) -> str | None:
+    """Why a submission's row does not say what rule 9 asks, or None. It asks
+    whether a run is recorded, and never whether the run passed."""
+    said = re.findall(r"\*\*Suite run:\*\* (.*?)(?: \||$)", row)
+    if len(said) != 1:
+        return f"row {number} has {len(said)} `**Suite run:**` statements, not one"
+    if number in MISSED:
+        return None if said[0].startswith("missed") else f"row {number} was missed, and must say so"
+    if re.match(r"(none|not needed), because \w+", said[0]):
+        return None
+    date = re.match(r"\d{4}-\d{2}-\d{2}", said[0])
+    if date is None:
+        return f"row {number} names no run and no reason: {said[0][:60]}"
+    if not all(date[0] in dates for dates in run_dates):
+        return f"row {number} names a run on {date[0]} that not every case records"
+    return None
+
+
+def test_every_submission_names_its_suite_run_or_why_there_was_none() -> None:
+    """Rule 9. Rows 25 to 27 skipped the run, and the test above could not see
+    it: it reads the instruction, and this reads what was done."""
+    rows = _submission_rows((REPO_ROOT / "docs" / "05-promotion.md").read_text(encoding="utf-8"))
+    assert set(rows) >= MISSED
+    dates = [{run["Date"] for run in _runs(case / "README.md")} for case in CASES]
+    problems = [_suite_run_problem(n, row, dates) for n, row in rows.items()]
+    assert not [p for p in problems if p]
+
+
+@pytest.mark.parametrize(
+    ("number", "row", "ok"),
+    [
+        (29, "x | Sent. **Suite run:** 2027-01-02, both cases |", True),
+        (29, "x | Sent. **Suite run:** none, because the wording alone changed |", True),
+        (29, "x | Read. **Suite run:** not needed, because nothing was submitted |", True),
+        (29, "x | Sent |", False),
+        (29, "x | Sent. **Suite run:** missed |", False),
+        (29, "x | Sent. **Suite run:** none |", False),
+        (29, "x | Sent. **Suite run:** 2027-01-03 |", False),  # one case did not run
+        (26, "x | Sent. **Suite run:** 2027-01-02 |", False),  # a miss stays a miss
+    ],
+)
+def test_the_suite_run_rule_catches_a_row_that_skips_it(number: int, row: str, ok: bool) -> None:
+    dates = [{"2027-01-02", "2027-01-03"}, {"2027-01-02"}]
+    assert (_suite_run_problem(number, row, dates) is None) is ok
 
 
 def test_nothing_in_the_plugin_reads_the_suite() -> None:

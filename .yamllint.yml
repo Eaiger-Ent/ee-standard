@@ -1,11 +1,9 @@
+# ee-control: YML-001  ee-skill: lint-yaml@0.1.26  register: v0.35.0  register-contract: 41
+#
 # YML-001's single definition (ADR 0059), read by every locus: the editor hook
 # passes it with `-c`, and the pre-commit hook and the CI step find it in the
-# repository root.
-#
-# Deployed by `lint-yaml` 0.1.22 on 2026-11-23, then one rule added by hand,
-# marked below. 0.1.22 ships `line-length.max: 200`, so the other hand change
-# 0.1.16 needed is now the skill's own output. `lint-yaml` writes no provenance
-# stamp, and YML-001 reads none, so nothing here claims the run beyond this line.
+# repository root. `lint-yaml` writes this file; `document-start` below is the
+# one rule added by hand, so a re-run has to put it back.
 extends: default
 
 # Not linted: what the repository does not author (a virtualenv, node_modules).

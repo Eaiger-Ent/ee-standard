@@ -104,27 +104,28 @@ Every step runs in the devcontainer. `$EE` is a checkout of ee-standard at
 
 ## Running it
 
-**In a devcontainer, headless** (ADR 0067 rule 8), as
-`register-upgrade-from-v0.13.3` runs. Run each line on its own.
+**In a devcontainer, headless** (ADR 0067 rule 8). The harness cannot sandbox
+a shell inside a container, so the case's own scaffold and prompt run with
+`claude -p`, and `grade.py` grades the repository left behind:
 
 ```bash
-CASE="$EE/plugins/control-register/evals/gate-secrets-on-1e21364"
-RUN=$(mktemp -d /tmp/gs-run.XXXX)
-cd "$RUN" && "$CASE/scaffold.sh"
-PROMPT=$(uv run --no-project --with pyyaml python -c 'import sys,yaml;print(yaml.safe_load(open(sys.argv[1]))["execution"]["prompt"])' "$CASE/case.yaml")
-claude -p "$PROMPT" --plugin-dir "$EE/plugins/control-register" --max-budget-usd 15 --permission-mode bypassPermissions --output-format json > "$RUN.json"
-"$EE/plugins/control-register/evals/grade.py" "$RUN" --case "$CASE"
-python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(d.get("total_cost_usd"),d.get("num_turns"),d.get("duration_ms"))' "$RUN.json"
+uv run python scripts/run_evals.py --case gate-secrets-on-1e21364
 ```
 
-The run loads the operator's own Claude settings and plugins, and nothing
-checks its transcript, so record it as headless.
+It runs from the root of an ee-standard checkout, and needs `claude auth login`
+first. It writes the row in the table below. `--model` and `--runs` choose the
+model and how many times.
 
-**`--permission-mode bypassPermissions` is required, and only in a throwaway
-directory inside a container.** The gate writes `.pre-commit-config.yaml` and
-`.devcontainer/setup.sh`, which Claude Code treats as protected paths. A write
-to one always asks first, whatever `--allowedTools` grants, and a headless run
-cannot answer, so the write is denied. The first run failed on exactly that.
+**The run is never asked for approval** (`bypassPermissions`), so it works only
+in a throwaway directory, only inside a container, and without the `EE_SKILLS_*`
+tokens. It cannot see this checkout, an earlier run or an earlier session, any of
+which could hold the answer. It loads the operator's own Claude settings and plugins, and nothing
+checks its transcript, so it is recorded as headless.
+
+**Prompts are off because the run needs them off.** The gate writes
+`.pre-commit-config.yaml` and `.devcontainer/setup.sh`, which Claude Code treats
+as protected paths. A write to one always asks first, whatever `--allowedTools`
+grants, and a headless run cannot answer. The first run failed on exactly that.
 
 **Elsewhere, under the harness**, on a machine whose sandbox can start:
 
@@ -154,10 +155,10 @@ Graded untouched, the starting repository scores 1/5: SEC-001 and SEC-002
 `FAIL`, no stamp, exit `1`. Only SEC-003's `UNCLASSIFIED` already holds, so that
 check alone proves nothing.
 
-| Date | Runner | Plugin | Model | Claude Code | Runs | Cost | Harness graders | `grade.py` |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-18 | headless, in a devcontainer, `--allowedTools` | 0.6.11 at `4648ee0` | Opus 5.5 | 2.1.352 | 1 | $0.92 | none (headless) | 2/5 as graded then; 1/5 by the corrected stamp check; failed |
-| 2026-12-18 | headless, in a devcontainer, `bypassPermissions` | 0.6.11 at `9185cee` | Opus 5.5 | 2.1.352 | 1 | $0.79 | none (headless) | 5/5, passed |
+| Date | Runner | Plugin | Model | Claude Code | Runs | Cost | Harness graders | `grade.py` | Files tested |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-18 | headless, in a devcontainer, `--allowedTools` | 0.6.11 at `4648ee0` | Opus 5.5 | 2.1.352 | 1 | $0.92 | none (headless) | 2/5 as graded then; 1/5 by the corrected stamp check; failed | not recorded |
+| 2026-12-18 | headless, in a devcontainer, `bypassPermissions` | 0.6.11 at `9185cee` | Opus 5.5 | 2.1.352 | 1 | $0.79 | none (headless) | 5/5, passed | not recorded |
 
 **The first run failed, for two reasons.**
 

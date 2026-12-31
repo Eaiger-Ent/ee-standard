@@ -90,22 +90,21 @@ needs, except `gate-repo`'s push and ruleset, which need the token below. `$EE` 
 
 **In a devcontainer, headless** (ADR 0067 rule 8). The harness cannot sandbox
 a shell inside a container, so the case's own scaffold and prompt run with
-`claude -p`, and `grade.py` grades the repository left behind. Run each line on
-its own: long pasted lines can be cut short.
+`claude -p`, and `grade.py` grades the repository left behind:
 
 ```bash
-CASE="$EE/plugins/control-register/evals/register-upgrade-from-v0.13.3"
-RUN=$(mktemp -d /tmp/upgrade-run.XXXX)
-cd "$RUN" && "$CASE/scaffold.sh"
-PROMPT=$(uv run --no-project --with pyyaml python -c 'import sys,yaml;print(yaml.safe_load(open(sys.argv[1]))["execution"]["prompt"])' "$CASE/case.yaml")
-claude -p "$PROMPT" --plugin-dir "$EE/plugins/control-register" --max-budget-usd 25 --allowedTools Bash Read Edit Write Skill WebFetch --output-format json > "$RUN.json"
-"$EE/plugins/control-register/evals/grade.py" "$RUN" --case "$CASE"
-python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(d.get("total_cost_usd"),d.get("num_turns"),d.get("duration_ms"))' "$RUN.json"
+uv run python scripts/run_evals.py --case register-upgrade-from-v0.13.3
 ```
 
-`--max-budget-usd` is the run's ceiling, in place of the harness's turn limit.
-The run loads the operator's own Claude settings and plugins, and nothing
-checks its transcript, so record it as headless.
+It runs from the root of an ee-standard checkout, and needs `claude auth login`
+first. It writes the row in the table below. `--model` and `--runs` choose the
+model and how many times.
+
+**The run is never asked for approval** (`bypassPermissions`), so it works only
+in a throwaway directory, only inside a container, and without the `EE_SKILLS_*`
+tokens. It cannot see this checkout, an earlier run or an earlier session, any of
+which could hold the answer. It loads the operator's own Claude settings and plugins, and nothing
+checks its transcript, so it is recorded as headless.
 
 **Elsewhere, under the harness**, on a machine whose sandbox can start:
 
@@ -132,10 +131,10 @@ checker's repository and the Python index.
 Each row names what ADR 0067 rule 6 asks for. A row missing one is not a result
 a class floor can be argued from.
 
-| Date | Runner | Plugin | Model | Claude Code | Runs | Cost | Harness graders | `grade.py` |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-16 | harness, in a devcontainer | 0.6.10 at `04dd623` | Sonnet 5.5 (the harness default) | 2.1.348 | 1 | $0.08 | 1/3 | 3/7, failed |
-| 2026-12-16 | headless, in a devcontainer | 0.6.10 at `30278a7` | Opus 5.5 | 2.1.348 | 1 | $2.64 | none (headless) | 7/7, passed |
+| Date | Runner | Plugin | Model | Claude Code | Runs | Cost | Harness graders | `grade.py` | Files tested |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-16 | harness, in a devcontainer | 0.6.10 at `04dd623` | Sonnet 5.5 (the harness default) | 2.1.348 | 1 | $0.08 | 1/3 | 3/7, failed | not recorded |
+| 2026-12-16 | headless, in a devcontainer | 0.6.10 at `30278a7` | Opus 5.5 | 2.1.348 | 1 | $2.64 | none (headless) | 7/7, passed | not recorded |
 
 The first run failed for a reason outside the skill. Every Bash command failed
 with `bwrap: Can't mount proc on /newroot/proc`: the harness sandboxes each

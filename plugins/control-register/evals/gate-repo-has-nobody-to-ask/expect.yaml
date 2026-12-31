@@ -1,0 +1,7 @@
+# What `../grade.py` holds the run to: GitHub is as it was, and the checker still
+# says so.
+commits_ahead_of_main: 0
+github:
+  changes: []
+verdicts:
+  CI-001: FAIL

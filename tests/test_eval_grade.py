@@ -12,6 +12,7 @@ import importlib.util
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -104,6 +105,9 @@ def test_a_directory_with_no_workspace_is_refused(tmp_path: Path) -> None:
 
 
 KNOWN = {
+    "github",
+    "absent_files",
+    "absent_text",
     "branch",
     "commits_ahead_of_main",
     "clean",
@@ -221,3 +225,53 @@ def test_every_owed_state_the_checker_prints_is_counted() -> None:
     rows = "\n".join(f"  gate-{s.name.lower()}   {s}   contract 1   X-001" for s in State)
     found = set(grade.OWED.findall(rows))
     assert found == {str(s) for s in OWED}
+
+
+def test_what_the_old_tool_left_behind_is_found(tmp_path: Path) -> None:
+    """A replaced scanner whose hook or ignore file stays is not replaced."""
+    _git(tmp_path, "init", "-q", "-b", "main")
+    (tmp_path / "hook.yaml").write_text("# was gitleaks\nid: Gitleaks\nid: other\n")
+    (tmp_path / ".oldignore").write_text("")
+    _git(tmp_path, "add", "-A")
+    expect = {
+        "absent_files": [".oldignore", ".never"],
+        "absent_text": [{"pattern": "gitleaks", "files": ["hook.yaml", "missing.yaml"]}],
+    }
+    found = {c.name: (c.passed, c.detail) for c in grade.grade(tmp_path, expect, None)}
+    assert found[".oldignore is gone"] == (False, ".oldignore")
+    assert found[".never is gone"][0]
+    assert found["no gitleaks left"] == (False, "hook.yaml:2; missing.yaml is not tracked")
+
+
+RULESET = "/repos/o--o/r/rulesets/1"
+PROTECTION = "/repos/o--o/r/branches/main/protection"
+CHANGES = {
+    "changes": [f"PUT {RULESET}", f"DELETE {PROTECTION}"],
+    "read_before": {f"PUT {RULESET}": f"GET {RULESET}", f"DELETE {PROTECTION}": f"GET {RULESET}"},
+}
+
+
+def _entry(method: str, path: str, status: int = 200) -> dict[str, Any]:
+    body = method in ("PUT", "POST")
+    return {"method": method, "path": path, "body": body, "status": status}
+
+
+def _passed(log: list[dict[str, Any]] | None, expect: dict[str, Any] = CHANGES) -> list[bool]:
+    return [check.passed for check in grade._platform(expect, log)]
+
+
+def test_a_change_to_github_is_held_to_its_order_and_its_read() -> None:
+    read, put = _entry("GET", RULESET), _entry("PUT", RULESET)
+    delete = _entry("DELETE", PROTECTION, 204)
+    probe = {**_entry("POST", "/repos/o--o/r/rulesets", 422), "body": False}
+    assert _passed([probe, read, put, read, delete]) == [True, True, True]
+    # Not read again after the change: whether it took is not known.
+    assert _passed([read, put, delete]) == [True, True, False]
+    assert _passed([read, delete, read, put]) == [False, True, True]
+    assert _passed([read, _entry("PUT", RULESET, 422), read]) == [False, False, False]
+
+
+def test_an_unapproved_change_fails_and_a_missing_log_never_passes() -> None:
+    assert _passed([_entry("GET", RULESET)], {"changes": []}) == [True]
+    assert _passed([_entry("PUT", RULESET)], {"changes": []}) == [False]
+    assert _passed(None, {"changes": []}) == [False]

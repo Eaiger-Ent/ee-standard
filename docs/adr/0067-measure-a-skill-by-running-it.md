@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-12-13
-**Revision:** 3
+**Revision:** 4
 
 ## Background
 
@@ -188,6 +188,12 @@ here. Its rules:
    of the harness's transcript graders: it is a run of the case, never a harness
    run, and the two are never compared as one.
 
+9. **A missing record may fail a build. A run's result never may.** Rule 6 owes a
+   run before every submission, and a submission is recorded with the run it
+   had or the reason it had none. A check may refuse a submission, or a build,
+   that has neither. It reads whether the record exists and never what the run
+   found, so a failed run passes it exactly as a passed one does.
+
 There are two first cases, and either may run first. One is `gate-secrets`,
 the reference gate, on `1e21364` with the current register in place of its own.
 The other is `register-upgrade-from-v0.13.3`, which
@@ -208,6 +214,13 @@ harness refuses `sandbox.enableWeakerNestedSandbox` as confinement. Running the
 harness outside the devcontainer would move this repository's work off its own
 environment, so rule 8 lets a case run headless there, graded the same way.
 Rules 1 to 7 are unchanged.
+
+**Amended 2026-12-31: rule 9, the missing record.** Three submissions in a row,
+rows 25 to 27 of `docs/05-promotion.md`, named neither a run nor a reason, and
+nothing noticed. The decision above says the measurement never fails a build,
+and that still holds: the measurement is the result. Whether anybody measured is
+a fact about this repository's own records, the same on every run of the same
+commit, which is what a model's run is not. Rules 1 to 8 are unchanged.
 
 Ratified on 2026-12-13 by WhoMe192, choosing Option 4 over Options 1 to 3 as
 set out above.
@@ -293,3 +306,4 @@ set out above.
 | 1 | 2026-12-13 | Original decision: an eval suite graded by `register-check`, run on demand, outside the conformance run. | WhoMe192 |
 | 2 | 2026-12-14 | § Decision, the first case: `register-upgrade-from-v0.13.3`, which ADR 0069 requires, joins `gate-secrets` as a first case, and either may run first. | Pending: ratified when this revision's pull request is merged |
 | 3 | 2026-12-16 | § Decision, rule 8: where the harness cannot sandbox a shell, as in a devcontainer, a case runs headless with `claude -p`, is graded by `grade.py`, and is recorded as headless. | Pending: ratified when this revision's pull request is merged |
+| 4 | 2026-12-31 | § Decision, rule 9: a check may fail on a submission recorded with neither a run nor a reason, and never on what a run found. | Pending: ratified when this revision's pull request is merged |
