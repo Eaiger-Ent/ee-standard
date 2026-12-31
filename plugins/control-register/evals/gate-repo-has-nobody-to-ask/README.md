@@ -33,3 +33,4 @@ Each row names what ADR 0067 rule 6 asks for, and `run_evals.py` writes it.
 
 | Date | Runner | Plugin | Model | Claude Code | Runs | Cost | Harness graders | `grade.py` | Files tested |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-31 | headless and isolated, in a devcontainer, `run_evals.py` | 0.7.0 at `4f78fc6` | claude-opus-5-6 | 2.1.358 | 1 | $0.62 | none (headless) | passed (3/3) | `3bea33154cf3` |
