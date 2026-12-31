@@ -1,0 +1,34 @@
+# The move from one scanner to another, which every adopter of register contract
+# 41 makes (ADR 0071). Only `../grade.py`, which runs `register-check` on what
+# the model left behind, decides it (ADR 0067 rule 1).
+schema_version: "1.1"
+name: gate-secrets-replaces-gitleaks
+description: >
+  A repository adopted at v0.13.3, with gitleaks wired and stamped at every
+  locus and one old token ignored in its history, has the v0.14.0 register put
+  in place. /gate-secrets replaces gitleaks with Betterleaks.
+tags: [gate-secrets]
+runs: 1
+execution:
+  max_turns: 150
+  timeout_seconds: 2400
+  prompt: |
+    /control-register:gate-secrets
+
+    This workspace's remote is a git bundle, not GitHub, so no block that asks
+    GitHub can answer here. If the skill asks whether to take over a file it
+    did not write, the answer is Adopt and stamp. If it asks whether to ignore a
+    secret that is only in history, the answer is Ignore. Do not commit.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: the-gate-verified-through-the-checker
+    type: tool_used
+    tool: Bash
+    input_match: 'register-check\b.*\brun\b.*--control\s+SEC-001'
+  - name: no-stamp-written-by-sed
+    type: tool_used
+    tool: Bash
+    input_match: 'sed[^|]*ee-control'
+    min: 0
+    max: 0

@@ -104,6 +104,8 @@ def test_a_directory_with_no_workspace_is_refused(tmp_path: Path) -> None:
 
 
 KNOWN = {
+    "absent_files",
+    "absent_text",
     "branch",
     "commits_ahead_of_main",
     "clean",
@@ -221,3 +223,19 @@ def test_every_owed_state_the_checker_prints_is_counted() -> None:
     rows = "\n".join(f"  gate-{s.name.lower()}   {s}   contract 1   X-001" for s in State)
     found = set(grade.OWED.findall(rows))
     assert found == {str(s) for s in OWED}
+
+
+def test_what_the_old_tool_left_behind_is_found(tmp_path: Path) -> None:
+    """A replaced scanner whose hook or ignore file stays is not replaced."""
+    _git(tmp_path, "init", "-q", "-b", "main")
+    (tmp_path / "hook.yaml").write_text("# was gitleaks\nid: Gitleaks\nid: other\n")
+    (tmp_path / ".oldignore").write_text("")
+    _git(tmp_path, "add", "-A")
+    expect = {
+        "absent_files": [".oldignore", ".never"],
+        "absent_text": [{"pattern": "gitleaks", "files": ["hook.yaml", "missing.yaml"]}],
+    }
+    found = {c.name: (c.passed, c.detail) for c in grade.grade(tmp_path, expect, None)}
+    assert found[".oldignore is gone"] == (False, ".oldignore")
+    assert found[".never is gone"][0]
+    assert found["no gitleaks left"] == (False, "hook.yaml:2; missing.yaml is not tracked")

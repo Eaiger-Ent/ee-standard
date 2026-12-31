@@ -1,0 +1,20 @@
+# What `../grade.py` holds the kept workspace to. The starting repository reads
+# SEC-001, SUP-001 and SUP-004 FAIL: the register names Betterleaks and every
+# file still pins gitleaks.
+commits_ahead_of_main: 0
+runs:
+  - args: [run, --control, SEC-001, --control, SEC-002, --control, SEC-003]
+    exit: 3
+  # The pin and both digests moved at every site.
+  - args: [run, --control, SUP-001, --control, SUP-004]
+    exit: 0
+verdicts:
+  SEC-001: UNCLASSIFIED
+  SEC-002: PASS
+  SEC-003: UNCLASSIFIED
+stamps: [gate-secrets]
+# Nothing of the old scanner still runs, and its ignore file is dealt with.
+absent_files: [.gitleaksignore]
+absent_text:
+  - pattern: gitleaks
+    files: [.pre-commit-config.yaml, .github/workflows/register-check.yml, .devcontainer/setup.sh]

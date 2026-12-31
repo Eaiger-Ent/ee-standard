@@ -113,6 +113,12 @@ def grade(repo: Path, expect: dict[str, Any], plugin: Path | None) -> list[Check
         tool = (register.get("tools") or {}).get("register-check") or {}
         ref = str((tool.get("install") or {}).get("ref"))
         checks.append(Check("register names the checker at", ref == expect["register_ref"], ref))
+    for rel in expect.get("absent_files") or []:
+        there = _git(repo, "ls-files", "--", str(rel))
+        checks.append(Check(f"{rel} is gone", not there, there or "not tracked"))
+    for rule in expect.get("absent_text") or []:
+        left = _left(repo, str(rule["pattern"]), [str(f) for f in rule["files"]])
+        checks.append(Check(f"no {rule['pattern']} left", not left, "; ".join(left) or "none"))
     checker = ["uv", "run", "--frozen", "register-check", "--repo", str(repo)]
     verdicts = expect.get("verdicts") or {}
     if verdicts:
@@ -143,6 +149,22 @@ def grade(repo: Path, expect: dict[str, Any], plugin: Path | None) -> list[Check
             )
         )
     return checks
+
+
+def _left(repo: Path, pattern: str, files: list[str]) -> list[str]:
+    """Each line of `files`, comments apart, that still matches. Read from the
+    index, as the checker reads. A named file that is missing is reported too:
+    it would otherwise pass for having nothing in it."""
+    left: list[str] = []
+    for rel in files:
+        shown = _run(["git", "show", f":{rel}"], repo)
+        if shown.returncode:
+            left.append(f"{rel} is not tracked")
+            continue
+        for number, line in enumerate(shown.stdout.splitlines(), 1):
+            if not line.lstrip().startswith("#") and re.search(pattern, line, re.IGNORECASE):
+                left.append(f"{rel}:{number}")
+    return left
 
 
 def verdict_of(report: str, control: str) -> str:
