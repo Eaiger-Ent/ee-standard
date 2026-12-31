@@ -210,11 +210,17 @@ def test_no_skill_repeats_a_version_the_register_pins(field: str, literal: str) 
     register moved on, and `tool_versions_match_register` would report drift in
     a repository whose owner changed nothing. The templates carry
     `<<TOOL_VERSION>>`; the value arrives at deploy time or not at all.
+
+    `evals/` is not a gate and deploys nothing. A case there names the release it
+    was frozen from, which must not move, and `v0.14.0` of this repository was
+    also the uv version pinned that day.
     """
     offenders = [
         str(path.relative_to(REPO_ROOT))
         for path in PLUGIN.rglob("*")
-        if path.is_file() and literal in path.read_text(encoding="utf-8", errors="ignore")
+        if path.is_file()
+        and "evals" not in path.relative_to(PLUGIN).parts
+        and literal in path.read_text(encoding="utf-8", errors="ignore")
     ]
     assert not offenders, f"{field} ({literal}) is repeated in: {', '.join(offenders)}"
 
