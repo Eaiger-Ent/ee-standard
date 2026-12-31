@@ -102,7 +102,8 @@ model and how many times.
 
 **The run is never asked for approval** (`bypassPermissions`), so it works only
 in a throwaway directory, only inside a container, and without the `EE_SKILLS_*`
-tokens. It loads the operator's own Claude settings and plugins, and nothing
+tokens. It cannot see this checkout, an earlier run or an earlier session, any of
+which could hold the answer. It loads the operator's own Claude settings and plugins, and nothing
 checks its transcript, so it is recorded as headless.
 
 **Elsewhere, under the harness**, on a machine whose sandbox can start:

@@ -22,6 +22,11 @@ paths, which always ask, and an unattended run cannot answer. So each run uses
 without the `EE_SKILLS_*` tokens. It does hold `GITHUB_TOKEN`, which the gates
 read releases with.
 
+**A run sees its own files and no answers.** It gets a copy of the plugin without
+the evals, a private `/tmp`, and an empty directory in place of this checkout and
+of every earlier session (`ISOLATE`). Loaded from inside the checkout, the first
+run of a case read this repository's own finished `setup.sh`, and passed.
+
 `.claude/hooks/require-evals.py` asks `--check` before a submission. A missing
 record stops one. A failed run does not (ADR 0067 rule 9): it is evidence, and
 what to do about it is a person's decision.
@@ -40,6 +45,7 @@ import datetime
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -63,6 +69,19 @@ BUDGET = "25"
 TIMEOUT_SECONDS = 3600
 #: Runs at once. Each is a Claude session with its own checker environment.
 WORKERS = 3
+
+
+#: Runs a command where `$1` is `/tmp`, and this checkout (`$2`) and the operator's
+#: sessions (`$3`) are empty. `setpriv` then drops the right to undo that. The
+#: run's own transcript lands in `$1/sessions`.
+ISOLATE = """set -euo pipefail
+root=$1 checkout=$2 sessions=$3; shift 3
+mount --bind "$root/empty" "$checkout"
+mount --bind "$root/sessions" "$sessions"
+mount --bind "$root" /tmp
+cd /tmp/repo
+exec setpriv --inh-caps=-all --ambient-caps=-all "$@"
+"""
 
 
 class NotRecorded(Exception):
@@ -201,19 +220,41 @@ def model_of(answer: dict[str, Any]) -> str:
     return str(max(usage, key=lambda name: usage[name].get("costUSD") or 0))
 
 
+def isolated(root: Path, command: list[str]) -> list[str]:
+    """`command`, run where it can see `root` as `/tmp` and none of the answers."""
+    sessions = Path.home() / ".claude" / "projects"
+    sessions.mkdir(parents=True, exist_ok=True)
+    unshare = ["unshare", "--user", "--map-current-user", "--mount", "--keep-caps"]
+    where = [str(root), str(REPO_ROOT), str(sessions)]
+    return [*unshare, "bash", "-c", ISOLATE, "isolate", *where, *command]
+
+
+def prepare(case: Path) -> Path:
+    """A run's private `/tmp`: the plugin without its evals, which hold what a run
+    is graded on, and the case's scaffold beside the repository it builds."""
+    root = Path(tempfile.mkdtemp(prefix=f"eval-{case.name}-"))
+    for name in ("repo", "empty", "sessions", "origin"):
+        (root / name).mkdir()
+    shutil.copytree(REPO_ROOT / PLUGIN, root / "plugin", ignore=shutil.ignore_patterns("evals"))
+    for name in ("scaffold.sh", "fixture.bundle"):
+        shutil.copy2(case / name, root / "origin" / name)
+    return root
+
+
 def run_once(case: Path, env: dict[str, str], model: str | None) -> Run:
     prompt = yaml.safe_load((case / "case.yaml").read_text(encoding="utf-8"))["execution"]["prompt"]
-    work = Path(tempfile.mkdtemp(prefix=f"eval-{case.name}-"))
-    subprocess.run([str(case / "scaffold.sh")], cwd=work, env=env, check=True)
-    print(f"{case.name}: running in {work}", flush=True)
-    command = ["claude", "-p", prompt, "--plugin-dir", str(REPO_ROOT / PLUGIN)]
+    root = prepare(case)
+    work = root / "repo"
+    env = {**env, "TMPDIR": "/tmp"}
+    subprocess.run(isolated(root, ["/tmp/origin/scaffold.sh"]), env=env, check=True)
+    print(f"{case.name}: running in {root}", flush=True)
+    command = ["claude", "-p", prompt, "--plugin-dir", "/tmp/plugin"]
     command += ["--max-budget-usd", BUDGET, "--output-format", "json"]
     command += ["--permission-mode", "bypassPermissions"]
     if model:
         command += ["--model", model]
     done = subprocess.run(
-        command,
-        cwd=work,
+        isolated(root, command),
         env=env,
         stdin=subprocess.DEVNULL,
         capture_output=True,
@@ -223,7 +264,7 @@ def run_once(case: Path, env: dict[str, str], model: str | None) -> Run:
     )
     results = case / "results"
     results.mkdir(exist_ok=True)
-    (results / f"{work.name}.json").write_text(done.stdout, encoding="utf-8")
+    (results / f"{root.name}.json").write_text(done.stdout, encoding="utf-8")
     try:
         answer = json.loads(done.stdout)
         cost = float(answer["total_cost_usd"])
@@ -273,7 +314,7 @@ def run_all(chosen: list[Path], model: str | None, count: int) -> int:
         plugin += ", with uncommitted changes"
     facts = {
         "Date": datetime.date.today().isoformat(),
-        "Runner": "headless, in a devcontainer, `run_evals.py`",
+        "Runner": "headless and isolated, in a devcontainer, `run_evals.py`",
         "Plugin": plugin,
         "Claude Code": _out("claude", "--version").split()[0],
         "Harness graders": "none (headless)",

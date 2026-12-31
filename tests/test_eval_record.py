@@ -12,6 +12,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -148,6 +149,30 @@ def test_a_run_knows_a_container_from_a_host(
     if mounts is not None:
         table.write_text(mounts, encoding="utf-8")
     assert evals.in_container(env, tmp_path / "absent", table) is inside
+
+
+def test_a_run_cannot_see_the_answers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The first isolated case: a run read this repository's finished `setup.sh`."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    sessions = tmp_path / ".claude" / "projects"
+    sessions.mkdir(parents=True)
+    (sessions / "earlier.jsonl").write_text("an answer", encoding="utf-8")
+    root = evals.prepare(evals.cases()[0])
+    try:
+        look = 'ls -A "$1" "$2"; ls /tmp /tmp/plugin; umount "$1" 2>&1 || echo still-hidden'
+        command = ["bash", "-c", look, "_", str(REPO_ROOT), str(sessions)]
+        done = subprocess.run(
+            evals.isolated(root, command), capture_output=True, text=True, check=False
+        )
+        if "unshare" in done.stderr or "mount" in done.stderr:
+            pytest.skip(f"no user namespaces here: {done.stderr.strip()}")
+        assert "controls.yaml" not in done.stdout
+        assert "earlier.jsonl" not in done.stdout
+        assert "skills" in done.stdout
+        assert "evals" not in done.stdout.split()
+        assert "still-hidden" in done.stdout
+    finally:
+        shutil.rmtree(root)
 
 
 def test_several_runs_make_one_row() -> None:
