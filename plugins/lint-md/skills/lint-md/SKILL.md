@@ -38,7 +38,8 @@ prompting, since there is no existing content to lose.
 
    - `EXISTS_MARKDOWNLINT` or `EXISTS_MARKDOWNLINT_JSON`: ask the user via **AskUserQuestion**:
      "`.markdownlint.yaml` already exists. Overwrite and reconfigure, or abort?"
-     Options: Overwrite / Abort. If Abort, stop here and emit the **Aborted** template.
+     Options: Overwrite / Abort. If Abort, run items 3 and 4 below, then stop and emit the
+     **Aborted** template with `ALIGN_REPORT`: an existing config can still be misaligned.
      **First read the file's opening comments.** If a line begins `ee-control:` the file
      is a deployed artefact carrying a provenance record — which control owns it, which
      skill wrote it and at what version. Say so in the question and quote the line, so
@@ -67,11 +68,23 @@ prompting, since there is no existing content to lose.
    | `HOOK_STATE` | `test -f .claude/hooks/md-lint.py && echo EXISTS \|\| echo ABSENT` |
    | `CLI2_IGNORES_STATE` | `test -f .markdownlint-cli2.yaml && echo EXISTS \|\| echo ABSENT` |
 
+4. **Check that every locus runs the locked version:**
+
+   ```bash
+   uv run --script "${CLAUDE_SKILL_DIR}/scripts/check-alignment.py" "<CLI2_INVOCATION>"
+   ```
+
+   Store the output as `ALIGN_REPORT`. A `MISALIGNED` line names a locus that does not run the
+   version `package-lock.json` pins. Present is not aligned: before a step below skips a locus
+   that is already there, it reads `ALIGN_REPORT`, and on a `MISALIGNED` line for that locus it
+   follows `${CLAUDE_SKILL_DIR}/alignment.md`, which asks the user first.
+
 ---
 
 ## Step 1 — Install markdownlint-cli2
 
-**If `CLI2_STATE` is `INSTALLED`:** skip the npm install; proceed to Step 1b.
+**If `CLI2_STATE` is `INSTALLED` and `ALIGN_REPORT` has no `MISALIGNED lockfile` line:** skip
+the npm install; proceed to Step 1b. A copy on `PATH` answers `--version` too.
 
 **If `CLI2_STATE` is `NEEDS_INSTALL`:** install as an exact-pinned dev dependency, so the
 version is recorded in `package.json` and `package-lock.json` — the lockfile is the single
@@ -98,14 +111,10 @@ until it re-releases, and `npm audit fix` can only offer a downgrade.
 
 ### Step 1b — DevContainer setup.sh
 
-If `DEVCONTAINER_STATE` is `EXISTS`: read `.devcontainer/setup.sh` and check whether
-the lockfile install is already present:
+If `DEVCONTAINER_STATE` is `EXISTS`, read the `devcontainer` line of `ALIGN_REPORT`.
+`ALIGNED`: skipped. `MISALIGNED` (a global install): follow `alignment.md`.
 
-```bash
-grep -qE "npm ci|markdownlint-cli2" .devcontainer/setup.sh && echo "PRESENT" || echo "ABSENT"
-```
-
-If `ABSENT`: insert a new line after any existing `npm install` block. `npm ci` reads
+No line: insert a new line after any existing `npm install` block. `npm ci` reads
 `package-lock.json` and cannot re-resolve, so new containers get exactly the pinned version:
 
 ```bash
@@ -114,12 +123,8 @@ npm ci
 
 Tell the user: "Added `npm ci` to `.devcontainer/setup.sh` — new containers will install the locked markdownlint-cli2."
 
-If `DEVCONTAINER_STATE` is `ABSENT`: tell the user:
-
-```text
-No .devcontainer/setup.sh found. To pre-install in future containers, add to your setup script:
-  npm ci
-```
+If `DEVCONTAINER_STATE` is `ABSENT`: tell the user "No .devcontainer/setup.sh found. To
+pre-install in future containers, add `npm ci` to your setup script."
 
 ---
 
@@ -151,15 +156,7 @@ test -s .markdownlint.yaml && echo "OK" || echo "WRITE_FAILED"
 
 If `WRITE_FAILED`, stop: "`.markdownlint.yaml` was not written correctly — please re-run `/lint-md`."
 
-Rule rationale (tell the user after writing):
-
-- `MD013` (line-length) — capped at 250 chars; code blocks and tables exempt.
-- `MD024` (no-duplicate-heading) — `siblings_only: true` permits repeated headings under different parent sections.
-- `MD025` (single-title) — `front_matter_title: ""` stops a front-matter `title:` (OKF metadata, which ADRs carry) counting as a heading. This is not a loosening: two `#` headings in a body still fail.
-- `MD060` (table-column-style) — `compact` enforces `| --- | --- |` separator style.
-- `MD050` (strong-style) — pinned to `asterisk` instead of the default `consistent`, which only matches whichever style a file happens to use first
-  and misses bare dunder identifiers (`__init__.py`, `__tests__`) that markdown-it parses as strong emphasis. Wrap them in backticks.
-  Exception: structured-data `.md` files (e.g. YAML-parsed pipeline-registry docs) — add an ignore entry to `.markdownlint-cli2.yaml` instead (Step 2b), since backticks there are real command-substitution syntax.
+Then read `${CLAUDE_SKILL_DIR}/rule-rationale.md` and tell the user why each rule is set.
 
 ---
 
@@ -257,13 +254,8 @@ grep -q "^LINT_INVOCATION = \"<CLI2_INVOCATION>\"$" .claude/hooks/md-lint.py \
 If `INVOCATION_NOT_WRITTEN`, stop: "`.claude/hooks/md-lint.py` still carries the
 default invocation — the configured value was not applied. Re-run `/lint-md`."
 
-Verify the file was written:
-
-```bash
-test -s .claude/hooks/md-lint.py && echo "OK" || echo "WRITE_FAILED"
-```
-
-If `WRITE_FAILED`, stop: "`.claude/hooks/md-lint.py` was not written — please re-run `/lint-md`."
+Verify the file was written: `test -s .claude/hooks/md-lint.py`. If it fails, stop:
+"`.claude/hooks/md-lint.py` was not written — please re-run `/lint-md`."
 
 ### Step 3b — Register in .claude/settings.json
 
@@ -329,8 +321,9 @@ with a `rev:` pin, written by a previous version of this skill): use **Edit** to
 that repo block with the `repo: local` block above — leaving it would keep a second,
 hand-kept copy of the version that drifts from the lockfile.
 
-If `PRESENT`: tell the user "markdownlint-cli2 hook already in `.pre-commit-config.yaml` —
-skipped" and proceed to Step 5.
+If `PRESENT` and `ALIGN_REPORT` has no `MISALIGNED pre-commit` line: tell the user
+"markdownlint-cli2 hook already in `.pre-commit-config.yaml` — skipped" and proceed to Step 5.
+If it has one, follow `alignment.md` for that hook.
 
 If `ABSENT`: use **Edit** to append the block after the last existing repo entry.
 
@@ -365,14 +358,10 @@ Select a target workflow:
 - If none of those exist but another workflow file is present, use the first one listed.
 - If no workflow files exist at all, create `.github/workflows/lint.yml` (Step 5b).
 
-**Step 5a — Add step to existing workflow:** Read the file. Check if the step already exists:
-
-```bash
-grep -q "markdownlint-cli2" <workflow-file> && echo "PRESENT" || echo "ABSENT"
-```
-
-If `PRESENT`: tell the user "markdownlint-cli2 step already in `<workflow-file>` — skipped"
-and proceed to Step 6.
+**Step 5a — Add step to existing workflow:** First, follow `alignment.md` for each
+`MISALIGNED ci` line of `ALIGN_REPORT`, in any workflow. Then, if `ALIGN_REPORT` has an
+`ALIGNED ci <workflow-file>` line: tell the user "markdownlint-cli2 step already in
+`<workflow-file>` — skipped" and proceed to Step 6.
 
 Otherwise: append after the last `- name:` entry:
 
@@ -436,6 +425,9 @@ Count violations:
 If violations exist, report them as pre-existing — do not auto-fix at this stage (the hook
 will handle future writes).
 
+Then run Pre-flight item 4 again, and put its output in the completion block. Each
+`MISALIGNED` line left must be one the user kept (`alignment.md` §Check again).
+
 ---
 
 ## Migration — remove pymarkdownlnt (if LEGACY_STATE is LEGACY_FOUND)
@@ -454,11 +446,13 @@ else, skip this section entirely.
 | ✅ **Success** | Config written, hook installed, pre-commit wired, CI step added, smoke-test ran |
 | ⚠️ **Success with violations** | Setup complete; smoke-test found pre-existing violations |
 | ✅ **Success with migration** | As above; pymarkdownlnt also removed |
+| ⚠️ **Success, misaligned kept** | Setup complete; the user kept a `MISALIGNED` locus (`alignment.md`) |
 | ⚠️ **Aborted — already configured** | `.markdownlint.yaml` exists and user chose Abort |
 | ❌ **Install failed** | `markdownlint-cli2` install returned non-zero |
 | ❌ **Pre-commit YAML invalid** | `.pre-commit-config.yaml` is malformed after edit |
+| ❌ **Write failed** | A check stopped the run: `WRITE_FAILED`, `INVOCATION_NOT_WRITTEN`, `INVALID` settings, or `PATH_MISSING` |
 
-**Verdict field:** `lint-md:` — possible values: `success` | `success-with-violations` | `success-with-migration` | `aborted` | `install-failed` | `pre-commit-yaml-invalid`
+**Verdict field:** `lint-md:` — possible values: `success` | `success-with-violations` | `success-with-migration` | `success-misaligned-kept` | `aborted` | `install-failed` | `pre-commit-yaml-invalid` | `write-failed`
 
 **Before emitting any completion output:** Read `${CLAUDE_SKILL_DIR}/output-templates.md` — use the matching template verbatim.
 
@@ -477,7 +471,7 @@ No required inputs — every input is optional and falls back to its default.
 ## Idempotency
 
 Re-running on an already fully configured project (every pre-flight check returns
-`PRESENT`/`INSTALLED`/`EXISTS`) is a safe no-op: each step's skip branch fires, no files are
+`PRESENT`/`INSTALLED`/`EXISTS`, and `ALIGN_REPORT` ends `ALIGNMENT: ALIGNED`) is a safe no-op: each step's skip branch fires, no files are
 rewritten, and the **Success** template is emitted with `— skipped` noted next to each
 already-present artefact.
 

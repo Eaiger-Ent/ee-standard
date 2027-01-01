@@ -1,4 +1,7 @@
-#!/usr/bin/env -S uv run python
+#!/usr/bin/env -S uv run --script
+# /// script
+# dependencies = []
+# ///
 """Write the lint command a deployed YAML hook runs, and confirm that it landed.
 
 Usage: <this script> <deployed-hook>        with the command on stdin
@@ -9,6 +12,10 @@ line is then a syntax error, and every Write or Edit reports it (#1577). This wr
 command as a string literal, so what the hook reads back is what stdin held.
 
 The command comes on stdin, not as an argument, so that no shell quoting applies to it.
+
+Run it with `uv run --script`. A bare `python3` is whatever the machine has: Debian's minimal
+3.13 in the base devcontainer image has no `shlex`, so the import failed there and the hook
+kept its unpinned command.
 
 Prints OK when the line holds the command, whether or not it had to change.
 Exit: 0 written, or already right

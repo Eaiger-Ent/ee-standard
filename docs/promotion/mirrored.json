@@ -2,8 +2,8 @@
   "marketplace": "EqualExperts/ee-skills",
   "plugins": {
     "lint-md": {
-      "version": "1.0.28",
-      "commit": "f9018ced254e6a6f4fea9de1e09cc395be1ef983",
+      "version": "1.0.32",
+      "commit": "066086629f60df232799b145119e179580fdc353",
       "differences": {
         ".claude-plugin/plugin.json": {
           "stance": "by-design",
@@ -16,8 +16,8 @@
       "files": [
         {
           "path": ".claude-plugin/plugin.json",
-          "sha256": "9852cda8193f3528b857ba31d3ff4b84a2f8f840fe236ac028bbd6a7e067944e",
-          "mirrored_sha256": "b6549a39303371606a0afcdff4493c81a5d50305f5b62c277d77b7f6cd255a61"
+          "sha256": "9507822c646d04a0a2ac399a3550aa6980104a5ccf8c7de494e7d47282823b0d",
+          "mirrored_sha256": "05a719b11a93aeb86cff4f132c3500a775f030e4bea5cf808e117f1fae64f69b"
         },
         {
           "path": "LICENSE",
@@ -29,11 +29,15 @@
         },
         {
           "path": "skills/lint-md/README.md",
-          "sha256": "1183b693655a512791f2891e82d4dee5ec7ea2d8b2eb4e068ed5fb8b596b51ce"
+          "sha256": "60e7bf79923ed0e93c6bed1c4121cf3f9964cf671904706313975c401728629e"
         },
         {
           "path": "skills/lint-md/SKILL.md",
-          "sha256": "68de7bc07cc426ba4167ac60f608b4b42472e71440df57503d17ab90c76f5813"
+          "sha256": "545e016b2e4e66bcbad445e7ccedd9839f419d5bd20f15a71c47b69399b567b7"
+        },
+        {
+          "path": "skills/lint-md/alignment.md",
+          "sha256": "14c80dfd337c04d96835887968f25ce5db82db43d993983c271356f7199b1ad5"
         },
         {
           "path": "skills/lint-md/audit.md",
@@ -53,7 +57,15 @@
         },
         {
           "path": "skills/lint-md/output-templates.md",
-          "sha256": "419e4c36c2ee189d6d091cea3b6f14eb301dedb08cb9ca2cc6dbee5a7d9c4142"
+          "sha256": "db6ee8c61770cb80e72e8db53ef69593666c9f7643efd986377eb4c6cafaea19"
+        },
+        {
+          "path": "skills/lint-md/rule-rationale.md",
+          "sha256": "d9711e37963e40e0648c939de2dafb67783555eb46b045609b0221662aa1381f"
+        },
+        {
+          "path": "skills/lint-md/scripts/check-alignment.py",
+          "sha256": "9f48ea859705f8f862512982b33263fdb193be510944c6bbf1ebc2345c4090d3"
         },
         {
           "path": "skills/lint-md/scripts/check-hook-freshness.py",
@@ -90,8 +102,8 @@
       ]
     },
     "lint-yaml": {
-      "version": "0.1.26",
-      "commit": "22383f9aa4adce9200f1d2c05639f27eab535d4c",
+      "version": "0.1.27",
+      "commit": "066086629f60df232799b145119e179580fdc353",
       "differences": {
         ".claude-plugin/plugin.json": {
           "stance": "by-design",
@@ -104,8 +116,8 @@
       "files": [
         {
           "path": ".claude-plugin/plugin.json",
-          "sha256": "68eb2ad3506a3b561a0740c48de471880b817ffc08020b81c1bcf77eb703d702",
-          "mirrored_sha256": "1bcde5bd4a5c26169feabc7188b0fa56b3d22663113e11d2a8a1d46415bb8b59"
+          "sha256": "a9d6e1ee4b54676022926d810a08d8fde82cfcac45784be8a4ae9a3e24735c4e",
+          "mirrored_sha256": "39d098782b8ec8b53af9b75bd11dd7d19bb17d1471fa3e787d86b3050604c369"
         },
         {
           "path": "LICENSE",
@@ -121,7 +133,7 @@
         },
         {
           "path": "skills/lint-yaml/SKILL.md",
-          "sha256": "65191b4b95ff8c00f876505f91b41b22903e78761368d116bcf9f9f950fbd99d"
+          "sha256": "5e1e5bfc4bdfb11b296d33ce87bebdfcacfce2d7c247f5f2e8405e666f511cc1"
         },
         {
           "path": "skills/lint-yaml/examples.md",
@@ -133,7 +145,7 @@
         },
         {
           "path": "skills/lint-yaml/output-templates.md",
-          "sha256": "061698ef5a8781faa16ae77130874c6d18194846bf73d5fcfefef534e2ed0ac4"
+          "sha256": "f0a18b81d2a2625ba65160d1f7c618d92433dea665befa0ce06da41bce3785c2"
         },
         {
           "path": "skills/lint-yaml/provenance-stamp.md",
@@ -165,7 +177,7 @@
         },
         {
           "path": "skills/lint-yaml/scripts/yaml-set-invocation.py",
-          "sha256": "250b7af5cb2107026d03583e2e591f9d4e71aafda233432bb763446acc725aa0"
+          "sha256": "5969942f9a55fa27efa3495bf80f3d6060491f565c3e383ad2ce82984dd4c4af"
         },
         {
           "path": "skills/lint-yaml/scripts/yaml-stamp-line.py",
