@@ -1,0 +1,17 @@
+# Invariants owned by gate-supply-chain. See scripts/check-skill-invariants.py for the schema.
+invariants:
+  - id: dependabot-does-not-move-the-devcontainer-image
+    statement: >
+      Dependabot's `devcontainers` ecosystem updates a devcontainer's features and not its
+      base image, so DEV-001's image digest is kept current only by Renovate's `devcontainer`
+      manager or by hand. Three files say what keeps DEV-001's pins current: this gate's
+      dependency-update rules, its Dependabot template's header, and the shared devcontainer
+      template's comment on its `image` line. They must agree. #1637 corrected the template
+      and left the other two claiming Dependabot covers the image, because nothing tied the
+      three together; an edit to any one of them now asks for the other two to be re-read.
+    issue: 1640
+    reviewed: 2026-12-29
+    files:
+      skills/control-register/gate-supply-chain/dependency-update-rules.md: df0c56c8f67e6b6ab94ccab4327b9a016f8057e164d89f85036212573b5f3748
+      skills/control-register/gate-supply-chain/templates/dependabot.yaml: c4d4d216de62f1e047cff67699b5d3bad2061636e603af91bdfc86bdd9e384a0
+      skills/control-register/templates/devcontainer/devcontainer.json: b8bfedf5c37faafb9597fba27bef5014abdc854069b82829166ecf05c15cb688

@@ -37,6 +37,12 @@ repository holds identical:
 Two entries are not package ecosystems and are added by repository feature
 rather than by manifest: `github-actions` for a repository with workflows, and
 `devcontainers` for one with a devcontainer. The checker requires both where the
-feature is present. They are what keep SUP-003's SHA pins and DEV-001's digest
-pins current — **a pin nothing updates rots at a known version**, which is a
+feature is present. They are what keep SUP-003's SHA pins and DEV-001's feature
+digests current — **a pin nothing updates rots at a known version**, which is a
 different failure from an unpinned one and not a better one.
+
+DEV-001 also pins the devcontainer's base **image** by digest, and Dependabot's
+`devcontainers` ecosystem does not update it: it proposes new feature versions
+only. Nothing in this gate's configuration moves the image digest. It needs
+Renovate's `devcontainer` manager or a check by hand. The shared devcontainer
+template's comment on its `image` line says the same.

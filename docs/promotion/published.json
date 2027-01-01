@@ -1,8 +1,8 @@
 {
   "plugin": "control-register",
   "marketplace": "EqualExperts/ee-skills",
-  "version": "0.1.37",
-  "commit": "ba28cfd94cd74dd12eb0cd783cfed93ad71264fc",
+  "version": "0.1.38",
+  "commit": "066086629f60df232799b145119e179580fdc353",
   "differences": {
     ".claude-plugin/plugin.json": {
       "stance": "by-design",

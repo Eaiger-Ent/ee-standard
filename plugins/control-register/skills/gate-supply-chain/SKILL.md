@@ -466,6 +466,12 @@ Canonical source for the shared standards below:
   with every gate that writes a pre-commit hook: all of them but `gate-repo`.
 - **Template layout** (`reference/template-layout.md`) — shared with every
   skill that writes a YAML template: all the gates but `gate-repo`, and `register-install`.
+- **What keeps DEV-001 current** — `dependency-update-rules.md`, the header of
+  `templates/dependabot.yaml` and the shared `templates/devcontainer/devcontainer.json`,
+  which `gate-build` writes, each say Dependabot moves the feature digests and not the
+  image. They must agree; `${CLAUDE_SKILL_DIR}/invariants.yaml` pins all three, so an edit
+  to one asks for the others. Canonical source: `docs/06-devcontainer-setup.md` § 5 in the
+  `ee-standard` repository, which the devcontainer template's `image` comment cites.
 - **Gating job** (`reference/gating-job.md`) — shared with every skill that writes a CI step: all the gates but `gate-repo`, and `register-install`. Which job and file they write into is stated there once; change it there, never here.
 - **Provenance stamp and verify contract** — every skill here stamps what it
   writes and verifies through `register-check`. The stamp fields and the
