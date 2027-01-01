@@ -1,10 +1,10 @@
 # .markdownlint.yaml
-# ee-control: DOC-001  ee-skill: lint-md@1.0.28  register: v0.34.0  register-contract: 40
+# ee-control: DOC-001  ee-skill: lint-md@1.0.32  register: v0.35.0  register-contract: 41
 #
-# Deployed artefact, rewritten by `lint-md` 1.0.28 on 2026-12-13 — the rule set
-# below is that release's Step 2 output unedited. It adds MD025's
-# `front_matter_title: ""` to what 1.0.26 wrote, so a front-matter `title:` no
-# longer counts as a heading; two `#` headings in a body still fail. DOC-001 is
+# Deployed artefact, rewritten by `lint-md` 1.0.32 on 2027-01-01 — the rule set
+# below is that release's Step 2 output unedited, and it is the one 1.0.28
+# wrote. MD025's `front_matter_title: ""` stops a front-matter `title:` counting
+# as a heading; two `#` headings in a body still fail. DOC-001 is
 # `narrowing-only`, so rules may be added or tightened here but not removed or
 # loosened — `markdown_gate_wired_at_all_loci` verifies that the MD013 ceiling
 # below is at or under the register's.

@@ -135,7 +135,7 @@ jobs:
         if: ${{ !cancelled() && steps.installed.outcome == 'success' }}
         run: uv run ruff check .
 
-      # ee-control: YML-001  ee-skill: lint-yaml@0.1.26  register: v0.35.0  register-contract: 41
+      # ee-control: YML-001  ee-skill: lint-yaml@0.1.27  register: v0.35.0  register-contract: 41
       #
       # YML-001's ci locus (ADR 0059). In this job rather than in lint.yml
       # because this job already has the uv the register pins, and a second
