@@ -12,9 +12,13 @@
 # a manifest — they are repository features detected by predicate, and the
 # register's `_required_update_ecosystems` adds them for a repository that has
 # workflows or a devcontainer. Their proposals are what keep SUP-003's SHA pins
-# and DEV-001's digest pins current instead of fossilising: a pin nothing
+# and DEV-001's feature digests current instead of fossilising: a pin nothing
 # updates is a pin that rots at a known version, which is a different failure
 # from an unpinned one but not a better one.
+#
+# DEV-001's base **image** digest is not among them: the `devcontainers`
+# ecosystem updates features and not the image. Nothing in this file moves it.
+# Renovate's `devcontainer` manager can propose it, or someone checks it by hand.
 #
 # `directory:` is where the lockfile is, `/` for the root. Dependabot reads one
 # directory per entry, so a lockfile anywhere else got no proposals: from
