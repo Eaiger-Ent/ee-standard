@@ -1,4 +1,4 @@
-# ee-control: YML-001  ee-skill: lint-yaml@0.1.26  register: v0.35.0  register-contract: 41
+# ee-control: YML-001  ee-skill: lint-yaml@0.1.27  register: v0.35.0  register-contract: 41
 #
 # YML-001's single definition (ADR 0059), read by every locus: the editor hook
 # passes it with `-c`, and the pre-commit hook and the CI step find it in the
