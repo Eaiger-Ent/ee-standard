@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run python
-# ee-control: DOC-001  ee-skill: lint-md@1.0.28  register: v0.34.0  register-contract: 40
-# Deployed by `lint-md` 1.0.28 (Step 3a): the release's script, unedited but for
+# ee-control: DOC-001  ee-skill: lint-md@1.0.32  register: v0.35.0  register-contract: 41
+# Deployed by `lint-md` 1.0.32 (Step 3a): the release's script, unedited but for
 # LINT_INVOCATION from .claude/skill-config.yaml. See docs/00-concepts.md § The provenance stamp.
 """PostToolUse hook: auto-fix Markdown with markdownlint-cli2, block on the rest."""
 
