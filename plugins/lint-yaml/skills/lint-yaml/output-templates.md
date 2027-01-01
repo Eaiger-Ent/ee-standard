@@ -67,6 +67,13 @@ lint-yaml failed — yamllint install returned non-zero.
   Action: Fix the install error and re-run /lint-yaml.
 ```
 
+## Config write failed
+
+```text
+lint-yaml failed — .yamllint.yml was not written correctly (empty or absent after the write).
+  Action: Check the project root is writable and re-run /lint-yaml.
+```
+
 ## Hook write failed
 
 ```text
@@ -86,7 +93,7 @@ lint-yaml failed — .claude/settings.json did not parse after the edit; the ori
 ## Pre-commit YAML invalid
 
 ```text
-lint-yaml failed — .pre-commit-config.yaml is malformed after edit.
-  Error: <parse error from yaml.safe_load>
+lint-yaml failed — .pre-commit-config.yaml is empty or malformed (before or after the edit).
+  Error: <parse error from yaml-validate-config.py>
   Action: Repair .pre-commit-config.yaml manually and re-run /lint-yaml.
 ```

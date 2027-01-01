@@ -41,6 +41,17 @@ the end to surface any pre-existing violations.
 Run once per project to set up. Subsequent invocations are idempotent — already-present
 hooks and config are skipped with a message.
 
+Every run also checks that each place running the linter gets the version that
+`package-lock.json` pins (`scripts/check-alignment.py`). A hook or a CI step that is present
+can still run another copy: for example, a workflow that runs `npm install -g` with its own
+version, or an `invocation` that calls whichever copy is on `PATH`. The skill lists each one,
+asks before it changes anything, and reports the result even when you choose not to
+overwrite the config. You can run the check on its own:
+
+```bash
+uv run --script <skill-dir>/scripts/check-alignment.py "npx --no-install markdownlint-cli2"
+```
+
 To re-run linting manually:
 
 ```bash
@@ -70,7 +81,9 @@ lint-md:
 `invocation` replaces `npx --no-install markdownlint-cli2` at every locus — the pre-commit
 hook, the CI step, the DevContainer check and every verification command. `ignores`
 replaces the default ignore list in `.markdownlint-cli2.yaml`, verbatim rather than
-merged, so `ignores: []` means ignore nothing.
+merged, so `ignores: []` means ignore nothing. An `invocation` that does not go through the
+lockfile (a bare `markdownlint-cli2`, say) is reported as misaligned, so that the choice is
+made knowingly.
 
 An absent file, an absent key or an absent value takes the default, so a repository that
 has never set this gets exactly what it got before.

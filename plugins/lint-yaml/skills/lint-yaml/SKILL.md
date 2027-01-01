@@ -152,7 +152,8 @@ After writing, verify the file is non-empty:
 test -s .yamllint.yml && echo "OK" || echo "WRITE_FAILED"
 ```
 
-If `WRITE_FAILED`, stop: "`.yamllint.yml` was not written correctly — please re-run `/lint-yaml`."
+If `WRITE_FAILED`, stop with the **Config write failed** state: "`.yamllint.yml` was not
+written correctly — please re-run `/lint-yaml`."
 
 Rule rationale (tell the user after writing):
 
@@ -218,7 +219,7 @@ line is bare `yamllint`, which is not the default: it pins nothing. Run the scri
 editing the line, because a command that holds a double quote breaks the hook when typed in:
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/scripts/yaml-set-invocation.py" .claude/hooks/yaml-lint.py <<'EOF'
+uv run --script "${CLAUDE_SKILL_DIR}/scripts/yaml-set-invocation.py" .claude/hooks/yaml-lint.py <<'EOF'
 <YAMLLINT_INVOCATION>
 EOF
 ```
@@ -447,9 +448,10 @@ If violations exist, report them as pre-existing — do not auto-fix.
 | **Stopped — path missing** | The path argument does not exist; setup is complete, the smoke-test did not run |
 | **Stopped — stamp failed** | `yaml-stamp-line.py` exited 2 |
 | **Install failed** | `yamllint` install returned non-zero, or `uv` is missing without a Python lockfile |
+| **Config write failed** | `.yamllint.yml` is empty or absent after the write in Step 2 |
 | **Hook write failed** | `.claude/hooks/yaml-lint.py` could not be written |
 | **Settings invalid** | `.claude/settings.json` does not parse after the edit; the original was restored |
-| **Pre-commit YAML invalid** | `.pre-commit-config.yaml` is malformed after edit |
+| **Pre-commit YAML invalid** | `.pre-commit-config.yaml` is empty or malformed, before or after the edit in Step 3 |
 
 **Before emitting any completion output:** Read `${CLAUDE_SKILL_DIR}/output-templates.md` — use the matching template verbatim, with its `Stamp:` line only when `STAMP` is set.
 
